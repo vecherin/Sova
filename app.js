@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='7fc2bb76',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='b29c692c',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -82,7 +82,9 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   const DUSK=[990,1050,1110,1200,1260,1320,1290,1230,1140,1050,960,945], DAWN=[540,480,420,360,300,240,270,330,390,450,510,540]; // minutes
   const seasonOf=t=>SEASON[new Date(t).getMonth()];
   const isDark=t=>{const d=new Date(t),m=d.getHours()*60+d.getMinutes(),i=d.getMonth();return m>=DUSK[i]||m<DAWN[i]};
-  const snowDay=t=>{if(seasonOf(t)!=='winter')return false;const k=dayKey(t);let h=7;for(const c of k)h=(h*31+c.charCodeAt(0))%997;return h%10<4};
+  // v58: the old hash gave snow in clumps — 4 days with, a week without. Now ~45% of winter days, spread out, and never more than 3 dry days in a row.
+  const snowRaw=t=>{const d=new Date(t);let x=d.getFullYear()*400+d.getMonth()*32+d.getDate();x=Math.imul(x^(x>>>16),0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return ((x^(x>>>16))>>>0)%100<45};
+  const snowDay=t=>{if(seasonOf(t)!=='winter')return false;let dry=0,r=false;for(let i=40;i>=0;i--){r=snowRaw(t-i*864e5)||dry>=3;dry=r?0:dry+1}return r};
   const shiftDay=k=>{const s=S.shift;if(!s)return null;const n=s.on+s.off,i=((Math.round((keyToTime(k)-keyToTime(s.start))/D)%n)+n)%n;return i<s.on?'work':'off'};
   const repeatsOn=(x,k)=>!!x.repeat&&(x.shift?shiftDay(k)===x.shift:(!x.days||!x.days.length||x.days.includes(new Date(keyToTime(k)).getDay())));
   function repeatLabel(x){if(x.shift)return x.shift==='work'?'рабочие дни по графику':'выходные по графику';const d=x.days&&x.days.length?[...x.days].sort((a,b)=>WEEK_ORDER.indexOf(a)-WEEK_ORDER.indexOf(b)):null;
@@ -346,6 +348,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   function render(){
     tick();
     libTick();
+    owlWhere();
     streakCheck();
     medalCheck();
     const st=status(),t=st.t,isClosed=closed(),said=sayOverride;
@@ -359,7 +362,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(view==='diary')renderDiary(t);
     if(view==='list')renderList(t);
     if(view==='library')renderLibrary();
-    if(view==='hall')$('hallScene').dataset.night=isDark(t)?'1':'0';
+    if(view==='hall'){$('hallScene').dataset.night=isDark(t)?'1':'0';$('hallScene').dataset.xmas=xmasOn(t)?'1':'0';$('hallScene').dataset.orn=((S.xmas&&S.xmas.orn)||[]).join(' ')}
     renderGone();
     if(DEMO.after)DEMO.after(); // build hook: the backup reminder in Sofia's build
     save();
@@ -373,7 +376,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     renderWindow();
     const sc=$('scene');const mood=tourOn?(tourI===0?'happy':'ok'):(preview||st.mood);sc.dataset.mood=mood;sc.dataset.food=!tourOn&&!preview&&st.hz==='yellow'?'think':'';sc.dataset.night=isDark(t)?'1':'0';sc.dataset.season=seasonOf(t);sc.dataset.snow=snowDay(t)?'1':'0'; /* v52: dusk and weather follow the season */sc.dataset.all=st.allDone&&!tourOn?'1':'0';
     if(!$('care').hidden)renderTags(mood);
-    sc.dataset.scarf=S.scarf?'1':'0';sc.dataset.lights=S.lightsOff?'0':'1';sc.dataset.bed=S.decor&&S.decor.bed?'1':'0';sc.dataset.yarn=S.decor&&S.decor.yarn?'1':'0';sc.dataset.shelf=S.decor&&S.decor.shelf?'1':'0';sc.dataset.shelf2=S.decor&&S.decor.shelf2?'1':'0';sc.dataset.door=libOn()?'1':'0';sc.dataset.doorNew=S.doorNew?'1':'0';renderShelf();
+    sc.dataset.scarf=S.scarf?'1':'0';sc.dataset.lights=S.lightsOff?'0':'1';sc.dataset.bed=S.decor&&S.decor.bed?'1':'0';sc.dataset.yarn=S.decor&&S.decor.yarn?'1':'0';sc.dataset.shelf=S.decor&&S.decor.shelf?'1':'0';sc.dataset.shelf2=S.decor&&S.decor.shelf2?'1':'0';const away=owlAway();sc.dataset.away=away?'1':'0';sc.dataset.door=libOn()?'1':'0';sc.dataset.doorNew=S.doorNew&&!away?'1':'0';renderShelf();
     // the lantern by the owl is the streak: lit today, waiting for today's first task, or out
     const ls=lanternState();if(sc.dataset.streak&&sc.dataset.streak!=='on'&&sc.dataset.streak!=='full'&&(ls==='on'||ls==='full')){sc.classList.add('lantern-lit');setTimeout(()=>sc.classList.remove('lantern-lit'),1300)}
     sc.dataset.streak=ls;$('streak').textContent=S.streak||'';
@@ -386,6 +389,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     $('bubble').hidden=tourOn&&tourI===0;
     if(tourOn){$('say').textContent='Нажми на мои слова — и мы поговорим.';lastKey=''}
     else if(pane===2){if(key!==lastKey)$('say').textContent=(preview&&PREVIEW[preview])||phrase(st)}
+    else if(owlAway()&&!sayOverride){$('owlName').textContent='Комната';$('say').textContent='Совы нет. Круглая дверь приоткрыта, оттуда тёплый свет — наверное, сова читает у камина.'}
     else if(sayOverride||key!==lastKey)$('say').textContent=sayOverride||(preview&&PREVIEW[preview])||phrase(st);
     lastKey=key;if(pane!==2||tourOn)sayOverride=null; // in the shop Mars does the talking; the owl's words wait for her room
     paneUI();
@@ -454,6 +458,12 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     fish:{name:'Рыбка',kind:'Сытный ужин: наестся досыта',price:8,fill:100,say:'Рыбка! Вот это ужин. Теперь я совсем сытая.'}};
   const PILL={name:'Лекарство',kind:'Банка таблеток. Вылечит сову сразу',price:15};
   const SCARF={name:'Шарф',kind:'Тёплый. Если сова заболеет, даст ей ещё два дня',price:20};
+  // v58 (Sofia): toys for the New Year tree in the hall — sold 1 Dec – 14 Jan; each one appears on the tree at once
+  const ORN={orn_red:{name:'Красные шары',kind:'Пять шаров на ёлку в зале',price:6},orn_gold:{name:'Золотые шары',kind:'Пять блестящих шаров',price:6},
+    orn_tangerine:{name:'Мандарины на ниточках',kind:'Пахнут Новым годом',price:6},orn_cone:{name:'Шишки с инеем',kind:'Как из зимнего леса',price:6},
+    orn_ginger:{name:'Пряничные человечки',kind:'Сова обещает их не есть',price:6},orn_icicle:{name:'Стеклянные сосульки',kind:'Звенят, если тронуть',price:6},
+    orn_star:{name:'Звезда на макушку',kind:'Главная игрушка ёлки',price:12}};
+  const xmasOn=t=>{const d=new Date(t);return d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=14)};
   const DECOR={yarn:{name:'Клубок',kind:'Играть, когда скучно. Будет лежать в комнате',price:15},bed:{name:'Вязаная лежанка',kind:'Мягкое место для совы',price:30},
     shelf:{name:'Книжная полочка',kind:'Повесим на стену рядом с совой. На неё встанут книги',price:25},
     shelf2:{name:'Вторая полочка',kind:'Висит над первой, ещё на восемь книг',price:25,needs:'shelf'}};
@@ -483,19 +493,24 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       +(S.scarf?got('f-scarf',SCARF,'куплен'):row('scarf','f-scarf',SCARF));
     S.decor=S.decor||{};
     $('shopSoon').innerHTML=Object.entries(DECOR).map(([k,d])=>S.decor[k]?got('f-'+(k==='shelf2'?'shelf':k),d,k.startsWith('shelf')?'куплена':'куплен'):k.startsWith('shelf')||(d.needs&&!S.decor[d.needs])?'':row(k,'f-'+k,d)).join(''); // v55: room shelves are no longer sold
+    // v58: toys for the tree
+    S.xmas=S.xmas||{orn:[]};const xo=xmasOn(now());$('shopXmasH').hidden=!xo;
+    $('shopXmas').innerHTML=!xo?'':Object.entries(ORN).map(([k,o])=>S.xmas.orn.includes(k)?got('f-'+k,o,'на ёлке'):row(k,'f-'+k,o)).join('');
     // v55: for the library — shelves for the bookcase (two come with the key)
     $('shopBooksH').hidden=!libOn();
     $('shopBooks').innerHTML=!libOn()?'':S.lib.shelves>=SHELF_MAX?got('f-shelf',LIBSHELF,'все полки на месте'):row('libshelf','f-shelf',Object.assign({},LIBSHELF,{kind:`${LIBSHELF.kind}. Сейчас полок: ${S.lib.shelves} из ${SHELF_MAX}`}));
   }
   function buy(k){
     const seed=k.startsWith('seed_')?k.slice(5):null;
-    const it=FOOD[k]||(k==='pill'?PILL:k==='scarf'?SCARF:k==='libshelf'?LIBSHELF:seed&&SEEDS[seed]?{price:seedPrice(seed)}:DECOR[k]||null);if(!it)return;
+    const it=FOOD[k]||(k==='pill'?PILL:k==='scarf'?SCARF:k==='libshelf'?LIBSHELF:ORN[k]?ORN[k]:seed&&SEEDS[seed]?{price:seedPrice(seed)}:DECOR[k]||null);if(!it)return;
     if(k==='libshelf'&&(!libOn()||S.lib.shelves>=SHELF_MAX))return;
+    if(ORN[k]&&(!xmasOn(now())||(S.xmas&&S.xmas.orn.includes(k))))return;
     if(DECOR[k]&&DECOR[k].needs&&!(S.decor&&S.decor[DECOR[k].needs]))return;
     if(marsAway)marsBack();
     if(S.feathers<it.price){marsSay=marsLine('lack');return marsShrug()}
-    S.feathers-=it.price;marsSay=marsLine(seed?'seed':k==='pill'&&S.sick?'cure':'buy');marsPurr();
+    S.feathers-=it.price;marsWake();marsSay=marsLine(seed?'seed':k==='pill'&&S.sick?'cure':'buy');marsPurr();
     if(seed){S.pantry[k]=stock(k)+1;sayOverride=sillGoals().length>=POTS?'Семечко в запасах. Посадим, когда на подоконнике будет место.':waitingGoals().length?'Семечко есть! Посадим ждущую цель у окна?':'Семечко есть! Нажми «+» и выбери «Цель».';return}
+    if(ORN[k]){S.xmas=S.xmas||{orn:[]};S.xmas.orn.push(k);sayOverride=k==='orn_star'?'Звезда! Повешу её на самую макушку. Ёлка — в зале.':pick(['Повешу на ёлку! Она стоит в зале, за круглой дверью.','Ой, какая красота! Бегу наряжать ёлку.','На ёлку! Загляни в зал — посмотри, как висит.']);return}
     if(k==='libshelf'){S.lib.shelves++;sayOverride='Новая полка в библиотеке! Места для книг стало больше.';return}
     if(DECOR[k]){S.decor=S.decor||{};S.decor[k]=true;sayOverride=k==='yarn'?'Клубок! Буду гонять его по комнате.':k==='shelf'?'Полочка! Осталось поставить на неё книги.':k==='shelf2'?'Вторая полочка! Места хватит на целую библиотеку.':'Лежанка! Какая мягкая, спасибо.';return}
     if(k==='scarf'){S.scarf=true;sayOverride='Какой тёплый шарф! Спасибо, теперь мне ничего не страшно.';return}
@@ -706,8 +721,8 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const shop=pane===2&&view==='home';
     const win=pane===1&&view==='home';
     $('shopSec').hidden=!shop;$('goalsSec').hidden=!win;$('todaySec').hidden=shop||win;
-    $('say').hidden=shop;$('marsSay').hidden=!shop;$('owlName').textContent=shop?'Марс':(S.owlName||'Сова');
-    if(shop){renderShop();if(paneEnter)marsMaybeAway();if(marsAway){$('owlName').textContent='Лавка';$('marsSay').textContent='В лавке никого. На прилавке звонок.'}else{if(!marsSay)marsSay=marsHello();$('marsSay').textContent=marsSay}}
+    $('say').hidden=shop;$('marsSay').hidden=!shop;$('owlName').textContent=shop?'Марс':owlAway()?'Комната':(S.owlName||'Сова');
+    if(shop){renderShop();$('scene').dataset.marsSleep=marsAsleep()?'1':'0';if(paneEnter)marsMaybeAway();if(marsAway){$('owlName').textContent='Лавка';$('marsSay').textContent='В лавке никого. На прилавке звонок.'}else{if(!marsSay)marsSay=marsHello();$('marsSay').textContent=marsSay}}
     else{marsSay=null;if(pane===0&&sayOverride&&!tourOn){$('say').textContent=sayOverride;sayOverride=null}}
     paneEnter=false;
   }
@@ -1041,15 +1056,18 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     else if(a==='door'){S.doorNew=false;return go('hall')}
     else if(a==='lockedDoor'){$('hallSay').textContent=pick(['Заперто. Ключ — у Марса в лавке.','Дёргаю ручку… заперто. Марс говорит, там пыльно.','За этой дверью тихо. Ключ — у Марса.']);return}
     else if(a==='outside'){$('hallSay').textContent=pick(['Дверь на улицу. Погуляем, когда потеплеет?','За дверью — сад и тропинка. Сова пока домоседка.']);return}
+    else if(a==='xmasTree'){$('hallSay').textContent=pick(['Ёлка! Пахнет хвоей и мандаринами.','Скоро Новый год. Под ёлкой уже что-то лежит…','Огоньки мигают — как звёзды за окном.']);return}
     else if(a==='wardrobe'){$('hallSay').textContent=pick(['Пальто, шляпа и шарф прежнего хозяина. Марс их бережёт.','Сапоги у двери — на случай дождя.']);return}
-    else if(a==='fire'){return fireTap()}
+    else if(a==='fire'){libOwlArrive();return fireTap()}
     else if(a==='woodpile'){const n=S.lib.logs||0;libSayNow=n?`В поленнице ${cnt(n,'полено','полена','поленьев')}. Они спасут камин в день без чтения.`:'Поленница пустая. Прочитаешь на половину нормы больше — появится полено про запас.';return render()}
+    else if(a==='libOwl'&&!libOwlHere()){libOwlArrive();return}
     else if(a==='libOwl'){libSayNow=status().mood==='sleep'?'Хр-р… (сова спит над книжкой)':LIB_OWL[libOwlN++%LIB_OWL.length];return render()}
     else if(a==='portrait'){libSayNow='Это прежний хозяин дома, старый филин-книжник. Марс говорит, он прочитал все книги в городе.';return render()}
-    else if(a==='bookNew'){return libSheet('new')}
-    else if(a==='book'){return libSheet('book',id)}
-    else if(a==='bookLog'){return libSheet('log',id)}
-    else if(a==='normSet'){return libSheet('norm')}
+    else if(a==='bookNew'){setTimeout(libOwlArrive,900);return libSheet('new')}
+    else if(a==='book'){setTimeout(libOwlArrive,900);return libSheet('book',id)}
+    else if(a==='bookLog'){setTimeout(libOwlArrive,900);return libSheet('log',id)}
+    else if(a==='normSet'){setTimeout(libOwlArrive,900);return libSheet('norm')}
+    else if(a==='owlNote'){return go('library')}
     else if(a==='yarn'){if(view!=='home'||pane!==0)return;$('say').textContent=yarnPlay();return}
     else if(a==='shelf'){const bs=myBooks(),r=bs.find(b=>b.status==='reading');sayOverride=!bs.length?(libOn()?'Полочка пока пустая. Здесь будут книги, которые ты читаешь, — их ставим в библиотеке.':'Полочка пока пустая.'):r?`Ты сейчас читаешь «${short(r.title,26)}». Мне тоже интересно!`:`На полочке ${cnt(bs.length,'книга','книги','книг')}. Остальные — в библиотеке.`}
     else if(a==='feed'){return openCare(true)}
@@ -1084,7 +1102,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   }
   $('owlSvg').addEventListener('click',e=>{e.stopPropagation();const tickled=owlPoke();
     $('say').textContent=tickled?TICKLE[tickleN++%TICKLE.length]:pokeLine();if($('care').hidden){$('care').hidden=false;careFeedOpen=false;careY=scrollY;renderCare()}});
-  $('bubble').addEventListener('click',()=>pane===2?marsPoke():openTalk('chat'));
+  $('bubble').addEventListener('click',()=>pane===2?marsPoke():owlAway()?go('library'):openTalk('chat'));
   $('bubble').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pane===2?marsPoke():openTalk('chat')}});
   $('newListForm').addEventListener('submit',e=>{e.preventDefault();const v=$('newListInput').value.trim();if(!v)return;S.lists.push({id:uid(),name:v});$('newListInput').value='';$('newListForm').hidden=true;render()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('goalSheet').hidden&&openGoalId)closeGoal();else if(E)closeEditor();else if(T)closeTalk(!!T.atEnd)}});
@@ -1744,19 +1762,33 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     fact:['Известно ли вам, сударыня: кошки спят до шестнадцати часов в сутки. Это не лень, это служба.','Мяукаем мы в основном для людей. Между собой кошки почти не мяукают — к чему слова?','Мурлычем мы не только от удовольствия. Порой так кошка себя успокаивает. Мур-р.','Усы, сударыня, — прибор. Ими я чувствую ветерок и знаю, пролезу ли в щель.','В каждом моём ухе около тридцати мышц. Слышу, как вы подходите к лавке.','Сладкого мы не чувствуем вовсе. Пирожные, увы, не по моей части.','В темноте кошка видит в несколько раз лучше человека. Удобно для ночной торговли.','Узор на кошачьем носу неповторим, как отпечаток пальца. Мой — особенно.','Медленно моргнуть — по-кошачьи значит улыбнуться. Позвольте… Вот так.','Потеем мы лишь подушечками лап. Джентльмен не потеет, сударыня, он слегка влажен.','Когти я точу не из озорства: так снимается старый слой. Маникюр, знаете ли.','Хвост трубой означает: «Рад вас видеть». Как сейчас, например.','Ходим мы, как верблюды: сначала обе правые лапы, потом обе левые. Изящно, не правда ли?','Если кошка трётся о вас, она оставляет свой запах. Это значит: вы — свой человек.','Кошка прыгает в высоту раз в пять выше собственного роста. Цилиндр при этом держится.','Котята рождаются с голубыми глазами. Свой цвет появляется месяца через два-три.','Почти всегда приземляемся на лапы: в полёте кошка переворачивается сама. Сноровка!','Язык у кошки в крошечных крючках. Это и расчёска, и щётка. Очень практично.','Лакаем мы так изящно, что язык едва касается воды. Ни капли на манишку.','В Древнем Египте кошек почитали. Не скажу, что мы против.','В Британии и Японии чёрный кот — к удаче. Как джентльмен в чёрном, подтверждаю.','В 1963 году кошка Фелисетт летала в космос. Достойнейшая особа.','На Даунинг-стрит с 2011 года служит кот Ларри — главный мышелов премьер-министра. Коллега.','Голос хозяйки кошки узнают отлично. А откликаться или нет — дело чести.'],
     poke:['Мур-р. Благодарю, это весьма приятно.','Листья я собираю в гербарий. Слабость, знаете ли.','Моё имя Марс. К вашим услугам.','Усы — гордость джентльмена.','За ушком, если вас не затруднит… Мур-р.','Цилиндр не снимаю даже во сне. Привычка.']
   };
+  // v58 (Sofia): Mars sleeps in the evening and at night, curled up on the counter. A tap opens one eye and he mumbles;
+  // the third tap wakes him for a few minutes. Buying something wakes him too.
+  MARS.mumble=['Мр-р… мнь… пять минуточек…','Хр-р… сударыня?.. мр…','Ммф… гербарий… листики…','Мр-р-р… мур… (сопит)'];
+  MARS.wake=['Простите, сударыня, задремал-с. Чем могу служить?','Вы знаете, что котам положено спать двадцать часов в сутки? Но для вас — проснусь.','Ах! Я вовсе не спал, сударыня. Я… размышлял.'];
+  MARS.sleepHi=['Хр-р… (Марс спит на прилавке)','Мр-р… (Марс сладко спит)'];
+  let marsWoke=0,marsSleepN=0,marsSleepT=0;
+  const marsAsleep=()=>{const h=hourOf(now());return !tourOn&&!!S.onboarded&&(h>=21||h<7)&&now()-marsWoke>4*M};
+  function marsWake(){if(marsAsleep()){marsWoke=now();$('scene').dataset.marsSleep='0'}}
+  function marsSleepTap(){
+    const sc=$('scene'),t=performance.now();if(t-marsSleepT>6000)marsSleepN=0;marsSleepT=t;marsSleepN++;
+    if(marsSleepN>=3){marsSleepN=0;marsWoke=now();sc.dataset.marsSleep='0';sc.classList.remove('mars-peek');marsSay=pick(MARS.wake);$('marsSay').textContent=marsSay;marsPurr();return}
+    sc.classList.remove('mars-stir');void sc.offsetWidth;sc.classList.add('mars-stir','mars-peek');clearTimeout(sc._mp);sc._mp=setTimeout(()=>sc.classList.remove('mars-peek','mars-stir'),1800);
+    marsSay=MARS.mumble[(marsSleepN-1+Math.floor(Math.random()*2))%MARS.mumble.length];$('marsSay').textContent=marsSay;
+  }
   const marsLine=kind=>{const a=MARS[kind];return kind==='buy'||kind==='poke'?a[marsN++%a.length]:pick(a)};
-  function marsHello(){const h=hourOf(now());return pick(h>=23||h<6?MARS.late:h>=18?MARS.evening:MARS.hello)}
+  function marsHello(){if(marsAsleep())return pick(MARS.sleepHi);const h=hourOf(now());return pick(h>=23||h<6?MARS.late:h>=18?MARS.evening:MARS.hello)}
   function marsAct(cls,ms){const sc=$('scene');clearTimeout(marsTimer);sc.classList.remove('mars-purr','mars-shrug');void sc.offsetWidth;sc.classList.add(cls);marsTimer=setTimeout(()=>sc.classList.remove(cls),ms)}
   const marsPurr=()=>marsAct('mars-purr',1700);
   const marsShrug=()=>marsAct('mars-shrug',900);
   let marsPokes=0,marsFactN=Math.floor(Math.random()*24);
-  function marsPoke(){if(pane!==2)return;marsSay=marsPokes++%2?MARS.fact[marsFactN++%MARS.fact.length]:marsLine('poke');$('marsSay').textContent=marsSay;marsPurr()}
+  function marsPoke(){if(pane!==2)return;if(marsAsleep())return marsSleepTap();marsSay=marsPokes++%2?MARS.fact[marsFactN++%MARS.fact.length]:marsLine('poke');$('marsSay').textContent=marsSay;marsPurr()}
   // sometimes, on coming into the shop, Mars is out back; the bell on the counter calls him
   let marsAway=false;
-  function marsMaybeAway(){marsAway=!tourOn&&!!S.onboarded&&!marsSay&&Math.random()<.3;$('scene').dataset.mars=marsAway?'away':'here';return marsAway}
+  function marsMaybeAway(){$('scene').dataset.marsSleep=marsAsleep()?'1':'0';marsAway=!marsAsleep()&&!tourOn&&!!S.onboarded&&!marsSay&&Math.random()<.3;$('scene').dataset.mars=marsAway?'away':'here';return marsAway}
   function marsBack(){marsAway=false;$('scene').dataset.mars='here'}
   function marsBell(){
-    if(pane!==2)return;const sc=$('scene');sc.classList.remove('bell-ring');void sc.offsetWidth;sc.classList.add('bell-ring');setTimeout(()=>sc.classList.remove('bell-ring'),950);
+    if(pane!==2)return;const sc=$('scene');if(marsAsleep()){sc.classList.remove('bell-ring');void sc.offsetWidth;sc.classList.add('bell-ring');setTimeout(()=>sc.classList.remove('bell-ring'),950);return marsSleepTap()}sc.classList.remove('bell-ring');void sc.offsetWidth;sc.classList.add('bell-ring');setTimeout(()=>sc.classList.remove('bell-ring'),950);
     if(marsAway){setTimeout(()=>{marsBack();marsSay=pick(MARS.back);$('owlName').textContent='Марс';$('marsSay').textContent=marsSay},380)}
     else{marsSay=pick(MARS.bell);$('marsSay').textContent=marsSay;marsPurr()}
   }
@@ -1903,7 +1935,7 @@ ${goalPart}
      S.medals = {tasks:[n…], read:[n…]} — once each, for streaks of days.
      Reading feeds the owl only through leaves: +4 for the daily norm (like one task), +15 for a finished book; a book costs 10.
      The fire is not the lantern: it never touches the owl's mood. */
-  const BOOK_PRICE=10,BOOK_DONE=15,NORM_LEAVES=4,PILE_MAX=5,SHELF_MAX=4,LIBSHELF={name:'Полка в библиотеку',kind:'Ещё одна полка в книжный шкаф',price:20};
+  const BOOK_PRICE=5,BOOK_DONE=10,NORM_LEAVES=4,PILE_MAX=5,SHELF_MAX=4,LIBSHELF={name:'Полка в библиотеку',kind:'Ещё одна полка в книжный шкаф',price:20};
   const MEDAL_STEPS=[1,5,10,20,30,40,50,100,200,300,400,500,1000];
   const SPINES=['#6B4E3A','#4F7A6A','#B5462E','#8C6A8E','#C9A24A','#6E8E9D','#9A3B3B','#D48A9A','#5E6B8C','#7A2E3A','#3E3A4E','#7FA36A','#C0654A','#5E8C8A'];
   const hashOf=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))%100003;return h};
@@ -1931,7 +1963,8 @@ ${goalPart}
   // the daily norm: a log for the fire and four leaves; every +50% over it — a spare log for the woodpile (two a day at most)
   function normCheck(){
     const L=S.lib,n=L.norm,p=readToday(),tk=today(),said=[];if(!n)return said;
-    if(p>=n&&L.paidDay!==tk){L.paidDay=tk;gain(NORM_LEAVES);if(L.fireDay!==tk)L.ready=tk;said.push(L.fireDay===tk?'Норма на сегодня есть!':'Норма есть! Полено ждёт у камина — брось его в огонь.')}
+    // v58 (Ilya): the norm's log flies into the fire by itself — Sofia sees it, and never forgets to throw it
+    if(p>=n&&L.paidDay!==tk){L.paidDay=tk;gain(NORM_LEAVES);if(L.fireDay!==tk){fireFor(tk);L.blaze=tk;said.push('Норма есть! Полено само полетело в камин.')}else said.push('Норма на сегодня есть!')}
     if(L.extraDay!==tk){L.extraDay=tk;L.extraN=0}
     const earned=p>n?Math.min(2,Math.floor((p-n)/(n*.5))):0,add=earned-L.extraN;
     if(add>0){const room=PILE_MAX-(L.logs||0),put=Math.min(add,room);L.logs=(L.logs||0)+put;L.extraN=earned;
@@ -1979,7 +2012,8 @@ ${goalPart}
   }
   function renderLibrary(){
     if(!libOn())return;const L=S.lib,sc=$('libScene'),st=status(),fs=fireState();
-    sc.dataset.fire=fs;sc.dataset.ready=L.ready===today()&&L.fireDay!==today()?'1':'0';sc.dataset.night=isDark(now())?'1':'0';sc.dataset.sleep=st.mood==='sleep'?'1':'0';
+    const here=libOwlHere();sc.dataset.owl=here?'1':'0';
+    sc.dataset.fire=L.blaze===today()?'out':fs;sc.dataset.ready='0';sc.dataset.night=isDark(now())?'1':'0';sc.dataset.sleep=st.mood==='sleep'?'1':'0';
     $('woodLogs').innerHTML=[[136,233],[148,233],[160,233],[142,224.5],[154,224.5]].slice(0,L.logs||0).map(([x,y])=>`<g><rect x="${x-8}" y="${y-4.5}" width="15" height="9" rx="4.5" fill="#7A5236" transform="rotate(${(x%3)-1} ${x} ${y})"/><circle cx="${x+5}" cy="${y}" r="4.2" fill="#C69C6D"/><circle cx="${x+5}" cy="${y}" r="2" fill="none" stroke="#8C6A48" stroke-width=".8"/></g>`).join('')
       +(!(L.logs)?'<text x="148" y="252" text-anchor="middle" font-size="7" font-family="Nunito,sans-serif" font-weight="700" fill="var(--wood-dark)" opacity=".7">пусто</text>':'');
     const {rows,over}=layoutShelves();
@@ -1989,16 +2023,17 @@ ${goalPart}
     $('libShelves').innerHTML=[0,1,2,3].map(i=>i<L.shelves
       ?`<div class="bc-shelf">${rows[i].map(([b])=>spine(b)).join('')||'<span class="bc-empty">'+(i===0?'Здесь встанут твои книги':'')+'</span>'}</div>`
       :`<div class="bc-shelf old">${OLD[(i-L.shelves)%2]}<span class="bc-old">Полка у Марса · ${lv(LIBSHELF.price)}</span></div>`).join('');
-    $('libWho').textContent=S.owlName||'Сова';
+    $('libWho').textContent=here?S.owlName||'Сова':'Библиотека';
+    if(L.blaze===today())setTimeout(libBlazeShow,250);
     const lp=$('libPager');document.querySelectorAll('#libDots .rdot').forEach((d,i)=>d.classList.toggle('on',i===libPane));
-    $('libSay').textContent=libSayNow||libLine(st,over);libSayNow=null;
+    $('libSay').textContent=libSayNow||(here?libLine(st,over):libEmptyLine(st));libSayNow=null;
     // today
     const n=L.norm,p=readToday();
     $('libStreak').textContent=L.streak?`камин горит ${cnt(L.streak,'день','дня','дней')}`:'';
     $('libToday').innerHTML=!n?`<div class="empty">Задай норму на день — сколько страниц хочешь читать. Выполнила — камин разгорается.<button class="primary" type="button" data-act="normSet">Задать норму</button></div>`
       :`<div class="lib-norm"><div class="lib-norm-top"><b>${pg(p)}</b><span>из ${n}</span><button class="link" type="button" data-act="normSet">изменить норму</button></div>
         <span class="pbar"><b style="width:${Math.min(100,Math.round(p/n*100))}%"></b></span>
-        <p class="note">${L.ready===today()&&L.fireDay!==today()?'Полено готово — нажми на камин, чтобы бросить его в огонь.':fs==='lit'?`Камин горит. Ещё ${cnt(Math.max(0,Math.ceil(n*1.5)-p),'страница','страницы','страниц')} — и полено в поленницу.`.replace(/Ещё 0 страниц — и полено в поленницу\./,'Сегодня всё прочитано с запасом!'):`До нормы ${pg(Math.max(0,n-p))}.`} В поленнице: ${L.logs||0} из ${PILE_MAX}.</p></div>`;
+        <p class="note">${fs==='lit'?`Камин горит. Ещё ${cnt(Math.max(0,Math.ceil(n*1.5)-p),'страница','страницы','страниц')} — и полено в поленницу.`.replace(/Ещё 0 страниц — и полено в поленницу\./,'Сегодня всё прочитано с запасом!'):`До нормы ${pg(Math.max(0,n-p))}.`} В поленнице: ${L.logs||0} из ${PILE_MAX}.</p></div>`;
     const row=b=>{const pct=b.kind==='paper'?Math.round((b.pos||0)/b.pages*100):(b.pos||0),col=b.color||SPINES[hashOf(b.title+b.author)%SPINES.length];
       const prog=b.status==='done'?`дочитана ${new Date(b.doneAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}`:b.kind==='paper'?`стр. ${b.pos||0} из ${b.pages}`:`${b.pos||0}%${b.pages?` · около ${b.pages} стр.`:''}`;
       return `<li class="brow"><i class="bspine" style="background:${col}" aria-hidden="true"></i><button class="rbody" type="button" data-act="book" data-id="${b.id}"><div class="rtitle">${esc(b.title)}</div><div class="rmeta"><span>${b.author?esc(b.author)+' · ':''}${prog}</span></div>${b.status==='reading'?`<span class="pbar"><b style="width:${pct}%"></b></span>`:''}</button>
@@ -2019,7 +2054,6 @@ ${goalPart}
     if(!L.books.length)return 'Полки пустые. Поставим твою первую книгу?';
     if(over)return `Полки заполнены: ещё ${cnt(over,'книга','книги','книг')} не поместилась. Новая полка — у Марса.`;
     if(!n)return 'Сколько страниц в день хочешь читать? Задай норму — и камин будет гореть.';
-    if(L.ready===today()&&L.fireDay!==today())return 'Норма есть! Нажми на камин — брось полено в огонь.';
     if(fs==='lit')return L.streak>1?`Камин горит ${cnt(L.streak,'день','дня','дней')} подряд. Как уютно!`:'Камин горит. Как уютно читать у огня!';
     if(fs==='ember')return `Камин тлеет. До нормы ${pg(Math.max(0,n-p))}.`;
     return p?`Уже ${pg(p)}. До нормы ${pg(Math.max(0,n-p))} — и разожжём камин.`:'Камин пока не горит. Почитаем немножко?';
@@ -2042,6 +2076,8 @@ ${goalPart}
     if(!libEl){libEl=$('libSheet');libEl.addEventListener('click',libSheetClick);libEl.addEventListener('submit',e=>{e.preventDefault();const f=e.target.closest('form');if(f)libSheetSubmit(f.dataset.f)})}
     const b=id&&S.lib.books.find(x=>x.id===id);let body;
     if(mode==='new'){newKind='paper';newStatus='reading';body=newBookForm()}
+    else if(b&&mode==='edit'){newKind=b.kind;newStatus=b.status;body=newBookForm(b)}
+    else if(b&&mode==='notes')body=notesView(b);
     else if(mode==='norm')body=`<h3>Норма на день</h3><p class="gmeta">Сколько страниц хочешь читать в день? Электронные книги я считаю по примерному числу страниц.</p>
       <form data-f="norm" class="lib-form"><div class="chips">${[10,20,30,50].map(v=>`<button type="button" class="chip" data-norm="${v}">${v}</button>`).join('')}</div>
       <label>Страниц в день<input id="normIn" type="number" inputmode="numeric" min="1" max="1000" value="${S.lib.norm||20}"></label><button class="primary" type="submit">Сохранить</button></form>`;
@@ -2051,13 +2087,22 @@ ${goalPart}
     else if(b)body=`<h3>${esc(b.title)}</h3><p class="gmeta">${b.author?esc(b.author)+' · ':''}${b.kind==='paper'?`бумажная, ${b.pages} стр.`:`электронная${b.pages?`, около ${b.pages} стр.`:''}`}</p>
       ${b.status==='done'?`<p class="gmeta">Дочитана ${new Date(b.doneAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})}.</p>`
        :`<p class="gmeta">${b.kind==='paper'?`Страница ${b.pos||0} из ${b.pages}`:`Прочитано ${b.pos||0}%`}.</p><div class="actions"><button class="primary" type="button" data-b="log" data-id="${b.id}">${b.status==='want'?'Начать читать':'Записать прочитанное'}</button>${b.status==='reading'?`<button class="secondary" type="button" data-b="pause" data-id="${b.id}">Отложить в «Хочу прочитать»</button>`:''}</div>`}
+      <div class="actions"><button class="secondary" type="button" data-b="notes" data-id="${b.id}">Цитаты и заметки${(b.notes||[]).length?` · ${b.notes.length}`:''}</button><button class="secondary" type="button" data-b="edit" data-id="${b.id}">Исправить</button></div>
       <button class="link danger" type="button" data-b="del" data-id="${b.id}">${bookDel===b.id?'Точно убрать? Нажми ещё раз':'Убрать с полки'}</button>`;
     if(!body)return;
     libEl.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Библиотека"><div class="ed-top"><span></span><span class="grab"></span><button class="primary ed-save" type="button" data-b="close">Готово</button></div>${body}</div>`;
     sheetShow(libEl);document.body.style.overflow='hidden';
-    const f=libEl.querySelector('#logIn')||libEl.querySelector('#bkTitle');if(f&&mode!=='book')setTimeout(()=>f.focus(),60);
+    const f=libEl.querySelector('#logIn')||(mode==='new'&&libEl.querySelector('#bkTitle'));if(f)setTimeout(()=>f.focus(),60);
   }
-  function newBookForm(){
+  function newBookForm(e){
+    if(e)return `<h3>Исправить книгу</h3><form data-f="edit" data-id="${e.id}" class="lib-form">
+      <label>Название<input id="bkTitle" autocomplete="off" maxlength="80" value="${esc(e.title)}"></label>
+      <label>Автор<input id="bkAuthor" autocomplete="off" maxlength="60" value="${esc(e.author||'')}" placeholder="можно не писать"></label>
+      <div class="seg" role="group" aria-label="Какая книга"><button type="button" data-kind="paper" aria-pressed="${newKind==='paper'}">Бумажная</button><button type="button" data-kind="ebook" aria-pressed="${newKind==='ebook'}">Электронная</button></div>
+      <label id="bkPagesL">${newKind==='paper'?'Сколько страниц':'Примерно страниц — можно не писать'}<input id="bkPages" type="number" inputmode="numeric" min="1" max="5000" value="${e.pages||''}" placeholder="${newKind==='paper'?'320':'для толщины на полке'}"></label>
+      <label>${newKind==='paper'?'Где ты сейчас — страница':'Сколько прочитано, %'}<input id="bkPos" type="number" inputmode="numeric" min="0" value="${e.pos||0}"></label>
+      <p class="gmeta" id="bkErr" hidden></p><p class="gmeta">Исправление не меняет, сколько прочитано сегодня.</p>
+      <button class="primary" type="submit">Сохранить</button></form>`;
     const cost=S.lib.free?'Первая книга — подарок Марса.':S.feathers>=BOOK_PRICE?`Книга стоит ${lv(BOOK_PRICE)}. Дочитаешь — вернётся ${BOOK_DONE}.`:`Книга стоит ${lv(BOOK_PRICE)}, а у тебя ${lv(Math.floor(S.feathers))}. Сделай пару дел — и поставим.`;
     return `<h3>Новая книга</h3><form data-f="new" class="lib-form">
       <label>Название<input id="bkTitle" autocomplete="off" maxlength="80" placeholder="Например, «Три товарища»"></label>
@@ -2068,16 +2113,32 @@ ${goalPart}
       <p class="gmeta" id="bkErr" hidden></p><p class="gmeta">${cost}</p>
       <button class="primary" type="submit">Поставить на полку</button></form>`;
   }
+  // v58 (Sofia): quotes and thoughts for each book — paste a fragment, add a thought; newest first
+  let noteKind='quote';
+  function notesView(b){
+    const ns=(b.notes||[]).slice().sort((x,y)=>y.at-x.at);
+    return `<h3>${esc(b.title)}</h3><p class="gmeta">Цитаты и заметки</p>
+      <form data-f="note" data-id="${b.id}" class="lib-form"><div class="seg" role="group" aria-label="Что это"><button type="button" data-nk="quote" aria-pressed="${noteKind==='quote'}">Цитата</button><button type="button" data-nk="note" aria-pressed="${noteKind==='note'}">Мысль</button></div>
+      <textarea id="noteIn" rows="4" maxlength="3000" placeholder="Вставь фрагмент или запиши, что подумала"></textarea>
+      <label>Страница — можно не писать<input id="notePg" type="number" inputmode="numeric" min="0" placeholder="${b.kind==='paper'?b.pos||'':''}"></label>
+      <button class="primary" type="submit">Сохранить</button></form>
+      <ul class="notes">${ns.map(n=>`<li class="${n.kind}"><p>${esc(n.text).replace(/\n/g,'<br>')}</p><div class="nmeta"><span>${n.kind==='quote'?'Цитата':'Мысль'}${n.page?` · стр. ${n.page}`:''} · ${new Date(n.at).toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}</span><button class="link" type="button" data-b="ncopy" data-id="${b.id}" data-n="${n.id}">Копировать</button><button class="link danger" type="button" data-b="ndel" data-id="${b.id}" data-n="${n.id}">Удалить</button></div></li>`).join('')||'<li class="note">Пока пусто. Выдели в книге фрагмент, скопируй и вставь сюда.</li>'}</ul>`;
+  }
   function libClose(){sheetHide(libEl);document.body.style.overflow='';bookDel=null}
   function libSheetClick(e){
     if(e.target===libEl)return libClose();
     const k=e.target.closest('[data-kind]');if(k){newKind=k.dataset.kind;libEl.querySelectorAll('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',x===k));
       $('bkPagesL').firstChild.textContent=newKind==='paper'?'Сколько страниц':'Примерно страниц — можно не писать';$('bkPages').placeholder=newKind==='paper'?'320':'для толщины на полке';return}
     const s=e.target.closest('[data-st]');if(s){newStatus=s.dataset.st;libEl.querySelectorAll('[data-st]').forEach(x=>x.setAttribute('aria-pressed',x===s));return}
+    const nk=e.target.closest('[data-nk]');if(nk){noteKind=nk.dataset.nk;libEl.querySelectorAll('[data-nk]').forEach(x=>x.setAttribute('aria-pressed',x===nk));return}
     const nb=e.target.closest('[data-norm]');if(nb){$('normIn').value=nb.dataset.norm;return}
     const b=e.target.closest('[data-b]');if(!b)return;const a=b.dataset.b,x=b.dataset.id&&S.lib.books.find(y=>y.id===b.dataset.id);
     if(a==='close')return libClose();
     if(a==='log'&&x){if(x.status==='want'){x.status='reading';save()}return libSheet('log',x.id)}
+    if(a==='edit'&&x)return libSheet('edit',x.id);
+    if(a==='notes'&&x)return libSheet('notes',x.id);
+    if(a==='ndel'&&x){x.notes=(x.notes||[]).filter(n=>n.id!==b.dataset.n);save();return libSheet('notes',x.id)}
+    if(a==='ncopy'&&x){const n=(x.notes||[]).find(y=>y.id===b.dataset.n);if(n&&navigator.clipboard)navigator.clipboard.writeText(n.text+(n.kind==='quote'?`\n— ${x.author?x.author+', ':''}«${x.title}»`:'')).then(()=>{b.textContent='Скопировано'},()=>{});return}
     if(a==='pause'&&x){x.status='want';save();libClose();libSayNow=`«${short(x.title,26)}» подождёт в «Хочу прочитать».`;return render()}
     if(a==='finish'&&x){libSayNow=finishBook(x);libClose();save();return render()}
     if(a==='del'&&x){if(bookDel!==x.id){bookDel=x.id;return libSheet('book',x.id)}S.lib.books=S.lib.books.filter(y=>y.id!==x.id);libClose();libSayNow=`Убрала «${short(x.title,26)}» с полки.`;save();return render()}
@@ -2085,7 +2146,20 @@ ${goalPart}
   function libSheetSubmit(f){
     if(f==='norm'){const v=parseInt($('normIn').value,10);if(!(v>0))return;S.lib.norm=Math.min(1000,v);const said=normCheck();libClose();libSayNow=[`Норма — ${pg(S.lib.norm)} в день. Камин будет ждать!`].concat(said).join(' ');save();return render()}
     if(f==='log'){const form=libEl.querySelector('form'),x=S.lib.books.find(y=>y.id===form.dataset.id),v=parseInt($('logIn').value,10);if(!x||isNaN(v))return;
-      const said=setProgress(x,v);libClose();libSayNow=said||'Записала.';save();return render()}
+      const said=setProgress(x,v);libClose();libSayNow=said||'Записала.';save();render();return}
+    if(f==='note'){const form=libEl.querySelector('form'),x=S.lib.books.find(y=>y.id===form.dataset.id),txt=$('noteIn').value.trim(),pgn=parseInt($('notePg').value,10);if(!x||!txt)return;
+      x.notes=(x.notes||[]).concat({id:uid(),kind:noteKind,text:txt.slice(0,3000),page:pgn>0?pgn:null,at:now()});save();return libSheet('notes',x.id)}
+    if(f==='edit'){const form=libEl.querySelector('form'),x=S.lib.books.find(y=>y.id===form.dataset.id);if(!x)return;
+      const t=$('bkTitle').value.trim(),au=$('bkAuthor').value.trim(),pgs=parseInt($('bkPages').value,10),ps=parseInt($('bkPos').value,10),err=$('bkErr');
+      const fail=m=>{err.textContent=m;err.hidden=false};
+      if(!t)return fail('Напиши название книги.');
+      if(newKind==='paper'&&!(pgs>0))return fail('Сколько в ней страниц?');
+      // switching paper ↔ e-book keeps where she is: pages become percent and back
+      let pos=isNaN(ps)?x.pos||0:Math.max(0,ps);
+      if(x.kind!==newKind&&isNaN(ps)===false&&ps===(x.pos||0)){pos=newKind==='paper'?Math.round((x.pos||0)/100*(pgs||pagesOf(x))):Math.round((x.pos||0)/(x.pages||pagesOf(x))*100)}
+      x.title=t.slice(0,80);x.author=au.slice(0,60);x.kind=newKind;x.pages=pgs>0?Math.min(5000,pgs):null;
+      x.pos=Math.min(pos,newKind==='paper'?x.pages:100);
+      libClose();libSayNow=`Исправила «${short(x.title,28)}».`;save();return render()}
     if(f==='new'){const t=$('bkTitle').value.trim(),au=$('bkAuthor').value.trim(),pgs=parseInt($('bkPages').value,10),err=$('bkErr');
       const fail=m=>{err.textContent=m;err.hidden=false};
       if(!t)return fail('Напиши название книги.');
@@ -2102,16 +2176,22 @@ ${goalPart}
     const L=S.lib,sc=$('libScene');
     if(L.ready===today()&&L.fireDay!==today()){L.ready=null;fireFor(today());save();
       if(calm()){libSayNow='Пш-ш! Огонь разгорелся.';return render()}
-      sc.classList.add('throw');setTimeout(()=>{sc.classList.remove('throw');libSayNow=L.streak>1?`Пш-ш! Огонь разгорелся. Камин горит ${cnt(L.streak,'день','дня','дней')} подряд!`:'Пш-ш! Огонь разгорелся.';render();
-        sc.classList.add('blaze');setTimeout(()=>sc.classList.remove('blaze'),1300)},560);return}
+      sc.dataset.ready='1';sc.classList.add('throw');setTimeout(()=>{sc.classList.remove('throw');libSayNow=L.streak>1?`Пш-ш! Огонь разгорелся. Камин горит ${cnt(L.streak,'день','дня','дней')} подряд!`:'Пш-ш! Огонь разгорелся.';render();
+        sc.classList.remove('blaze');void sc.offsetWidth;sc.classList.add('blaze');setTimeout(()=>sc.classList.remove('blaze'),1500)},580);return}
     if(fireState()==='lit'){libSayNow=pick(['Тепло… Ух-ху.','Огонь горит. Можно читать дальше.','Слышишь, как трещат дрова?']);return render()}
     if((L.logs||0)>0){libSayNow=`Камин ещё не горит. Подбросить полено из поленницы? Там ${L.logs}.`;render();
       return peekSay(`Подбросить полено из поленницы? Там ${L.logs}.`,'',[['Подбросить',pileThrow,true],['Не надо']])}
     libSayNow=L.norm?`Камин разгорится, когда прочитаешь ${pg(Math.max(0,L.norm-readToday()))}.`:'Задай норму на день — и камин будет гореть в дни чтения.';render();
   }
+  // the log that flew in by itself: shown the first time she sees the library after the norm — the fire pane, the log drops,
+  // flies into the fire, a flash and sparks
+  function libBlazeShow(){const L=S.lib,sc=$('libScene');if(L.blaze!==today()||view!=='library')return;L.blaze=null;save();libShow(0,true);if(calm()){sc.dataset.fire='lit';return}
+    sc.dataset.ready='1';sc.classList.remove('ready-new','throw','blaze');void sc.offsetWidth;sc.classList.add('ready-new');
+    setTimeout(()=>{sc.classList.remove('ready-new');sc.classList.add('throw');
+      setTimeout(()=>{sc.classList.remove('throw');sc.dataset.ready='0';sc.dataset.fire='lit';sc.classList.add('blaze');setTimeout(()=>sc.classList.remove('blaze'),1500)},580)},1100)}
   function pileThrow(){const L=S.lib;if(!(L.logs>0)||L.fireDay===today())return;L.logs--;fireFor(today());save();
     libSayNow=`Полено из поленницы — в огонь. Камин горит ${cnt(L.streak,'день','дня','дней')}. В запасе ${L.logs}.`;render();
-    const sc=$('libScene');if(!calm()&&view==='library'){sc.classList.add('blaze');setTimeout(()=>sc.classList.remove('blaze'),1300)}}
+    const sc=$('libScene');if(!calm()&&view==='library'){sc.classList.remove('blaze');void sc.offsetWidth;sc.classList.add('blaze');setTimeout(()=>sc.classList.remove('blaze'),1500)}}
   /* ---------- Mars's note: the story of the house and the key (shown once, to Sofia too) ---------- */
   function Mr1(){$('chatSub').textContent='кот Марс';
     say('Сударыня, простите за беспокойство. Это Марс, из лавки.');
@@ -2125,6 +2205,47 @@ ${goalPart}
   // the two library screens: swipe or dots, like the owl's room
   $('libDots').addEventListener('click',e=>{const d=e.target.closest('[data-lpane]');if(d)libShow(+d.dataset.lpane,true)});
   $('libPager').addEventListener('scroll',()=>{const lp=$('libPager'),i=Math.round(lp.scrollLeft/Math.max(1,lp.clientWidth));if(i!==libPane){libPane=i;document.querySelectorAll('#libDots .rdot').forEach((d,k)=>d.classList.toggle('on',k===i))}},{passive:true});
+
+  /* ---------- v58: one owl — where she is ----------
+     By default she is in the living room, and the library armchair is empty: a plaid, an open book, her glasses.
+     Sometimes, on a calm evening (18–23, about one evening in four or five, fed and in a good mood), she goes off to read: the room is empty,
+     a note lies on the floor, the round door glows. Sofia finds her by the fire; after that she comes home with Sofia.
+     When Sofia does something in the library, a fed and calm owl comes in. Hungry, sad, sick or sulky — she stays home,
+     she needs care there, so the library owl is always calm and no mood has to be carried over. At night she sleeps at home. */
+  const owlCalm=st=>st.hz==='green'&&!S.sick&&['ok','happy'].includes(st.mood);
+  // about one evening in four or five, never two days running
+  const owlDayRaw=t=>{const d=new Date(t);let x=Math.round(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/D)*7919+13;x^=x>>>16;x=Math.imul(x,0x7feb352d);x^=x>>>15;x=Math.imul(x,0x846ca68b);x^=x>>>16;return (x>>>0)%5<2};
+  const owlAwayDay=t=>owlDayRaw(t)&&!owlDayRaw(t-D);
+  function owlAway(){
+    if(!libOn()||tourOn||!S.onboarded||S.owlFound===today())return false;
+    const t=now(),h=hourOf(t);if(h<18||h>=23||!owlAwayDay(t))return false;
+    return owlCalm(status());
+  }
+  let libOwlCome=false,libOwlTimer=null,prevView='home';
+  const libOwlHere=()=>status().mood!=='sleep'&&(libOwlCome&&owlCalm(status()));
+  // called from render(): entering and leaving the library
+  function owlWhere(){
+    if(view===prevView)return;const was=prevView;prevView=view;
+    if(view==='library'){
+      clearTimeout(libOwlTimer);
+      if(owlAway()){S.owlFound=today();libOwlCome=true;libSayNow=pick(['Ты меня нашла! Я тут читаю у камина.','Ух-ху! Нашла. Посидим у огня?']);save();return}
+      libOwlCome=false;libOwlTimer=setTimeout(()=>libOwlArrive(),3200);
+    }else if(was==='library'){clearTimeout(libOwlTimer);libOwlCome=false}
+  }
+  // she comes in a little after Sofia, or at once when Sofia does something here
+  function libOwlArrive(){
+    if(view!=='library'||libOwlCome||!owlCalm(status())||status().mood==='sleep')return;
+    clearTimeout(libOwlTimer);libOwlCome=true;libSayNow=pick(['Ух-ху, я тоже почитаю!','Пришла к огоньку. Что читаем?','А вот и я. Можно рядом?']);render();
+    const sc=$('libScene');if(!calm()){sc.classList.remove('owl-arrive');void sc.offsetWidth;sc.classList.add('owl-arrive');setTimeout(()=>sc.classList.remove('owl-arrive'),900)}
+  }
+  // the empty armchair explains where she is
+  function libEmptyLine(st){
+    if(st.mood==='sleep')return 'Кресло пустое. Сова спит в гостиной.';
+    if(S.sick)return 'Кресло пустое. Сова болеет — ей сейчас не до книг.';
+    if(st.hz!=='green')return 'Кресло пустое. Сова в гостиной — думает о мышке.';
+    if(st.mood==='sad'||st.mood==='sulky')return 'Кресло пустое. Сове грустно в гостиной — загляни к ней.';
+    return 'Кресло пустое. Сова скоро придёт — она любит читать рядом с тобой.';
+  }
 
   /* ---------- Sofia's build only: backup copy and a gentle reminder. Uses the DEMO hooks, which are empty in her build ---------- */
   const BACKUP_EVERY=14*D;

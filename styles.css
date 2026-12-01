@@ -223,6 +223,32 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .room-wrap{--cat:#37323F;--cat-dark:#25222B;--cat-hi:#575064;--hat:#1D1A22}
 .scene[data-night="1"] .room-wrap{--cat:#2F2B37;--cat-dark:#1F1C25;--cat-hi:#5E566C;--hat:#17151C}
 .mars,.m-paws{cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* v58: Mars dozes at the counter (21:00–7:00), like a cartoon shopkeeper: the head sinks onto crossed paws, the top hat slides over
+   his eyes, mouth open, a snore bubble swells and shrinks, z-z-z rise. A tap opens one eye under the brim. */
+.m-shut,.m-mouth-o,.m-snore,.m-zz,.m-paws-sleep{display:none}
+.scene[data-mars-sleep="1"] .m-shut,.scene[data-mars-sleep="1"] .m-zz,.scene[data-mars-sleep="1"] .m-paws-sleep{display:inline}
+.scene[data-mars-sleep="1"] .m-eyes,.scene[data-mars-sleep="1"] .m-paws{display:none}
+.scene[data-mars-sleep="1"] .m-head{animation:mDoze 4.6s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes mDoze{0%,100%{transform:translateY(16px) rotate(-2deg)}50%{transform:translateY(18px) rotate(-1deg)}}
+.scene[data-mars-sleep="1"] .m-bob{animation:mSlump 4.6s ease-in-out infinite}
+@keyframes mSlump{0%,100%{transform:translateY(8px) scale(1.02,.97)}50%{transform:translateY(7px) scale(1.03,.99)}}
+.scene[data-mars-sleep="1"] .m-tail{animation:none}
+.m-snore{transform-box:fill-box;transform-origin:0% 100%;animation:mSnore 4.6s ease-in-out infinite}
+@keyframes mSnore{0%,100%{transform:scale(.35)}50%{transform:scale(1.15)}}
+.m-zz text{opacity:0;animation:msZ 4.6s ease-in-out infinite}
+.m-zz text:nth-child(2){animation-delay:1.5s}.m-zz text:nth-child(3){animation-delay:3s}
+@keyframes msZ{0%{opacity:0;transform:translate(0,6px)}30%{opacity:.95}100%{opacity:0;transform:translate(8px,-12px)}}
+.m-paws-sleep{cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* one eye under the brim */
+.scene[data-mars-sleep="1"].mars-peek .m-eyes{display:inline}
+.scene[data-mars-sleep="1"].mars-peek .m-eye:first-child{opacity:0}
+.scene[data-mars-sleep="1"].mars-peek .m-shut-r,.scene[data-mars-sleep="1"].mars-peek .m-snore,.scene[data-mars-sleep="1"].mars-peek .m-zz{opacity:0}
+.scene[data-mars-sleep="1"].mars-peek .m-eye{animation:none}
+.m-lid{display:none}
+.scene[data-mars-sleep="1"].mars-peek .m-lid{display:inline}
+.scene[data-mars-sleep="1"].mars-stir .m-head{animation:mStir .7s ease-in-out}
+@keyframes mStir{0%,100%{transform:translateY(16px) rotate(-2deg)}40%{transform:translateY(10px) rotate(0deg)}}
+@media (prefers-reduced-motion:reduce){.m-snore,.m-zz text,.scene[data-mars-sleep="1"] .m-head,.scene[data-mars-sleep="1"] .m-bob{animation:none!important}.scene[data-mars-sleep="1"] .m-head{transform:translateY(16px) rotate(-2deg)}}
 .m-bob{transform-box:fill-box;transform-origin:50% 100%;animation:mBreath 4.2s ease-in-out infinite}
 .m-head{transform-box:fill-box;transform-origin:50% 90%;animation:mTilt 9s ease-in-out infinite}
 .m-tail{transform-box:fill-box;transform-origin:0 100%;animation:mTail 3.4s ease-in-out infinite}
@@ -850,6 +876,90 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .bc-shelf.old svg{width:58%;height:auto;opacity:.85}
 .bc-old{align-self:center;color:#FFFBF2;opacity:.65;font-weight:800;font-size:12px;text-align:right}
 .bc-hint{position:absolute;right:10px;bottom:6px;font-size:11px;font-weight:800;color:#FFFBF2;opacity:.55;pointer-events:none}
+/* v58: quotes and thoughts for a book */
+#libSheet textarea{font:inherit;font-weight:600;font-size:16px;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);resize:vertical}
+.notes{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.notes li{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.notes li.quote p{font-family:Lora,Georgia,serif;font-style:italic;border-left:3px solid var(--accent);padding-left:10px}
+.notes li p{margin:0 0 8px;font-size:15px;line-height:1.45}
+.nmeta{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);font-weight:700}
+.nmeta span{margin-right:auto}
+#libSheet .actions{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+
+/* v58: the log goes in with a flash, a flare and sparks; a fresh norm drops the log on the hearth with a bounce */
+.lib-scene .burst circle{opacity:0;transform-box:fill-box;transform-origin:center}
+.lib-scene.blaze .burst circle{animation:burst 1.3s cubic-bezier(.2,.7,.4,1) both}
+@keyframes burst{0%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
+.lib-scene .fire-flash{opacity:0}
+.lib-scene.blaze .fire-flash{animation:flash 1.2s ease-out}
+@keyframes flash{0%{opacity:0}12%{opacity:.42}100%{opacity:0}}
+.lib-scene.blaze .flames{animation:blaze 1.4s cubic-bezier(.2,.9,.3,1)}
+@keyframes blaze{0%{transform:scale(1)}18%{transform:scale(1.5,1.9)}45%{transform:scale(1.25,1.4)}100%{transform:scale(1)}}
+.lib-scene.blaze .owl-lit,.lib-scene.blaze .firelight{animation:litFlare 1.4s ease-out}
+@keyframes litFlare{0%{opacity:1}15%{opacity:1;filter:brightness(1.6)}100%{opacity:1}}
+.lib-scene.throw .ready-log{animation:throwArc .6s cubic-bezier(.45,0,.6,1) forwards}
+@keyframes throwArc{0%{transform:none;opacity:1}45%{transform:translate(-18px,-46px) rotate(-60deg)}85%{transform:translate(-34px,-12px) rotate(-130deg) scale(.8);opacity:1}100%{transform:translate(-36px,-6px) rotate(-150deg) scale(.6);opacity:0}}
+.lib-scene .tap-hint{display:none}
+.lib-scene .tap-hint{display:none!important} /* v58: the norm log flies in by itself — no hint needed */
+@keyframes hintBob{0%,100%{transform:none}50%{transform:translateY(4px)}}
+.lib-scene .rl-ring{transform-box:fill-box;transform-origin:center;animation:ringPulse 1.4s ease-out infinite}
+@keyframes ringPulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.4);opacity:0}}
+.lib-scene.ready-new .ready-log{animation:logDrop .9s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes logDrop{0%{transform:translateY(-120px) rotate(-30deg);opacity:0}60%{transform:translateY(4px) rotate(4deg);opacity:1}80%{transform:translateY(-6px)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.lib-scene.blaze *,.lib-scene.throw *,.lib-scene .tap-hint,.lib-scene .rl-ring{animation:none!important}}
+#libSheet .actions button{width:100%}
+/* v58: the New Year tree in the hall, 1 Dec – 14 Jan */
+.hall-scene .xmas{display:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hall-scene[data-xmas="1"] .xmas{display:inline}
+.hall-scene .xmas .bulb{animation:twinkle 1.8s ease-in-out infinite alternate}
+.hall-scene .xmas .bulb:nth-of-type(3n){animation-delay:-.6s}.hall-scene .xmas .bulb:nth-of-type(3n+1){animation-delay:-1.2s}
+@keyframes twinkle{from{opacity:.45}to{opacity:1}}
+.hall-scene .xo{display:none}
+.hall-scene[data-orn~="orn_red"] .xo-red,.hall-scene[data-orn~="orn_gold"] .xo-gold,.hall-scene[data-orn~="orn_tangerine"] .xo-tangerine,.hall-scene[data-orn~="orn_cone"] .xo-cone,.hall-scene[data-orn~="orn_ginger"] .xo-ginger,.hall-scene[data-orn~="orn_icicle"] .xo-icicle,.hall-scene[data-orn~="orn_star"] .xo-star{display:inline}
+/* v58: one owl — the empty armchair; she comes in; the note at home */
+.lib-scene .chair-empty{display:none}
+.lib-scene[data-owl="0"] .chair-empty{display:inline}
+.lib-scene[data-owl="0"] .lowl-in,.lib-scene[data-owl="0"] .owl-lit{display:none}
+.lib-scene[data-owl="0"] .rocker{animation:none}
+.lib-scene .lowl-in{transform-box:fill-box;transform-origin:50% 100%}
+.lib-scene.owl-arrive .lowl-in{animation:owlIn .85s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes owlIn{0%{opacity:0;transform:translate(70px,6px) scale(.9)}60%{opacity:1;transform:translate(-4px,-6px)}100%{transform:none}}
+.hobbit-door .door-ajar{display:none}
+.scene[data-away="1"] .hobbit-door .door-ajar{display:inline}
+.scene[data-away="1"] .hobbit-door .door-leaf,.scene[data-away="1"] .hobbit-door .door-shine{display:none}
+.ajar-halo,.ajar-spill{animation:ajarBreath 3.2s ease-in-out infinite}
+@keyframes ajarBreath{0%,100%{opacity:.75}50%{opacity:1}}
+.scene[data-away="1"] #owlSvg,.scene[data-away="1"] .yarn-tangle{display:none}
+
+/* v58: these lived in 99-demo.css by mistake and never reached Sofia's build — the week picture, smooth talk, «Показать все» */
+/* v36: «неделя в картинках» in the weekly review */
+.msg.card{max-width:100%;width:100%;white-space:normal;padding:10px 8px 8px}
+.wk-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.wk-d{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0 5px;border-radius:12px}
+.wk-d.today{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.wk-d small{font-size:13px;font-weight:800;color:var(--muted)}
+.wk-d>svg{width:30px;height:30px}
+.wk-n{display:flex;align-items:center;gap:1px;font-size:13px;font-weight:800;color:var(--ink);min-height:16px}
+.wk-n svg{width:12px;height:12px;color:var(--ok)}
+.wk-foot{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:14px;font-weight:700;color:var(--muted)}
+.wk-foot b{color:var(--ink)}
+.wk-title{text-align:center;font-family:var(--hand);font-size:20px;font-weight:700;color:var(--muted);line-height:1;margin:0 0 6px}
+.wk-key{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin-top:6px;font-size:13px;font-weight:700;color:var(--muted)}
+.wk-key span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.wk-key svg{width:18px;height:18px}
+/* v37: smooth talk */
+.answers{transition:height .28s cubic-bezier(.3,.8,.3,1)}
+.answers.enter>*{animation:ansIn .32s cubic-bezier(.3,.8,.3,1) both}
+.answers.enter>*:nth-child(2){animation-delay:.04s}.answers.enter>*:nth-child(3){animation-delay:.08s}
+.answers.enter .opts .opt,.answers.enter .picks .pick{animation:ansIn .32s cubic-bezier(.3,.8,.3,1) both}
+.answers.enter .opt:nth-child(2),.answers.enter .pick:nth-child(2){animation-delay:.04s}.answers.enter .opt:nth-child(3),.answers.enter .pick:nth-child(3){animation-delay:.08s}
+.answers.enter .opt:nth-child(4),.answers.enter .pick:nth-child(4){animation-delay:.12s}.answers.enter .opt:nth-child(n+5),.answers.enter .pick:nth-child(n+5){animation-delay:.16s}
+.msg{animation:msgIn .3s cubic-bezier(.3,.8,.3,1) both}
+.msg.owl{transform-origin:0 100%}.msg.me{transform-origin:100% 100%}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes ansIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.answers{transition:none}.answers.enter>*,.answers.enter .opt,.answers.enter .pick,.msg{animation:none}}
+.pick-more{width:100%;min-height:44px;border:1px dashed var(--line);border-radius:14px;background:transparent;color:var(--muted);font-weight:800;font-size:15px}
 
 /* Shop, goal sheet */
 .wallet{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-family:var(--display);font-weight:700;white-space:nowrap}
