@@ -3,7 +3,9 @@
 // (Before, each file was refreshed in the background one by one, and a launch could mix an old styles.css with a new page.)
 const CACHE='__CACHE__';
 const FILES=__FILES__;
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
+// v59.2: the files are fetched past the browser's HTTP cache (GitHub Pages lets it keep them 10 minutes) —
+// otherwise a new version could be cached with the old app.js and stay so until the next one
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;

@@ -164,3 +164,16 @@
 @keyframes flyIn{0%{transform:translate(-40px,-50px);opacity:0}30%{opacity:1}100%{transform:none}}
 @keyframes jarNew{0%,100%{opacity:.35}35%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.jar .fly{animation:none}}
+
+/* v59.2: the jar close up */
+.jar-sheet{text-align:center}
+.jar-big{display:block;width:min(62vw,240px);height:auto;margin:4px auto 0;border-radius:24px;background:radial-gradient(circle at 50% 60%,#3B3226 0,#2A221B 70%);padding:10px 6px}
+.jar-big .bdot{fill:#F6FFB0}
+.jar-big .bglow{fill:#E9FF7A;opacity:.28}
+.jar-big .bfly{cursor:pointer;animation:flyAbout var(--s) ease-in-out infinite;animation-delay:var(--d)}
+.jar-big .bfly .bdot{animation:blinkFly 2.2s ease-in-out infinite;animation-delay:var(--d)}
+.jar-big .bfly.on .bdot{fill:#fff}.jar-big .bfly.on .bglow{opacity:.6}
+@keyframes flyAbout{0%,100%{transform:translate(0,0)}25%{transform:translate(var(--a),var(--b))}50%{transform:translate(var(--c),var(--e))}75%{transform:translate(var(--f),var(--g))}}
+@keyframes blinkFly{0%,100%{opacity:1}50%{opacity:.45}}
+.jar-cap{font-weight:700;min-height:2.6em;margin:10px 0 0;line-height:1.35}
+@media (prefers-reduced-motion:reduce){.jar-big .bfly,.jar-big .bfly .bdot{animation:none}}

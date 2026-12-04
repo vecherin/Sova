@@ -62,7 +62,7 @@
     if(a==='pauseBetter')return pauseBetter();
     if(a==='pauseOpen'){if(S.pause){go('home');return setTimeout(pauseBetter,300)}return openPause()}
     if(a==='pauseStay')return pauseStay();
-    if(a==='jar'){sayOverride=jarTalk();return render()}
+    if(a==='jar')return openJar();
     if(a==='new')return openEditor(null);
     if(a==='edit')return openEditor(id);
     if(a==='done'&&x){return toggleDone(x,b.closest('.row'))}
