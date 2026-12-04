@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='36e31785',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='2744609a',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -15,7 +15,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       });
     }
   }catch(e){}
-  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));
 })();
 
 
@@ -457,6 +457,10 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       :'<li class="note">Пусто. Кнопка «+» внизу добавляет сюда новые записи.</li>';
   }
   function renderLists(){
+    const pz=S.pause;
+    $('pauseNote').textContent=pz?(pz.kind==='trip'?'Сейчас отпуск: сова в гостях у тётушки.':'Сейчас пуховые дни: сова рядом, под пледом.')
+      :'Заболела или уезжаешь? Сова подождёт: не проголодается, фонарик не погаснет, сроки целей подвинутся.';
+    $('pauseBtn').textContent=pz?(pz.kind==='trip'?'Я вернулась':'Мне лучше'):'Поставить на паузу';
     const inN=S.tasks.filter(x=>x.list==='inbox'&&!x.done).length;
     const inboxRow=`<li><button class="lrow" type="button" data-act="go" data-view="list" data-list="inbox"><i class="lic" style="background:var(--muted)">${ic('i-env')}</i><b>Входящие</b><span>${inN||''}</span>${ic('i-chev','chev')}</button></li>`;
     const rows=inboxRow+S.lists.map(l=>{const n=S.tasks.filter(x=>x.list===l.id&&!x.done).length;
@@ -1007,7 +1011,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     renderTags(mood);
     const f=$('careFeed');
     if(S.pause){f.innerHTML=`<button class="care-btn" type="button" data-care="better">Мне лучше</button>`;return}
-    if(!careFeedOpen){f.innerHTML=`<button class="care-btn" type="button" data-care="open"><svg aria-hidden="true"><use href="#${S.sick?'f-pill':'i-bowl'}"/></svg>${S.sick?'Вылечить':'Покормить'}</button><button class="care-btn care-pause" type="button" data-care="pause" aria-label="Пуховые дни: пауза, когда болеешь или нет сил"><svg aria-hidden="true"><use href="#i-plaid"/></svg>Пауза</button>`;return}
+    if(!careFeedOpen){f.innerHTML=`<button class="care-btn" type="button" data-care="open"><svg aria-hidden="true"><use href="#${S.sick?'f-pill':'i-bowl'}"/></svg>${S.sick?'Вылечить':'Покормить'}</button>`;return}
     const items=[];
     if(S.sick)items.push(stock('pill')?`<button class="pan" type="button" data-care="pill" aria-label="Дать лекарство"><svg aria-hidden="true"><use href="#f-pill"/></svg>×${stock('pill')}</button>`:'');
     Object.keys(FOOD).forEach(k=>{if(stock(k))items.push(`<button class="pan" type="button" data-care="${k}" aria-label="Дать: ${FOOD[k].name}" ${S.hunger>=95?'disabled':''}><svg aria-hidden="true"><use href="#f-${k}"/></svg>×${stock(k)}</button>`)});
@@ -1033,6 +1037,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(a==='go')return go(b.dataset.view,b.dataset.list);
     if(a==='pauseEnd')return pauseEnd(false);
     if(a==='pauseBetter')return pauseBetter();
+    if(a==='pauseOpen'){if(S.pause){go('home');return setTimeout(pauseBetter,300)}return openPause()}
     if(a==='pauseStay')return pauseStay();
     if(a==='jar'){sayOverride=jarTalk();return render()}
     if(a==='new')return openEditor(null);
@@ -1232,6 +1237,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     {t:'.dk-plus',round:true,text:()=>'Кнопка «+» — чтобы быстро записать дело или мысль.'},
     {t:'.room-wrap',pane:1,text:()=>'Смахни комнату в сторону — там окно. Цель — это несколько дел к одному сроку: нажми «+» и выбери «Цель». Семечко для неё продаёт Марс в лавке, и цель вырастет на подоконнике. Делай её дела — и росток растёт. Отстанешь от срока — подвянет, сделаешь все — загорится звезда.'},
     {t:'.room-wrap',pane:2,text:()=>'А с другой стороны комнаты — лавка. В ней торгует мой друг, кот Марс. У него еда для меня, семена для целей и вещи для комнаты. Всё покупается за листья.'},
+    {t:'.dk[data-view="lists"]',text:()=>'Если заболеешь или уедешь — открой «Списки»: в самом низу есть «Пауза». Я подожду, не проголодаюсь, и фонарик не погаснет.'},
     {t:null,text:()=>'И последнее. Если дела стоят, я грущу, а на второй вечер подряд могу заболеть — поможет только лекарство. Когда хочу есть, думаю о мышке. Держи двенадцать листьев: хватит на мышку, а после утреннего разговора — и на семечко для первой цели.',ui:'final'}
   ];
   function startTour(){
@@ -1318,7 +1324,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   }
   function endTour(finished){
     tourOn=false;$('coach').hidden=true;lastKey='';
-    S.onboarded=true;S.toured=true;if(!S.startDay)S.startDay=today();
+    S.onboarded=true;S.toured=true;S.pauseHint=now();if(!S.startDay)S.startDay=today();
     window.scrollTo({top:0});showPane(0);
     if(finished){gain(12);setTimeout(cheer,250)}
     render();
@@ -2407,13 +2413,15 @@ ${goalPart}
      The jar shows up to JAR_SHOW fireflies; tapping it, the owl remembers what one of them was for. First start: filled from tasks already done. */
   const JAR_MAX=1000,JAR_SHOW=26;
   let jarTap=0,jarNew=false;
-  function jarInit(){if(S.jar)return;if(S.onboarded&&!tourOn)sayOverride='Смотри: на полочке банка светлячков! Каждое сделанное дело — светлячок. Нажми на неё.';S.jar=S.tasks.filter(x=>x.done&&x.doneAt).sort((a,b)=>a.doneAt-b.doneAt).map(x=>({id:x.id,title:x.title,at:x.doneAt}))}
+  function jarInit(){if(S.jar)return;if(S.onboarded&&!tourOn){sayOverride='Смотри: на полочке банка светлячков! Каждое сделанное дело — светлячок. Нажми на неё.';S.jarHi=now()}S.jar=S.tasks.filter(x=>x.done&&x.doneAt).sort((a,b)=>a.doneAt-b.doneAt).map(x=>({id:x.id,title:x.title,at:x.doneAt}))}
   function jarAdd(x){jarInit();S.jar.push({id:x.id,title:x.title,at:now()});if(S.jar.length>JAR_MAX)S.jar.splice(0,S.jar.length-JAR_MAX);jarNew=true}
   function jarDrop(x){jarInit();for(let i=S.jar.length-1;i>=0;i--)if(S.jar[i].id===x.id&&dayKey(S.jar[i].at)===today()){S.jar.splice(i,1);return}}
   // fixed places inside the glass, so the jar looks the same each time; the newest ones are on top
   function jarSpot(i){const r=(i*7919)%1000/1000,q=(i*104729)%1000/1000,row=Math.floor(i/5);return [312+r*24,124-Math.min(30,row*6)-q*5]}
   function renderJar(){
-    jarInit();const n=S.jar.length,show=Math.min(JAR_SHOW,n);
+    jarInit();
+    if(S.onboarded&&!tourOn&&!S.pauseHint&&!sayOverride&&!S.pause&&(!S.jarHi||now()-S.jarHi>5*60e3)){S.pauseHint=now();
+      sayOverride='Если заболеешь или уедешь — открой «Списки»: в самом низу есть «Пауза». Я подожду и не проголодаюсь.'}const n=S.jar.length,show=Math.min(JAR_SHOW,n);
     let h='';for(let i=0;i<show;i++){const [x,y]=jarSpot(i);h+=`<circle class="fly" style="--d:${(-(i*0.53)%4).toFixed(2)}s;--s:${(3+(i%5)*.6).toFixed(1)}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.7"/>`}
     $('jarFlies').innerHTML=h;
     $('jar').setAttribute('aria-label',n?`Банка светлячков: ${cnt(n,'светлячок','светлячка','светлячков')} — столько дел сделано`:'Пустая банка для светлячков');

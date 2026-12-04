@@ -1059,6 +1059,8 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .scene.depart .lid,.scene.arrive .lid{animation:gone 2.6s}
 .pause-ask{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .pause-ask button{margin-top:0}
+.pause-entry{margin-top:22px;display:flex;flex-direction:column;gap:6px}
+.pause-entry button{align-self:flex-start}
 
 /* v58: these lived in 99-demo.css by mistake and never reached Sofia's build — the week picture, smooth talk, «Показать все» */
 /* v36: «неделя в картинках» in the weekly review */
