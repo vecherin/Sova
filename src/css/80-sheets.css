@@ -1,0 +1,90 @@
+/* Bottom sheets: task editor, feeding */
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.field .lbl{font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.04em}
+.field input[type=text],.field input[type=date],.field input[type=datetime-local],.field select{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:var(--surface);color:var(--ink);width:100%;min-width:0}
+.steps{display:flex;flex-direction:column;gap:6px}
+.stepr{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 10px}
+.stepr .box{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:grid;place-items:center;background:none;padding:0;flex:none}
+.stepr .box svg{width:13px;height:13px;opacity:0;color:var(--surface)}
+.stepr span{flex:1;min-width:0;font-weight:700}
+.toggle{display:flex;align-items:center;gap:10px;font-weight:700}
+.toggle input{width:22px;height:22px;accent-color:var(--accent)}
+.food{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.food .fi{width:48px;height:48px;flex:none;background:var(--paper);border-radius:14px;padding:5px;border:1px solid var(--line)}
+.food div{flex:1;min-width:0}
+.food b{display:block;font-family:var(--display);font-size:17px}
+.food small{display:block;color:var(--muted);font-weight:700;font-size:13px;line-height:1.3}
+.food .have{flex:none;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.food small.stock{color:var(--muted)}
+.ed-top .ed-save{justify-self:end;padding:9px 20px}
+.edbar .tb{flex:1}
+.sheet.ed{padding-bottom:0;gap:12px}
+.ed-top{display:grid!important;grid-template-columns:1fr auto 1fr;justify-content:space-between;align-items:center}
+.ed-top .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto}
+.ed-title{border:0;border-bottom:2px solid var(--line);background:transparent;font-family:var(--display);font-size:22px;font-weight:700;color:var(--ink);width:100%;padding:4px 0 8px;border-radius:0}
+.ed-title:focus{outline:none;border-bottom-color:var(--accent)}
+.ed-title::placeholder{color:var(--muted);opacity:.8}
+.attrs{display:flex;flex-direction:column;gap:6px}
+.attr,.listrow{display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;min-height:46px}
+.attr>button:first-child,.listrow{flex:1;display:flex;gap:10px;align-items:center;border:0;background:none;padding:10px 12px;font-weight:700;text-align:left;min-width:0}
+.listrow{border:1px solid var(--line);background:var(--surface);width:100%}
+.attr .mi,.listrow .mi{width:19px;height:19px;flex:none}
+.attr .x{border:0;background:none;padding:10px 12px;color:var(--muted);display:grid;place-items:center}
+.attr .x svg{width:16px;height:16px}
+.attr.warn{color:var(--danger)}
+.listrow .lbl{color:var(--muted);font-weight:700}
+.listrow b{margin-left:auto;font-weight:800}
+.listrow .chev{width:16px;height:16px;color:var(--muted);flex:none}
+.ldot{width:12px;height:12px;border-radius:50%;flex:none}
+.po{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;background:none;padding:12px 10px;font-weight:700;text-align:left;width:100%;border-top:1px solid var(--line)}
+.po small{color:var(--muted);font-weight:700;font-size:13px}
+.po[aria-pressed="true"]{color:#A85F1C}
+.po[aria-pressed="true"]::after{content:"✓";font-weight:900}
+.po input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);max-width:62%}
+.edbar{justify-content:space-around;position:sticky;bottom:0;background:var(--bg);display:flex;align-items:center;gap:2px;padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);margin-top:2px}
+.tb{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;padding:6px 2px;min-width:54px;border-radius:12px;color:var(--muted);font-size:11px;font-weight:800}
+.tb svg{width:22px;height:22px}
+.tb[aria-pressed="true"]{color:var(--accent)}
+.edbar .primary{margin-left:auto;padding-inline:18px}
+.ed-del{align-self:flex-start;border:0;background:none;color:var(--danger);font-weight:800;padding:4px 2px}
+.steps .stepr input{flex:1}
+.veil{position:fixed;inset:0;z-index:60;background:rgba(10,14,12,.45);display:flex;align-items:flex-end;justify-content:center;padding-bottom:var(--cut)}
+.sheet{width:100%;max-width:520px;overflow-y:auto;background:var(--bg);border-radius:24px 24px 0 0;
+  padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px;max-height:calc(100dvh - var(--cut) - env(safe-area-inset-top,0px) - 56px)}
+/* v46: the sheet scrolls as a whole; its parts keep their height (the goal's task list was squeezed to one cut-off row) */
+.sheet>*{flex-shrink:0}
+/* smooth sheets: the veil fades, the sheet glides up with a soft stop; closing is quicker */
+.veil.opening{animation:veilIn .3s ease}
+.veil.opening .sheet{animation:sheetUp .46s cubic-bezier(.22,1,.36,1)}
+.veil.closing{animation:veilOut .26s ease forwards;pointer-events:none}
+.veil.closing .sheet{animation:sheetDown .26s cubic-bezier(.4,0,1,1) forwards}
+.chat.opening{animation:chatIn .42s cubic-bezier(.22,1,.36,1)}
+.chat.closing{animation:chatOut .24s ease forwards;pointer-events:none}
+.pop.fresh{animation:popIn .26s cubic-bezier(.22,1,.36,1);transform-origin:50% 0}
+@keyframes veilIn{from{background:rgba(10,14,12,0)}}
+@keyframes veilOut{to{background:rgba(10,14,12,0)}}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+@keyframes sheetDown{to{transform:translateY(100%)}}
+@keyframes chatIn{from{opacity:0;transform:translateY(28px)}}
+@keyframes chatOut{to{opacity:0;transform:translateY(20px)}}
+@keyframes popIn{from{opacity:0;transform:translateY(-6px) scaleY(.96)}}
+@media (prefers-reduced-motion:reduce){.veil.opening,.veil.opening .sheet,.veil.closing,.veil.closing .sheet,.chat.opening,.chat.closing,.pop.fresh{animation:none}}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:14px;padding:3px;gap:3px;background:var(--surface)}
+.segb{flex:1;border:0;background:none;border-radius:10px;padding:8px 10px;font-weight:800;color:var(--ink)}
+.segb.on{background:var(--ink);color:var(--surface)}
+
+.wdays{display:flex;gap:6px;padding:10px 6px 8px;border-top:1px solid var(--line)}
+.wd{flex:1;min-width:0;height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:800;font-size:14px}
+.wd[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+
+/* v46: shift schedule in the repeat popup */
+.shrow{display:flex;align-items:center;gap:10px;padding:6px 2px;font-weight:700}
+.shrow span{flex:1}
+.shrow b{min-width:22px;text-align:center;font-size:18px}
+.shrow .secondary{width:40px;height:40px;padding:0;font-size:20px}
+.shrow input{flex:0 0 auto}
+/* v47: pasting a plan from the owl-coach */
+#planSheet textarea,#backupSheet textarea{width:100%;box-sizing:border-box;font:inherit;font-weight:600;font-size:15px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);resize:vertical}
+#planSheet h3,#backupSheet h3{margin:0;font-family:Lora,Georgia,serif;font-size:20px}
+#planSheet .goal-title{margin:0;font-size:18px}
+

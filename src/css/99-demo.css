@@ -1,0 +1,8 @@
+/* Demo panel (dev build only) */
+.demo{border-top:1px dashed var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.demo-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.demo-title{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--muted)}
+.ghost{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px}
+.clock{font-weight:800;font-variant-numeric:tabular-nums;font-size:14px}
+
+

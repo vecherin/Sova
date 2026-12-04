@@ -1,0 +1,30 @@
+/* v58: these lived in 99-demo.css by mistake and never reached Sofia's build — the week picture, smooth talk, «Показать все» */
+/* v36: «неделя в картинках» in the weekly review */
+.msg.card{max-width:100%;width:100%;white-space:normal;padding:10px 8px 8px}
+.wk-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.wk-d{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0 5px;border-radius:12px}
+.wk-d.today{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.wk-d small{font-size:13px;font-weight:800;color:var(--muted)}
+.wk-d>svg{width:30px;height:30px}
+.wk-n{display:flex;align-items:center;gap:1px;font-size:13px;font-weight:800;color:var(--ink);min-height:16px}
+.wk-n svg{width:12px;height:12px;color:var(--ok)}
+.wk-foot{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:14px;font-weight:700;color:var(--muted)}
+.wk-foot b{color:var(--ink)}
+.wk-title{text-align:center;font-family:var(--hand);font-size:20px;font-weight:700;color:var(--muted);line-height:1;margin:0 0 6px}
+.wk-key{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin-top:6px;font-size:13px;font-weight:700;color:var(--muted)}
+.wk-key span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.wk-key svg{width:18px;height:18px}
+/* v37: smooth talk */
+.answers{transition:height .28s cubic-bezier(.3,.8,.3,1)}
+.answers.enter>*{animation:ansIn .32s cubic-bezier(.3,.8,.3,1) both}
+.answers.enter>*:nth-child(2){animation-delay:.04s}.answers.enter>*:nth-child(3){animation-delay:.08s}
+.answers.enter .opts .opt,.answers.enter .picks .pick{animation:ansIn .32s cubic-bezier(.3,.8,.3,1) both}
+.answers.enter .opt:nth-child(2),.answers.enter .pick:nth-child(2){animation-delay:.04s}.answers.enter .opt:nth-child(3),.answers.enter .pick:nth-child(3){animation-delay:.08s}
+.answers.enter .opt:nth-child(4),.answers.enter .pick:nth-child(4){animation-delay:.12s}.answers.enter .opt:nth-child(n+5),.answers.enter .pick:nth-child(n+5){animation-delay:.16s}
+.msg{animation:msgIn .3s cubic-bezier(.3,.8,.3,1) both}
+.msg.owl{transform-origin:0 100%}.msg.me{transform-origin:100% 100%}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes ansIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.answers{transition:none}.answers.enter>*,.answers.enter .opt,.answers.enter .pick,.msg{animation:none}}
+.pick-more{width:100%;min-height:44px;border:1px dashed var(--line);border-radius:14px;background:transparent;color:var(--muted);font-weight:800;font-size:15px}
+

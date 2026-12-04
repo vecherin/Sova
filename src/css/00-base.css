@@ -1,0 +1,46 @@
+/* Tokens, base elements, shared controls */
+:root{
+  --bg:#EFE6D8; --surface:#FBF6EE; --ink:#3A2E26; --muted:#6A594B; --line:#E2D5C3; --accent-ink:#985212; --danger-ink:#A63F28;
+  --eve:0; --wall:#F3E8D7; --wall2:#E8D9C3; --wood:#C49A6C; --wood-dark:#8F6743; --plank:#D9BE98;
+  --accent:#D98B3A; --ok:#6F8F5E; --danger:#B5583E; --calm:#6E8E9D; --red:#C0654A; --rose:#D9A79A; --rose-dark:#BE8577; --sage:#A7B89A;
+  --glow:#FFD79A; --flame:#F5A53B;
+  --owl:#9C6B3F; --owl-dark:#76502F; --belly:#EAD7B4; --face:#F4E8D1; --beak:#E1A13A;
+  --eye:#FFFFFF; --pupil:#2A211B; --tear:#7FA9C4; --cloud:#A9B1B4; --paper:#FFFBF2; --paper-ink:#3A2E26; --paper-muted:#6B5B4A;
+  --display:"Lora",Georgia,"Times New Roman",serif;
+  --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --hand:"Caveat","Segoe Print","Comic Sans MS",cursive;
+  /* hidden strip below the screen in the Claude phone app, measured by host-cut.js */
+  --cut:0px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1E1814; --surface:#2A221C; --ink:#F1E6D6; --muted:#B8A592; --line:#3D3129; --accent-ink:#F0A955; --danger-ink:#E8957A;
+  --eve:1; --wall:#3A2A21; --wall2:#2D211B; --wood:#7A5A3E; --wood-dark:#5A4130; --plank:#4A3A2C;
+  --accent:#F0A955; --ok:#9DB98A; --danger:#E08A6E; --calm:#8FB0BF; --red:#D27B5E; --rose:#B98276; --rose-dark:#9A675C; --sage:#7F927A;
+  --glow:#FFC56E; --flame:#FFB347;
+  --owl:#A8774A; --owl-dark:#7E5835; --belly:#DCC59E; --face:#EADBBF; --beak:#E8AC48;
+  --eye:#FFFDF7; --pupil:#1E1814; --tear:#9CC2DC; --cloud:#6E767A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1E1814; --surface:#2A221C; --ink:#F1E6D6; --muted:#B8A592; --line:#3D3129; --accent-ink:#F0A955; --danger-ink:#E8957A;
+  --eve:1; --wall:#3A2A21; --wall2:#2D211B; --wood:#7A5A3E; --wood-dark:#5A4130; --plank:#4A3A2C;
+  --accent:#F0A955; --ok:#9DB98A; --danger:#E08A6E; --calm:#8FB0BF; --red:#D27B5E; --rose:#B98276; --rose-dark:#9A675C; --sage:#7F927A;
+  --glow:#FFC56E; --flame:#FFB347;
+  --owl:#A8774A; --owl-dark:#7E5835; --belly:#DCC59E; --face:#EADBBF; --beak:#E8AC48;
+  --eye:#FFFDF7; --pupil:#1E1814; --tear:#9CC2DC; --cloud:#6E767A; color-scheme:dark}
+*{box-sizing:border-box}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+input[type=date]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none}
+html,body{overflow-x:clip}
+.inline{max-width:100%}
+[hidden]{display:none!important}
+.del{border:0;background:none;width:30px;height:30px;border-radius:50%;color:var(--muted);display:grid;place-items:center;padding:0}
+.del svg{width:15px;height:15px}
+.link{border:0;background:none;padding:0;font-weight:800;font-size:14px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.primary{border:0;border-radius:14px;padding:11px 16px;background:var(--ink);color:var(--surface);font-weight:800}
+.primary:disabled{opacity:.45;cursor:default}
+.secondary{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--surface);font-weight:800}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px calc(150px + env(safe-area-inset-bottom,0px) + var(--cut))}
+

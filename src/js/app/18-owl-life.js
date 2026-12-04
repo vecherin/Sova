@@ -1,0 +1,61 @@
+  /* ---------- the owl's small life: things she does on her own, how she answers a tap or food ---------- */
+  // Own generator: idle acts must never touch Math.random, so phrases stay predictable in tests.
+  let lifeSeed=(Date.now()^0x9E3779B9)>>>0;
+  const lifeRnd=()=>{lifeSeed=(Math.imul(lifeSeed,1664525)+1013904223)>>>0;return lifeSeed/4294967296};
+  const calmMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // what she may do in each mood: [class on #scene, how long it stays]
+  const ACTS={ok:[['i-twitch',800],['i-shuffle',900],['i-peek',2600],['i-blink2',700]],happy:[['i-twitch',800],['i-blink2',700]],
+    sad:[['i-sniff',900]],sulky:[['i-glance',2400]],hungry:[['i-bowl',2200]],sick:[['i-sneeze',900]],sleep:[['i-twitch',800],['i-snore',2400]],angry:[]};
+  const ACT_CLS=['poke','tickle','eat','heal','play','tangle'].concat(...Object.values(ACTS).map(a=>a.map(x=>x[0])));
+  let actTimer=null,actUntil=0;
+  function owlAct(cls,ms){
+    const sc=$('scene');sc.classList.remove(...ACT_CLS);void sc.offsetWidth;sc.classList.add(cls);
+    actUntil=performance.now()+ms;clearTimeout(actTimer);actTimer=setTimeout(()=>sc.classList.remove(cls),ms);
+  }
+  function idleLoop(){
+    setTimeout(()=>{idleLoop();
+      const sc=$('scene');
+      if(document.hidden||view!=='home'||pane||tourOn||T||E||!$('care').hidden||sc.classList.contains('cheer')||performance.now()<actUntil+1500||!roomVisible())return;
+      const list=ACTS[sc.dataset.mood]||[];if(!list.length)return;
+      const a=list[Math.floor(lifeRnd()*list.length)];owlAct(a[0],a[1]);
+    },4500+lifeRnd()*6500);
+  }
+  if(!calmMotion())idleLoop();
+  // a tap: three quick ones tickle a calm or happy owl
+  let pokeTimes=[];
+  function owlPoke(){
+    const sc=$('scene'),mood=sc.dataset.mood,t=performance.now();
+    pokeTimes=pokeTimes.filter(x=>t-x<1800);pokeTimes.push(t);
+    if(pokeTimes.length>=3&&(mood==='ok'||mood==='happy')){pokeTimes=[];owlAct('tickle',950);return true}
+    owlAct('poke',mood==='sleep'?1900:mood==='sad'?1200:900);return false;
+  }
+  // the yarn: a tap rolls it and the owl plays; the third tap in a row — she has had enough
+  let yarnN=0,yarnT=0,yarnK=0;
+  function yarnRoll(kind){const y=document.querySelector('.decor-yarn');if(!y)return;y.classList.remove('roll','nudge');void y.getBoundingClientRect();y.classList.add(kind);
+    clearTimeout(y._t);y._t=setTimeout(()=>y.classList.remove(kind),1200)}
+  function yarnPlay(){
+    const mood=$('scene').dataset.mood,t=performance.now();
+    if(t-yarnT>5000)yarnN=0;yarnT=t;
+    if(mood==='sleep'){yarnRoll('nudge');return 'Хр-р… Поиграем утром.'}
+    if(mood==='sick'){yarnRoll('nudge');return 'Сейчас не до игр… Апчхи!'}
+    if(mood==='sulky'){yarnRoll('nudge');return 'Не хочу играть. Я обиделась.'}
+    yarnN++;
+    // the third tap in a row: she gets tangled in the thread and flops down (Ilya, v55: play like a cat)
+    if(yarnN>=3){yarnN=0;yarnRoll('nudge');owlAct('tangle',2400);return 'Уууух, наигралась!'}
+    yarnRoll('roll');owlAct('play',1100);
+    if(mood==='hungry')return 'Поиграла бы ещё, но живот урчит…';
+    if(mood==='sad')return yarnN===1?'Ну… разве что чуть-чуть.':'Немного легче стало.';
+    return ['Лови!','Ух-ху, покатился!','Ещё разок!','Тыц!'][yarnK++%4];
+  }
+  function heartPop(n){
+    if(calmMotion()||view!=='home')return;
+    const room=document.querySelector('.room'),sc=$('scene');if(!room)return;
+    const r=room.getBoundingClientRect(),s=sc.getBoundingClientRect();
+    for(let i=0;i<(n||1);i++){const h=document.createElement('div');h.className='heart';h.innerHTML='<svg width="26" height="26"><use href="#i-heart"/></svg>';
+      h.style.left=(r.left-s.left+r.width*(.36+.1*i)+lifeRnd()*r.width*.06)+'px';h.style.top=(r.top-s.top+r.height*.16-i*8)+'px';h.style.animationDelay=(i*180)+'ms';
+      sc.appendChild(h);setTimeout(()=>h.remove(),1500+i*180)}
+  }
+  // food flies to the beak (munch), she watches it come, snaps and chews; then a heart
+  function owlEat(k){munch(k);owlAct('eat',2300);setTimeout(()=>heartPop(k==='fish'?3:k==='mouse'?2:1),1750)}
+  function owlHeal(){owlAct('heal',950);setTimeout(()=>heartPop(2),350)}
+

@@ -1,0 +1,348 @@
+  <!-- LIBRARY (v55, redrawn v56): two screens like the owl's room — the fireplace with the owl in her armchair, and the bookcase -->
+  <div id="v-library" class="page xpage" hidden>
+    <section class="scene xscene lib-scene" id="libScene" data-fire="out" aria-label="Библиотека">
+      <div class="hud"><button type="button" class="hud-chip" data-act="go" data-view="hall"><svg><use href="#i-back"/></svg>Коридор</button><button type="button" class="hud-chip" data-act="go" data-view="home">К сове</button></div>
+      <div class="pager xpager" id="libPager">
+      <div class="pane"><div class="room-wrap">
+      <svg class="room" viewBox="0 0 360 290" role="img" aria-label="Камин горит, сова в очках читает в кресле под пледом">
+        <defs>
+          <pattern id="stoneP" width="40" height="24" patternUnits="userSpaceOnUse"><rect width="40" height="24" fill="#9A8C7E"/><rect x="1" y="1" width="22" height="10" rx="4" fill="#A89A8A"/><rect x="25" y="1" width="14" height="10" rx="4" fill="#8F8174"/><rect x="1" y="13" width="12" height="10" rx="4" fill="#8F8174"/><rect x="15" y="13" width="24" height="10" rx="4" fill="#A39586"/></pattern>
+          <pattern id="plaidP" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#B65A46"/><rect width="18" height="6" fill="#8F3F31" opacity=".55"/><rect width="6" height="18" fill="#8F3F31" opacity=".45"/><rect x="12" width="1.2" height="18" fill="#F3E3C6" opacity=".7"/><rect y="12" width="18" height="1.2" fill="#F3E3C6" opacity=".7"/></pattern>
+          <radialGradient id="fireL" cx="70" cy="225" r="300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFB357" stop-opacity=".55"/><stop offset=".35" stop-color="#FF9B45" stop-opacity=".22"/><stop offset="1" stop-color="#FF9B45" stop-opacity="0"/></radialGradient>
+          <linearGradient id="litL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFB357" stop-opacity=".5"/><stop offset=".55" stop-color="#FFB357" stop-opacity="0"/></linearGradient>
+          <radialGradient id="lA-body" cx="38%" cy="28%" r="80%"><stop offset="0" style="stop-color:color-mix(in srgb,var(--owl) 78%,#fff)"/><stop offset=".55" style="stop-color:var(--owl)"/><stop offset="1" style="stop-color:var(--owl-dark)"/></radialGradient>
+          <radialGradient id="lA-belly" cx="50%" cy="35%" r="70%"><stop offset="0" style="stop-color:color-mix(in srgb,var(--belly) 70%,#fff)"/><stop offset="1" style="stop-color:var(--belly)"/></radialGradient>
+          <radialGradient id="lA-disc" cx="50%" cy="40%" r="65%"><stop offset="0" style="stop-color:color-mix(in srgb,var(--face) 60%,#fff)"/><stop offset="1" style="stop-color:var(--face)"/></radialGradient>
+          <linearGradient id="lA-wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--owl)"/><stop offset="1" style="stop-color:var(--owl-dark)"/></linearGradient>
+          <radialGradient id="hotG" cx=".5" cy=".85" r=".7"><stop offset="0" stop-color="#5A2A14"/><stop offset="1" stop-color="#1E140F"/></radialGradient>
+        </defs>
+        <rect width="360" height="290" fill="url(#wallG)"/>
+        <rect width="360" height="290" fill="#3A2416" opacity=".1"/>
+        <rect x="0" y="196" width="360" height="66" fill="var(--wood)" opacity=".38"/>
+        <line x1="0" y1="196" x2="360" y2="196" stroke="var(--wood-dark)" stroke-width="2" opacity=".4"/>
+        <!-- garland -->
+        <path d="M0 8 Q100 30 200 18 T360 14" stroke="var(--wood-dark)" stroke-width="1.2" fill="none" opacity=".8"/>
+        <g><circle cx="26" cy="14" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="26" cy="14" r="3.2" fill="#FFD27A"/><circle cx="66" cy="21" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="66" cy="21" r="3.2" fill="#FFB98A"/><circle cx="106" cy="24.5" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="106" cy="24.5" r="3.2" fill="#FFE3A3"/><circle cx="146" cy="24" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="146" cy="24" r="3.2" fill="#FFD27A"/><circle cx="186" cy="20" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="186" cy="20" r="3.2" fill="#FFB98A"/><circle cx="226" cy="16.5" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="226" cy="16.5" r="3.2" fill="#FFE3A3"/><circle cx="266" cy="15" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="266" cy="15" r="3.2" fill="#FFD27A"/><circle cx="306" cy="15" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="306" cy="15" r="3.2" fill="#FFB98A"/><circle cx="346" cy="14.5" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="346" cy="14.5" r="3.2" fill="#FFE3A3"/></g>
+        <!-- the fireplace: data-fire on #libScene — out, ember, lit; .blaze flares after a log, .throw sends today's log in -->
+        <g class="hearth" data-act="fire" role="button" aria-label="Камин">
+          <path d="M-6 262 V74 Q-6 62 6 62 H134 Q146 62 146 74 V262Z" fill="url(#stoneP)"/>
+          <path d="M-6 262 V74 Q-6 62 6 62 H134 Q146 62 146 74 V262Z" fill="#3A2416" opacity=".12"/>
+          <rect x="-12" y="50" width="166" height="14" rx="4" fill="var(--wood-dark)"/>
+          <rect x="-12" y="50" width="166" height="4" rx="2" fill="#FFFBF2" opacity=".12"/>
+          <path d="M12 260 V178 A58 60 0 0 1 128 178 V260Z" fill="#6E625A"/>
+          <path d="M20 260 V180 A50 52 0 0 1 120 180 V260Z" fill="url(#hotG)"/>
+          <g class="fire-logs"><rect x="36" y="244" width="66" height="12" rx="6" fill="#6B4A32" transform="rotate(-9 70 250)"/><rect x="38" y="244" width="66" height="12" rx="6" fill="#5A3C28" transform="rotate(10 70 250)"/><circle cx="38" cy="249" r="5" fill="#C69C6D"/><circle cx="102" cy="250" r="5" fill="#B58A5C"/></g>
+          <g class="embers" fill="#E2553A"><circle cx="54" cy="252" r="3"/><circle cx="70" cy="248" r="3.6"/><circle cx="86" cy="253" r="2.8"/><circle cx="62" cy="256" r="2.2"/><circle cx="80" cy="245" r="2"/></g>
+          <g class="flames">
+            <path d="M70 254 C100 236 98 196 70 160 C42 196 40 236 70 254Z" fill="#E8642A"/>
+            <path d="M48 254 C62 242 64 218 50 196 C36 216 34 242 48 254Z" fill="#F07C2E"/>
+            <path d="M92 254 C106 242 106 220 94 198 C80 218 78 242 92 254Z" fill="#F07C2E"/>
+            <path d="M70 254 C90 242 88 210 70 182 C52 210 50 242 70 254Z" fill="#FFA43A"/>
+            <path d="M70 254 C82 246 82 226 70 208 C58 226 58 246 70 254Z" fill="#FFD36A"/>
+            <path d="M70 254 C76 249 76 238 70 228 C64 238 64 249 70 254Z" fill="#FFF0B8"/>
+          </g>
+          <g class="sparks" fill="#FFD36A"><circle cx="66" cy="200" r="1.6"/><circle cx="78" cy="196" r="1.3"/><circle cx="58" cy="206" r="1.2"/><circle cx="84" cy="204" r="1.5"/></g>
+          <!-- v58: a log thrown in — a flash, a flare and a burst of sparks -->
+          <g class="burst"><circle cx="70" cy="214" r="2.4" fill="#F07C2E" style="--dx:-52.6px;--dy:-70.6px;animation-delay:0.11s"/><circle cx="70" cy="214" r="3" fill="#FFF0B8" style="--dx:-44.5px;--dy:-24.8px;animation-delay:0.10s"/><circle cx="70" cy="214" r="3" fill="#F07C2E" style="--dx:-68.5px;--dy:-73.1px;animation-delay:0.12s"/><circle cx="70" cy="214" r="3" fill="#FFD36A" style="--dx:-71.2px;--dy:-62.1px;animation-delay:0.12s"/><circle cx="70" cy="214" r="1.6" fill="#FFF0B8" style="--dx:-90.2px;--dy:-49.9px;animation-delay:0.14s"/><circle cx="70" cy="214" r="3" fill="#F07C2E" style="--dx:48.9px;--dy:-48.4px;animation-delay:0.07s"/><circle cx="70" cy="214" r="2" fill="#FFF0B8" style="--dx:54.4px;--dy:-60.2px;animation-delay:0.02s"/><circle cx="70" cy="214" r="3" fill="#FFF0B8" style="--dx:-50.6px;--dy:-41.1px;animation-delay:0.08s"/><circle cx="70" cy="214" r="3" fill="#FFB357" style="--dx:65.6px;--dy:-61.9px;animation-delay:0.16s"/><circle cx="70" cy="214" r="2.4" fill="#FFB357" style="--dx:49.5px;--dy:-103.8px;animation-delay:0.13s"/><circle cx="70" cy="214" r="1.6" fill="#FFB357" style="--dx:-36.2px;--dy:-80.1px;animation-delay:0.11s"/><circle cx="70" cy="214" r="1.6" fill="#FFD36A" style="--dx:63.8px;--dy:-25.4px;animation-delay:0.09s"/><circle cx="70" cy="214" r="2.4" fill="#FFD36A" style="--dx:27.9px;--dy:-79.1px;animation-delay:0.07s"/><circle cx="70" cy="214" r="3" fill="#FFD36A" style="--dx:-53.2px;--dy:-46.4px;animation-delay:0.01s"/><circle cx="70" cy="214" r="2.4" fill="#FFF0B8" style="--dx:14.7px;--dy:-51.1px;animation-delay:0.09s"/><circle cx="70" cy="214" r="1.6" fill="#FFD36A" style="--dx:67.3px;--dy:-24.8px;animation-delay:0.11s"/><circle cx="70" cy="214" r="3" fill="#FFF0B8" style="--dx:-58.1px;--dy:-26.4px;animation-delay:0.11s"/><circle cx="70" cy="214" r="2.4" fill="#FFF0B8" style="--dx:-39.4px;--dy:-35.4px;animation-delay:0.06s"/></g>
+          <rect x="-12" y="256" width="168" height="10" rx="3" fill="#6E625A"/>
+
+          <rect x="-12" y="48" width="168" height="222" fill="transparent"/>
+        </g>
+        <!-- on the mantel: candles, a little plant and the old owner's portrait -->
+        <g class="portrait" data-act="portrait" role="button" aria-label="Портрет прежнего хозяина дома">
+          <rect x="88" y="4" width="52" height="46" rx="3" fill="var(--wood-dark)"/>
+          <rect x="92" y="8" width="44" height="38" rx="2" fill="#3E4A43"/>
+          <path d="M104 46 Q104 28 114 26 Q124 28 124 46Z" fill="#8C7350"/>
+          <path d="M106 30 L103 20 L110 27Z M122 30 L125 20 L118 27Z" fill="#6E5A3E"/>
+          <circle cx="114" cy="33" r="7" fill="#A88D62"/>
+          <circle cx="111" cy="32.5" r="2.6" fill="#F3E6C8"/><circle cx="117" cy="32.5" r="2.6" fill="#F3E6C8"/>
+          <circle cx="111" cy="32.5" r="3.2" fill="none" stroke="#D9B45A" stroke-width=".8"/><circle cx="117" cy="32.5" r="3.2" fill="none" stroke="#D9B45A" stroke-width=".8"/>
+        </g>
+        <g><rect x="72" y="36" width="6" height="14" rx="1" fill="var(--paper)"/><path d="M75 28 C78 32 78 34 75 36 C72 34 72 32 75 28Z" fill="var(--flame)"/><circle cx="75" cy="33" r="11" fill="url(#glowR)" opacity=".8"/></g>
+        <g><circle cx="58" cy="44" r="6" fill="#7FA36A"/><circle cx="52" cy="42" r="4" fill="#6E9459"/><rect x="52" y="44" width="12" height="6" rx="2" fill="#C0654A"/></g>
+        <!-- floor and rug -->
+        <rect x="0" y="262" width="360" height="28" fill="var(--wood)"/>
+        <g stroke="var(--wood-dark)" stroke-width="1" opacity=".35"><line x1="0" y1="274" x2="360" y2="274"/><line x1="120" y1="262" x2="120" y2="274"/><line x1="250" y1="274" x2="250" y2="290"/></g>
+        <ellipse cx="236" cy="276" rx="118" ry="12" fill="var(--sage)" opacity=".9"/>
+        <ellipse cx="236" cy="276" rx="104" ry="8" fill="none" stroke="#FFFBF2" stroke-width="1.4" stroke-dasharray="4 4" opacity=".6"/>
+        <!-- bookshelves on the back wall, behind the armchair -->
+        <g class="wall-shelves">
+        <rect x="150" y="40" width="216" height="222" fill="var(--wood-dark)" opacity=".9"/>
+        <rect x="156" y="44" width="210" height="218" fill="#2A1A10" opacity=".35"/>
+        <rect x="158" y="58" width="5" height="34" rx="1" fill="#6B4E3A"/>
+        <rect x="163.6" y="59" width="4" height="33" rx="1" fill="#6B4E3A"/>
+        <rect x="177.2" y="60" width="6" height="32" rx="1" fill="#5E6B8C"/>
+        <rect x="177.2" y="64" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="183.79999999999998" y="61" width="6" height="31" rx="1" fill="#4F7A6A"/>
+        <rect x="183.79999999999998" y="65" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="190.39999999999998" y="61" width="5" height="31" rx="1" fill="#9A3B3B"/>
+        <rect x="207.99999999999997" y="53" width="5" height="39" rx="1" fill="#5E6B8C"/>
+        <rect x="213.59999999999997" y="53" width="4" height="39" rx="1" fill="#3E3A4E"/>
+        <rect x="218.19999999999996" y="59" width="5" height="33" rx="1" fill="#3E3A4E"/>
+        <rect x="223.79999999999995" y="51" width="5" height="41" rx="1" fill="#7FA36A"/>
+        <rect x="229.39999999999995" y="61" width="4" height="31" rx="1" fill="#D48A9A"/>
+        <rect x="233.99999999999994" y="49" width="8" height="43" rx="1" fill="#D48A9A"/>
+        <rect x="233.99999999999994" y="53" width="8" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="242.59999999999994" y="48" width="7" height="44" rx="1" fill="#8C6A8E"/>
+        <rect x="242.59999999999994" y="52" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="250.19999999999993" y="57" width="9" height="35" rx="1" fill="#8C6A8E"/>
+        <rect x="250.19999999999993" y="61" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="259.79999999999995" y="53" width="4" height="39" rx="1" fill="#A88D62"/>
+        <rect x="264.4" y="48" width="5" height="44" rx="1" fill="#4F7A6A"/>
+        <rect x="270.0" y="46" width="4" height="46" rx="1" fill="#C0654A"/>
+        <rect x="274.6" y="58" width="5" height="34" rx="1" fill="#9A3B3B"/>
+        <rect x="280.20000000000005" y="60" width="4" height="32" rx="1" fill="#7A2E3A"/>
+        <rect x="284.80000000000007" y="52" width="9" height="40" rx="1" fill="#6E8E9D"/>
+        <rect x="284.80000000000007" y="56" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="294.4000000000001" y="47" width="7" height="45" rx="1" fill="#D48A9A"/>
+        <rect x="294.4000000000001" y="51" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="302.0000000000001" y="60" width="4" height="32" rx="1" fill="#D48A9A"/>
+        <rect x="317.60000000000014" y="48" width="5" height="44" rx="1" fill="#9A3B3B"/>
+        <rect x="332.20000000000016" y="57" width="5" height="35" rx="1" fill="#D48A9A"/>
+        <rect x="337.8000000000002" y="56" width="4" height="36" rx="1" fill="#B5462E"/>
+        <rect x="342.4000000000002" y="55" width="8" height="37" rx="1" fill="#A88D62"/>
+        <rect x="342.4000000000002" y="59" width="8" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="351.0000000000002" y="47" width="9" height="45" rx="1" fill="#D48A9A"/>
+        <rect x="351.0000000000002" y="51" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="360.60000000000025" y="54" width="6" height="38" rx="1" fill="#5E8C8A"/>
+        <rect x="360.60000000000025" y="58" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="150" y="92" width="216" height="5" fill="var(--wood-dark)"/>
+        <rect x="158" y="110" width="6" height="38" rx="1" fill="#6E8E9D"/>
+        <rect x="158" y="114" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="164.6" y="106" width="8" height="42" rx="1" fill="#B5462E"/>
+        <rect x="164.6" y="110" width="8" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="173.2" y="113" width="4" height="35" rx="1" fill="#3E3A4E"/>
+        <rect x="177.79999999999998" y="118" width="5" height="30" rx="1" fill="#7A2E3A"/>
+        <rect x="183.39999999999998" y="110" width="5" height="38" rx="1" fill="#B5462E"/>
+        <rect x="188.99999999999997" y="107" width="6" height="41" rx="1" fill="#6E8E9D"/>
+        <rect x="188.99999999999997" y="111" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="195.59999999999997" y="102" width="5" height="46" rx="1" fill="#3E3A4E"/>
+        <rect x="201.19999999999996" y="117" width="8" height="31" rx="1" fill="#5E8C8A"/>
+        <rect x="201.19999999999996" y="121" width="8" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="209.79999999999995" y="106" width="9" height="42" rx="1" fill="#9A3B3B"/>
+        <rect x="209.79999999999995" y="110" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="219.39999999999995" y="103" width="4" height="45" rx="1" fill="#6B4E3A"/>
+        <rect x="223.99999999999994" y="116" width="5" height="32" rx="1" fill="#D48A9A"/>
+        <rect x="229.59999999999994" y="115" width="5" height="33" rx="1" fill="#6B4E3A"/>
+        <rect x="235.19999999999993" y="118" width="4" height="30" rx="1" fill="#5E6B8C"/>
+        <rect x="239.79999999999993" y="107" width="4" height="41" rx="1" fill="#4F7A6A"/>
+        <rect x="244.39999999999992" y="112" width="9" height="36" rx="1" fill="#B5462E"/>
+        <rect x="244.39999999999992" y="116" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="253.99999999999991" y="110" width="8" height="38" rx="1" fill="#7A2E3A"/>
+        <rect x="253.99999999999991" y="114" width="8" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="262.5999999999999" y="103" width="5" height="45" rx="1" fill="#5E8C8A"/>
+        <rect x="268.19999999999993" y="104" width="6" height="44" rx="1" fill="#C9A24A"/>
+        <rect x="268.19999999999993" y="108" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="274.79999999999995" y="114" width="4" height="34" rx="1" fill="#6E8E9D"/>
+        <rect x="279.4" y="110" width="8" height="38" rx="1" fill="#7FA36A"/>
+        <rect x="279.4" y="114" width="8" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="298.0" y="114" width="5" height="34" rx="1" fill="#A88D62"/>
+        <rect x="303.6" y="102" width="4" height="46" rx="1" fill="#3E3A4E"/>
+        <rect x="308.20000000000005" y="116" width="9" height="32" rx="1" fill="#C9A24A"/>
+        <rect x="308.20000000000005" y="120" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="317.80000000000007" y="107" width="7" height="41" rx="1" fill="#6E8E9D"/>
+        <rect x="317.80000000000007" y="111" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="325.4000000000001" y="111" width="9" height="37" rx="1" fill="#C0654A"/>
+        <rect x="325.4000000000001" y="115" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="335.0000000000001" y="108" width="7" height="40" rx="1" fill="#7A2E3A"/>
+        <rect x="335.0000000000001" y="112" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="342.60000000000014" y="112" width="9" height="36" rx="1" fill="#5E8C8A"/>
+        <rect x="342.60000000000014" y="116" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="352.20000000000016" y="111" width="6" height="37" rx="1" fill="#D48A9A"/>
+        <rect x="352.20000000000016" y="115" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="358.8000000000002" y="118" width="5" height="30" rx="1" fill="#C0654A"/>
+        <rect x="150" y="148" width="216" height="5" fill="var(--wood-dark)"/>
+        <rect x="158" y="159" width="5" height="45" rx="1" fill="#7FA36A"/>
+        <rect x="163.6" y="163" width="7" height="41" rx="1" fill="#A88D62"/>
+        <rect x="163.6" y="167" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="171.2" y="163" width="8" height="41" rx="1" fill="#6E8E9D"/>
+        <rect x="171.2" y="167" width="8" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="179.79999999999998" y="167" width="4" height="37" rx="1" fill="#D48A9A"/>
+        <rect x="184.39999999999998" y="164" width="5" height="40" rx="1" fill="#7A2E3A"/>
+        <rect x="189.99999999999997" y="174" width="7" height="30" rx="1" fill="#3E3A4E"/>
+        <rect x="189.99999999999997" y="178" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="197.59999999999997" y="172" width="5" height="32" rx="1" fill="#4F7A6A"/>
+        <rect x="203.19999999999996" y="168" width="6" height="36" rx="1" fill="#B5462E"/>
+        <rect x="203.19999999999996" y="172" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="209.79999999999995" y="164" width="6" height="40" rx="1" fill="#7FA36A"/>
+        <rect x="209.79999999999995" y="168" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="216.39999999999995" y="160" width="6" height="44" rx="1" fill="#4F7A6A"/>
+        <rect x="216.39999999999995" y="164" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="222.99999999999994" y="169" width="8" height="35" rx="1" fill="#B5462E"/>
+        <rect x="222.99999999999994" y="173" width="8" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="231.59999999999994" y="170" width="4" height="34" rx="1" fill="#D48A9A"/>
+        <rect x="236.19999999999993" y="170" width="9" height="34" rx="1" fill="#7A2E3A"/>
+        <rect x="236.19999999999993" y="174" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="245.79999999999993" y="163" width="6" height="41" rx="1" fill="#5E6B8C"/>
+        <rect x="245.79999999999993" y="167" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="263.3999999999999" y="171" width="8" height="33" rx="1" fill="#A88D62"/>
+        <rect x="263.3999999999999" y="175" width="8" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="271.99999999999994" y="161" width="5" height="43" rx="1" fill="#8C6A8E"/>
+        <rect x="284.59999999999997" y="158" width="5" height="46" rx="1" fill="#7A2E3A"/>
+        <rect x="290.2" y="166" width="5" height="38" rx="1" fill="#5E8C8A"/>
+        <rect x="295.8" y="173" width="5" height="31" rx="1" fill="#6E8E9D"/>
+        <rect x="301.40000000000003" y="158" width="6" height="46" rx="1" fill="#A88D62"/>
+        <rect x="301.40000000000003" y="162" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="308.00000000000006" y="170" width="7" height="34" rx="1" fill="#5E6B8C"/>
+        <rect x="308.00000000000006" y="174" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="315.6000000000001" y="174" width="7" height="30" rx="1" fill="#C0654A"/>
+        <rect x="315.6000000000001" y="178" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="323.2000000000001" y="174" width="5" height="30" rx="1" fill="#B5462E"/>
+        <rect x="328.8000000000001" y="170" width="5" height="34" rx="1" fill="#7FA36A"/>
+        <rect x="334.40000000000015" y="173" width="4" height="31" rx="1" fill="#5E6B8C"/>
+        <rect x="339.00000000000017" y="159" width="7" height="45" rx="1" fill="#4F7A6A"/>
+        <rect x="339.00000000000017" y="163" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="346.6000000000002" y="173" width="7" height="31" rx="1" fill="#C9A24A"/>
+        <rect x="346.6000000000002" y="177" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="354.2000000000002" y="171" width="4" height="33" rx="1" fill="#5E6B8C"/>
+        <rect x="358.80000000000024" y="172" width="4" height="32" rx="1" fill="#7A2E3A"/>
+        <rect x="363.40000000000026" y="158" width="7" height="46" rx="1" fill="#C9A24A"/>
+        <rect x="363.40000000000026" y="162" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="150" y="204" width="216" height="5" fill="var(--wood-dark)"/>
+        <rect x="158" y="212" width="6" height="46" rx="1" fill="#D48A9A"/>
+        <rect x="158" y="216" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="164.6" y="221" width="7" height="37" rx="1" fill="#A88D62"/>
+        <rect x="164.6" y="225" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="172.2" y="222" width="5" height="36" rx="1" fill="#B5462E"/>
+        <rect x="177.79999999999998" y="225" width="6" height="33" rx="1" fill="#6E8E9D"/>
+        <rect x="177.79999999999998" y="229" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="184.39999999999998" y="221" width="4" height="37" rx="1" fill="#8C6A8E"/>
+        <rect x="188.99999999999997" y="219" width="8" height="39" rx="1" fill="#A88D62"/>
+        <rect x="188.99999999999997" y="223" width="8" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="197.59999999999997" y="224" width="9" height="34" rx="1" fill="#3E3A4E"/>
+        <rect x="197.59999999999997" y="228" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="207.19999999999996" y="217" width="8" height="41" rx="1" fill="#A88D62"/>
+        <rect x="207.19999999999996" y="221" width="8" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="215.79999999999995" y="214" width="5" height="44" rx="1" fill="#4F7A6A"/>
+        <rect x="221.39999999999995" y="213" width="6" height="45" rx="1" fill="#3E3A4E"/>
+        <rect x="221.39999999999995" y="217" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="227.99999999999994" y="221" width="9" height="37" rx="1" fill="#9A3B3B"/>
+        <rect x="227.99999999999994" y="225" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="237.59999999999994" y="216" width="7" height="42" rx="1" fill="#8C6A8E"/>
+        <rect x="237.59999999999994" y="220" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="245.19999999999993" y="218" width="5" height="40" rx="1" fill="#6E8E9D"/>
+        <rect x="250.79999999999993" y="218" width="4" height="40" rx="1" fill="#D48A9A"/>
+        <rect x="255.39999999999992" y="228" width="8" height="30" rx="1" fill="#5E6B8C"/>
+        <rect x="255.39999999999992" y="232" width="8" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="263.99999999999994" y="219" width="7" height="39" rx="1" fill="#4F7A6A"/>
+        <rect x="263.99999999999994" y="223" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="271.59999999999997" y="221" width="4" height="37" rx="1" fill="#4F7A6A"/>
+        <rect x="276.2" y="220" width="4" height="38" rx="1" fill="#A88D62"/>
+        <rect x="280.8" y="223" width="9" height="35" rx="1" fill="#B5462E"/>
+        <rect x="280.8" y="227" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="290.40000000000003" y="215" width="9" height="43" rx="1" fill="#3E3A4E"/>
+        <rect x="290.40000000000003" y="219" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="300.00000000000006" y="220" width="9" height="38" rx="1" fill="#5E6B8C"/>
+        <rect x="300.00000000000006" y="224" width="9" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="309.6000000000001" y="213" width="7" height="45" rx="1" fill="#4F7A6A"/>
+        <rect x="309.6000000000001" y="217" width="7" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="317.2000000000001" y="227" width="5" height="31" rx="1" fill="#B5462E"/>
+        <rect x="322.8000000000001" y="226" width="6" height="32" rx="1" fill="#6B4E3A"/>
+        <rect x="322.8000000000001" y="230" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="329.40000000000015" y="226" width="8" height="32" rx="1" fill="#4F7A6A"/>
+        <rect x="329.40000000000015" y="230" width="8" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="360.00000000000017" y="220" width="6" height="38" rx="1" fill="#6B4E3A"/>
+        <rect x="360.00000000000017" y="224" width="6" height="1.4" fill="#FFFBF2" opacity=".35"/>
+        <rect x="150" y="258" width="216" height="5" fill="var(--wood-dark)"/>
+        </g>
+        <!-- today's log, lying before the hearth until she throws it in -->
+        <g class="ready-log" data-act="fire" role="button" aria-label="Полено — брось его в камин"><ellipse class="rl-ring" cx="104" cy="268" rx="34" ry="12" fill="none" stroke="#FFD58A" stroke-width="2.6"/><ellipse cx="104" cy="268" rx="36" ry="13" fill="url(#glowR)"/><rect x="78" y="260" width="54" height="14" rx="7" fill="#8A5E3C"/><rect x="80" y="262" width="44" height="3" rx="1.5" fill="#A8774E" opacity=".7"/><circle cx="130" cy="267" r="7" fill="#D9AE7C"/><circle cx="130" cy="267" r="4" fill="none" stroke="#9C7650" stroke-width="1"/><circle cx="130" cy="267" r="1.6" fill="#9C7650"/></g>
+        <!-- the woodpile: a wicker basket of spare logs -->
+        <g class="woodpile" data-act="woodpile" role="button" aria-label="Поленница">
+          <path d="M128 236 H168 L164 266 H132Z" fill="#B58A5C"/>
+          <g stroke="#8C6A48" stroke-width="1.2" opacity=".8"><path d="M129 244 H167 M130 252 H166 M131 260 H165"/><path d="M138 236 L140 266 M148 236 L148 266 M158 236 L156 266"/></g>
+          <g id="woodLogs"></g>
+          <rect x="124" y="210" width="48" height="58" fill="transparent"/>
+        </g>
+        <!-- the rocking armchair; the owl turned three-quarters to the fire: glasses, a book, a plaid -->
+        <g class="lib-owl" data-act="libOwl" role="button" aria-label="Сова читает в кресле у камина">
+          <g class="rocker">
+            <path d="M178 266 Q262 280 352 258" stroke="var(--wood-dark)" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path d="M200 266 V244 M330 262 V244" stroke="var(--wood-dark)" stroke-width="5"/>
+            <path d="M196 246 V100 C196 66 220 52 268 52 C316 52 340 66 340 100 V246Z" fill="#C9913E"/>
+            <path d="M206 240 V104 C206 76 226 64 268 64 C310 64 330 76 330 104 V240Z" fill="#D9A24C"/>
+            <g fill="#A9752E"><circle cx="236" cy="90" r="2.4"/><circle cx="268" cy="84" r="2.4"/><circle cx="300" cy="90" r="2.4"/><circle cx="252" cy="118" r="2.4"/><circle cx="284" cy="118" r="2.4"/></g>
+            <path d="M188 160 C182 160 180 196 186 228 L204 232 V164Z" fill="#B9822F"/>
+            <path d="M334 164 V232 L352 228 C358 196 356 160 350 160Z" fill="#B9822F"/>
+            <rect x="196" y="236" width="146" height="16" rx="6" fill="#B9822F"/>
+            <rect x="196" y="100" width="40" height="150" fill="url(#litL)"/>
+            <g class="chair-empty">
+              <path d="M214 196 C240 186 300 186 330 198 L334 246 C300 254 240 254 210 246Z" fill="url(#plaidP)"/>
+              <path d="M300 192 C318 194 336 204 342 222 L344 262 L330 262 L328 226 C322 210 312 202 300 198Z" fill="url(#plaidP)"/>
+              <g stroke="#F3E3C6" stroke-width="1.6" stroke-linecap="round" opacity=".8"><path d="M332 262 v6 M338 262 v6 M343 262 v6"/></g>
+              <path d="M236 204 L268 196 L300 204 L300 210 L268 203 L236 210Z" fill="#6E8E9D"/><path d="M236 204 L268 196 L268 202 L236 210Z" fill="#7FA0AF"/>
+              <g fill="none" stroke="#3A2E26" stroke-width="2"><circle cx="258" cy="190" r="6"/><circle cx="276" cy="190" r="6"/><path d="M264 190 q3 -3 6 0 M282 189 l8 -4"/></g>
+            </g>
+            <g class="lowl-in">
+            <g class="lowl" transform="translate(166 46) scale(.86)">
+              <path d="M52 70 C44 50 44 34 50 20 C58 32 68 42 82 48 C72 54 60 62 52 70Z" fill="var(--owl-dark)"/>
+              <path d="M144 64 C150 48 152 36 148 24 C142 34 132 42 120 46 C128 52 138 58 144 64Z" fill="var(--owl-dark)"/>
+              <path d="M104 34 C146 34 168 62 170 98 C173 130 172 154 162 172 C150 192 128 198 104 198 C80 198 60 190 50 170 C42 150 43 124 46 96 C48 62 64 34 104 34Z" fill="url(#lA-body)"/>
+              <path class="owl-lit" d="M104 34 C146 34 168 62 170 98 C173 130 172 154 162 172 C150 192 128 198 104 198 C80 198 60 190 50 170 C42 150 43 124 46 96 C48 62 64 34 104 34Z" fill="url(#litL)"/>
+              <g fill="var(--owl-dark)"><path d="M93 43 Q83 35 85 25 Q95 29 99 40Z"/><path d="M97 41 Q95 27 102 19 Q109 27 107 41Z"/><path d="M105 40 Q109 29 119 25 Q121 35 111 43Z"/></g>
+              <path d="M92 120 C120 120 134 140 132 162 C130 182 114 192 92 192 C72 192 56 182 54 162 C52 140 66 120 92 120Z" fill="url(#lA-belly)"/>
+              <g fill="none" stroke="var(--owl)" stroke-width="2.4" stroke-linecap="round" opacity=".55"><path d="M74 136 l5 5 l5 -5"/><path d="M98 136 l5 5 l5 -5"/></g>
+              <path d="M14 170 C60 156 150 154 192 168 L200 226 C150 240 60 240 8 228Z" fill="url(#plaidP)"/>
+              <path d="M14 170 C60 156 150 154 192 168" stroke="#8F3F31" stroke-width="2" fill="none" opacity=".5"/>
+              <g stroke="#F3E3C6" stroke-width="1.6" stroke-linecap="round" opacity=".8"><path d="M14 230 v6 M24 232 v6 M34 233 v6 M44 234 v6 M54 235 v6 M64 235 v6 M74 236 v6 M84 236 v6 M94 236 v6 M104 236 v6 M114 236 v6 M124 235 v6 M134 235 v6 M144 234 v6 M154 233 v6 M164 232 v6 M174 231 v6 M184 229 v6 M194 228 v6"/></g>
+              <g class="lowl-book"><path d="M40 146 L88 158 L88 186 L40 174Z" fill="#FFFBF2"/><path d="M88 158 L134 144 L134 172 L88 186Z" fill="#F3EAD8"/><path d="M38 174 L88 188 L136 172 L136 176 L88 192 L38 178Z" fill="#6E8E9D"/>
+                <g stroke="#C9B99A" stroke-width="1"><path d="M46 154 L82 163 M46 160 L82 169 M46 166 L82 175 M94 163 L128 152 M94 169 L128 158 M94 175 L128 164"/></g></g>
+              <path d="M150 108 C172 122 176 152 162 172 C152 182 132 182 122 170 C136 160 146 140 146 118Z" fill="url(#lA-wing)"/>
+              <path d="M50 118 C36 134 36 158 46 172 C56 172 62 164 64 154 C60 142 56 130 50 118Z" fill="url(#lA-wing)"/>
+              <path d="M90 62 C78 52 52 56 46 80 C40 102 52 124 72 125 C82 125 88 121 92 116 C97 121 104 125 116 125 C142 124 156 102 148 78 C140 54 108 52 90 62Z" fill="url(#lA-disc)" stroke="var(--owl-dark)" stroke-opacity=".35" stroke-width="2"/>
+              <g class="lowl-eyes">
+                <ellipse cx="68" cy="96" rx="13.5" ry="17" fill="var(--eye)"/>
+                <ellipse cx="63" cy="100" rx="9.5" ry="12" fill="var(--pupil)"/><circle cx="66" cy="94" r="3.2" fill="#fff"/>
+                <circle cx="116" cy="96" r="19" fill="var(--eye)"/>
+                <circle cx="109" cy="101" r="13.5" fill="var(--pupil)"/><circle cx="114" cy="95" r="4.2" fill="#fff"/><circle cx="105" cy="106" r="2" fill="#fff" opacity=".75"/>
+              </g>
+              <g class="lowl-shut" stroke="var(--pupil)" stroke-width="3" fill="none" stroke-linecap="round"><path d="M56 98 q12 8 24 0 M98 98 q18 10 36 0"/></g>
+              <path d="M56 74 Q68 68 80 74" stroke="var(--owl-dark)" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <path d="M100 72 Q116 65 134 72" stroke="var(--owl-dark)" stroke-width="4.4" fill="none" stroke-linecap="round"/>
+              <g fill="#fff" fill-opacity=".14" stroke="#3A2E26" stroke-width="2.6"><ellipse cx="68" cy="97" rx="16" ry="19.5"/><circle cx="116" cy="97" r="22.5"/></g>
+              <path d="M84 94 Q89 89 94 94 M138 92 L158 84" stroke="#3A2E26" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+              <path d="M82 106 Q90 102 96 107 L87 122Z" fill="var(--beak)"/>
+              <g class="lowl-z" font-family="Lora,Georgia,serif" font-weight="700" fill="var(--paper)"><text x="148" y="40" font-size="20">z</text><text x="164" y="22" font-size="15">z</text></g>
+            </g>
+            </g>
+          </g>
+        </g>
+        <!-- the light of the fire on the whole room; a flash when a log goes in -->
+        <rect class="firelight" width="360" height="290" fill="url(#fireL)" pointer-events="none"/>
+        <rect class="fire-flash" width="360" height="290" fill="#FFC46B" pointer-events="none"/>
+        <!-- «tap the fire» when today's log waits -->
+        <g class="tap-hint" pointer-events="none"><rect x="54" y="120" width="98" height="26" rx="13" fill="var(--paper)" stroke="var(--wood-dark)" stroke-width="1.4"/><text x="103" y="138" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="12" fill="#3A2E26">Брось полено!</text><path d="M96 146 l7 9 l7 -9Z" fill="var(--paper)" stroke="var(--wood-dark)" stroke-width="1.4" stroke-linejoin="round"/><path d="M97 145 h12" stroke="var(--paper)" stroke-width="2.4"/></g>
+      </svg>
+      </div></div>
+      <div class="pane"><div class="room-wrap bookcase" aria-label="Книжный шкаф: листай полки вверх и вниз">
+        <div class="bc-frame"><div class="bc-scroll" id="libShelves"></div><div class="bc-hint" aria-hidden="true">листай полки</div></div>
+      </div></div>
+      </div>
+      <div class="room-dots" id="libDots" aria-label="Библиотека"><button type="button" class="rdot" data-lpane="0" aria-label="Камин"></button><button type="button" class="rdot" data-lpane="1" aria-label="Книжный шкаф"></button></div>
+      <p class="bubble lib-bubble" id="libBubble" aria-live="polite"><span class="who" id="libWho">Сова</span><span id="libSay"></span></p>
+    </section>
+
+    <section class="lib-today" aria-labelledby="libTodayH">
+      <div class="sec-head"><h2 id="libTodayH">Чтение сегодня</h2><span class="count" id="libStreak"></span></div>
+      <div id="libToday"></div>
+    </section>
+    <section aria-labelledby="libReadingH">
+      <div class="sec-head"><h2 id="libReadingH">Читаю сейчас</h2></div>
+      <ul class="lgroup" id="libReading"></ul>
+      <button class="secondary lib-add" type="button" data-act="bookNew"></button>
+    </section>
+    <section aria-labelledby="libWantH" id="libWantSec">
+      <div class="sec-head"><h2 id="libWantH">Хочу прочитать</h2></div>
+      <ul class="lgroup" id="libWant"></ul>
+    </section>
+    <section aria-labelledby="libDoneH" id="libDoneSec">
+      <div class="sec-head"><h2 id="libDoneH">Прочитано</h2><span class="count" id="libDoneN"></span></div>
+      <ul class="lgroup" id="libDone"></ul>
+    </section>
+    <section aria-labelledby="medalsH">
+      <div class="sec-head"><h2 id="medalsH">Медали</h2></div>
+      <p class="note">За серии дней: фонарик — дела, книга — чтение у камина.</p>
+      <div class="medals" id="medals"></div>
+    </section>
+  </div>
+

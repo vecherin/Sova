@@ -1,0 +1,72 @@
+<div class="pane" id="paneShop">
+<svg class="room shop" viewBox="0 0 360 290" role="img" aria-label="Лавка: за прилавком кот Марс">
+  <defs>
+    <radialGradient id="catG" cx="38%" cy="26%" r="85%"><stop offset="0" style="stop-color:var(--cat-hi)"/><stop offset=".5" style="stop-color:var(--cat)"/><stop offset="1" style="stop-color:var(--cat-dark)"/></radialGradient>
+  </defs>
+  <rect width="360" height="290" fill="url(#wallG)"/>
+  <ellipse class="lamp-glow" cx="180" cy="140" rx="160" ry="130" fill="url(#lampR)"/>
+  <ellipse class="eve eve-glow" cx="180" cy="150" rx="170" ry="140" fill="url(#eveR)"/>
+  <!-- include: garland.html -->
+  <!-- shelves with goods -->
+  <g class="shop-shelves">
+    <g fill="var(--wood)"><rect x="8" y="106" width="108" height="6" rx="2"/><rect x="8" y="160" width="108" height="6" rx="2"/><rect x="244" y="106" width="108" height="6" rx="2"/><rect x="244" y="160" width="108" height="6" rx="2"/></g>
+    <g fill="var(--wood-dark)" opacity=".5"><rect x="12" y="112" width="100" height="2.5"/><rect x="12" y="166" width="100" height="2.5"/><rect x="248" y="112" width="100" height="2.5"/><rect x="248" y="166" width="100" height="2.5"/></g>
+    <use href="#f-bug" x="14" y="78" width="28" height="28"/><use href="#f-mouse" x="47" y="78" width="28" height="28"/><use href="#f-fish" x="81" y="78" width="28" height="28"/>
+    <use href="#f-pill" x="14" y="132" width="28" height="28"/><use href="#f-scarf" x="47" y="132" width="28" height="28"/><use href="#f-yarn" x="81" y="132" width="28" height="28"/>
+    <use href="#f-seed" x="250" y="78" width="28" height="28"/><use href="#f-seed" x="279" y="78" width="28" height="28"/>
+    <g transform="translate(314 106)"><path d="M0 0 h26 l-3 -15 h-20Z" fill="var(--red)"/><rect x="-1.5" y="-18" width="29" height="5" rx="2" fill="var(--red)"/><path d="M13 -18 q-7 -10 -3 -19 M13 -18 q5 -9 10 -11" stroke="var(--ok)" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="10" cy="-38" r="3.4" fill="var(--rose)"/></g>
+    <g transform="translate(250 160)"><rect x="0" y="-25" width="8" height="25" rx="1.5" fill="var(--calm)"/><rect x="9" y="-29" width="7" height="29" rx="1.5" fill="var(--rose-dark)"/><rect x="17" y="-22" width="8" height="22" rx="1.5" fill="var(--sage)"/><rect x="27" y="-26" width="7" height="26" rx="1.5" fill="var(--accent)" transform="rotate(12 27 0)"/><g fill="#FFFBF2" opacity=".75"><rect x="2" y="-20" width="4" height="1.8" rx=".9"/><rect x="10.500" y="-24" width="4" height="1.8" rx=".9"/><rect x="19" y="-17" width="4" height="1.8" rx=".9"/></g></g>
+    <use href="#f-bed" x="314" y="132" width="32" height="32"/>
+  </g>
+  <!-- Mars, the gentleman cat -->
+  <g class="mars" id="mars" data-act="mars" role="button" aria-label="Кот Марс">
+    <path class="m-tail" d="M230 204 C262 202 270 172 254 156" stroke="var(--cat)" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <g class="m-bob">
+      <path d="M126 214 C126 184 150 166 180 166 C210 166 234 184 234 214 Z" fill="url(#catG)"/>
+      <path d="M163 170 Q180 180 197 170 L180 208 Z" fill="#FFFBF2"/>
+      <path d="M163 170 L172 186 L180 176 Z M197 170 L188 186 L180 176 Z" fill="#F0E6D4"/>
+      <g class="m-head">
+        <path d="M142 114 L134 72 L170 96 Z" fill="var(--cat)"/><path d="M218 114 L226 72 L190 96 Z" fill="var(--cat)"/>
+        <path d="M145 104 L141 83 L160 96 Z" fill="#C98C8C"/><path d="M215 104 L219 83 L200 96 Z" fill="#C98C8C"/>
+        <path d="M137 138 l-11 7 l13 5 Z M223 138 l11 7 l-13 5 Z" fill="var(--cat)"/>
+        <ellipse cx="180" cy="132" rx="46" ry="40" fill="url(#catG)"/>
+        <ellipse cx="163" cy="108" rx="17" ry="7" fill="#fff" opacity=".1" transform="rotate(-18 163 108)"/>
+        <g class="m-hat" transform="rotate(-8 180 98)"><ellipse cx="180" cy="98" rx="28" ry="6.500" fill="var(--hat)"/><path d="M161 98 L163 64 Q180 58 197 64 L199 98 Q180 103 161 98Z" fill="var(--hat)"/><path d="M161.500 88 Q180 93 198.500 88 L199 97 Q180 102 161 97Z" fill="#A8443A"/><path d="M168 68 L167 84" stroke="#fff" stroke-opacity=".22" stroke-width="2.4" stroke-linecap="round"/></g>
+        <g class="m-eyes"><g class="m-eye"><ellipse cx="163" cy="134" rx="10" ry="11" fill="#F2C94C"/><ellipse cx="163" cy="134.500" rx="4.4" ry="8" fill="#1B1820"/><circle cx="166" cy="130" r="2.6" fill="#fff"/></g>
+          <g class="m-eye"><ellipse cx="197" cy="134" rx="10" ry="11" fill="#F2C94C"/><ellipse cx="197" cy="134.500" rx="4.4" ry="8" fill="#1B1820"/><circle cx="200" cy="130" r="2.6" fill="#fff"/></g></g>
+        <g class="m-happy" stroke="#F2C94C" stroke-width="3.6" fill="none" stroke-linecap="round"><path d="M153 137 Q163 126 173 137"/><path d="M187 137 Q197 126 207 137"/></g>
+        <!-- v58: a sleepy lid over the right eye — he looks out half-awake, like the owl -->
+        <g class="m-lid"><path d="M185 121 H209 V134 Q197 139 185 134Z" fill="var(--cat)"/><path d="M185.500 134 Q197 139 208.500 134" stroke="var(--cat-dark)" stroke-width="2.200" fill="none" stroke-linecap="round"/></g>
+        <!-- v58: asleep at the counter — eyes shut, mouth open, a snore bubble -->
+        <g class="m-shut" stroke="#D8CFE3" stroke-width="2.600" fill="none" stroke-linecap="round"><g><path d="M154 136 Q163 143 172 136"/><path d="M155 137.500 l-3 2.500 M158.500 139.800 l-1.600 3"/></g><g class="m-shut-r"><path d="M188 136 Q197 143 206 136"/><path d="M205 137.500 l3 2.500 M201.500 139.800 l1.600 3"/></g></g>
+        <circle cx="197" cy="134" r="14.500" fill="#fff" fill-opacity=".1" stroke="#D9B45A" stroke-width="2.4"/>
+        <path d="M209 142 Q224 160 198 177" stroke="#D9B45A" stroke-width="1.3" fill="none" stroke-dasharray="1.6 2.2" stroke-linecap="round"/>
+        <path d="M175.500 147 h9 l-4.500 5.500 Z" fill="#D98C8C"/>
+        <ellipse class="m-mouth-o" cx="180" cy="160" rx="4" ry="3.200" fill="#5A2E3A"/>
+        <circle class="m-snore" cx="190" cy="153" r="7" fill="#DDEBF2" fill-opacity=".55" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="1"/>
+        <path d="M180 152.500 q-5 6.500 -11 2 M180 152.500 q5 6.500 11 2" stroke="#D8D0E0" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+        <g stroke="#EFE9F5" stroke-width="1.1" opacity=".85" stroke-linecap="round"><path d="M158 151 L129 146 M158 154 L128 156 M159 157 L132 166 M202 151 L231 146 M202 154 L232 156 M201 157 L228 166"/></g>
+      </g>
+      <g class="m-bow"><path d="M180 177 L163 167 Q160 177 163 187 Z M180 177 L197 167 Q200 177 197 187 Z" fill="#A8443A"/><circle cx="180" cy="177" r="4.4" fill="#8A332B"/></g>
+    </g>
+    <g class="m-zz" font-family="Lora,Georgia,serif" font-weight="700" fill="var(--paper)"><text x="226" y="96" font-size="18">z</text><text x="240" y="78" font-size="14">z</text><text x="251" y="64" font-size="10">z</text></g>
+    <g class="m-heart" style="color:#D9705F"><use href="#i-heart" x="224" y="84" width="16" height="16"/></g>
+  </g>
+  <!-- counter -->
+  <rect x="0" y="210" width="360" height="80" fill="var(--wood)"/>
+  <g stroke="var(--wood-dark)" stroke-width="1" opacity=".35"><line x1="60" y1="214" x2="60" y2="290"/><line x1="120" y1="214" x2="120" y2="290"/><line x1="240" y1="214" x2="240" y2="290"/><line x1="300" y1="214" x2="300" y2="290"/></g>
+  <rect x="-4" y="203" width="368" height="11" rx="3" fill="var(--wood-dark)"/>
+  <rect x="0" y="204.500" width="360" height="2" fill="#fff" opacity=".14"/>
+  <rect x="110" y="231" width="140" height="36" rx="9" fill="var(--paper)" stroke="var(--wood-dark)" stroke-width="1.6"/>
+  <text x="180" y="256.500" text-anchor="middle" font-family="Caveat,cursive" font-weight="700" font-size="25" textLength="112" lengthAdjust="spacingAndGlyphs" fill="#5A4130">Лавка Марса</text>
+  <!-- Mars's paws in white gloves rest on the counter -->
+  <g class="m-paws" data-act="mars"><ellipse cx="153" cy="205" rx="13" ry="8" fill="#FFFBF2"/><ellipse cx="207" cy="205" rx="13" ry="8" fill="#FFFBF2"/><path d="M149 202 v6 M157 202 v6 M203 202 v6 M211 202 v6" stroke="#D9CDB8" stroke-width="1.3" stroke-linecap="round"/></g>
+  <g class="m-paws-sleep" data-act="mars"><ellipse cx="170" cy="204" rx="15" ry="8" fill="#FFFBF2" transform="rotate(8 170 204)"/><ellipse cx="192" cy="202" rx="15" ry="8" fill="#FFFBF2" transform="rotate(-10 192 202)"/><path d="M180 200 v6 M187 198 v6 M196 197 v6" stroke="#D9CDB8" stroke-width="1.300" stroke-linecap="round"/></g>
+  <!-- a tray of leaves and a bell -->
+  <g transform="translate(34 190)"><path d="M0 6 h46 q-3 9 -23 9 q-20 0 -23 -9Z" fill="var(--wood-dark)"/><ellipse cx="23" cy="6" rx="23" ry="4" fill="var(--plank)"/>
+    <use href="#i-leaf" x="2" y="-9" width="17" height="17" style="color:#D98B3A"/><use href="#i-leaf" x="15" y="-12" width="18" height="18" style="color:#C0654A"/><use href="#i-leaf" x="27" y="-8" width="16" height="16" style="color:#E0B04A"/></g>
+  <g class="bell" data-act="bell" role="button" aria-label="Звонок на прилавке" transform="translate(300 203)"><rect x="-30" y="-44" width="60" height="52" fill="transparent"/><g class="bell-b"><rect x="-16" y="-4" width="32" height="5" rx="2" fill="#8A6A2E"/><path d="M-13 -4 a13 12 0 0 1 26 0Z" fill="#D9B45A"/><path d="M-8 -8 a9 8 0 0 1 6 -6" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none" stroke-linecap="round"/><circle cy="-17.500" r="3" fill="#8A6A2E"/></g>
+    <text class="ding" aria-hidden="true" x="-6" y="-26" text-anchor="middle" font-family="Caveat,cursive" font-weight="700" font-size="20" fill="#C9A24A">динь!</text></g>
+</svg>
+</div>
+

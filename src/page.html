@@ -1,0 +1,386 @@
+<title>Сова-планировщик</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Nunito:wght@400;600;700;800&family=Caveat:wght@600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+<!-- include: install-sofia.html -->
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 0 1 3-3h12m-3-3 3 3-3 3M20 13v2a3 3 0 0 1-3 3H5m3 3-3-3 3-3" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-steps" viewBox="0 0 24 24"><path d="M4 6.5l1.6 1.6L8.5 5M4 13.5l1.6 1.6 2.9-3.1M11 7h9M11 14h9M5 20h.01M11 20h9" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></symbol>
+  <symbol id="i-starf" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z" fill="currentColor" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><g transform="rotate(40 12 12)"><path fill="currentColor" d="M12 1.5C18 5.5 19.5 11.500 17 16 15.700 18.300 13.700 19.500 12 20 10.300 19.500 8.300 18.300 7 16 4.500 11.500 6 5.500 12 1.500Z"/><path d="M12 19.500V23.500" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><path d="M12 6.500V18.500M12 11.500l3.200-2.800M12 15l-3.200-2.800" stroke="#fff" stroke-opacity=".55" stroke-width="1.100" stroke-linecap="round" fill="none"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9Z"/></symbol>
+  <symbol id="i-owl" viewBox="34 14 152 122"><path d="M64 70 C58 52 58 36 64 22 C70 34 80 44 94 50 C84 56 72 62 64 70 Z" fill="var(--owl-dark)"/><path d="M156 70 C162 52 162 36 156 22 C150 34 140 44 126 50 C136 56 148 62 156 70 Z" fill="var(--owl-dark)"/><path d="M110 34 C150 34 170 62 171 96 C174 126 175 150 166 170 C155 191 134 197 110 197 C86 197 65 191 54 170 C45 150 46 126 49 96 C50 62 70 34 110 34 Z" fill="var(--owl)"/><path d="M110 62 C96 52 68 54 60 78 C52 102 64 124 88 125 C99 125 106 121 110 116 C114 121 121 125 132 125 C156 124 168 102 160 78 C152 54 124 52 110 62 Z" fill="var(--face)" stroke="var(--owl-dark)" stroke-opacity=".35" stroke-width="2"/><circle cx="88" cy="96" r="19" fill="var(--eye)"/><circle cx="132" cy="96" r="19" fill="var(--eye)"/><circle cx="89" cy="97" r="14" fill="var(--pupil)"/><circle cx="131" cy="97" r="14" fill="var(--pupil)"/><circle cx="94" cy="91.5" r="4.2" fill="#fff"/><circle cx="136" cy="91.5" r="4.2" fill="#fff"/><path d="M110 106 L101 114 L110 128 L119 114 Z" fill="var(--beak)"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.7-9.6-9.4C.9 8.100 2.900 4.500 6.400 4.500c2.100 0 3.800 1.100 5.600 3.200 1.800-2.100 3.500-3.200 5.600-3.200 3.500 0 5.500 3.600 4 7.100C19.500 16.300 12 21 12 21Z"/></symbol>
+  <symbol id="f-orn_red" viewBox="0 0 40 40"><path d="M20 4 v6" stroke="#8C6A2E" stroke-width="1.6"/><rect x="16.500" y="9" width="7" height="4" rx="1" fill="#D9B45A"/><circle cx="20" cy="24" r="12" fill="#C0504D"/><circle cx="15.500" cy="19.500" r="3.500" fill="#fff" opacity=".45"/></symbol>
+  <symbol id="f-orn_gold" viewBox="0 0 40 40"><path d="M20 4 v6" stroke="#8C6A2E" stroke-width="1.6"/><rect x="16.500" y="9" width="7" height="4" rx="1" fill="#B58A2E"/><circle cx="20" cy="24" r="12" fill="#E2B54A"/><path d="M9 24 h22" stroke="#C9962A" stroke-width="2"/><circle cx="15.500" cy="19.500" r="3.500" fill="#fff" opacity=".5"/></symbol>
+  <symbol id="f-orn_tangerine" viewBox="0 0 40 40"><path d="M20 3 v8" stroke="#C9B99A" stroke-width="1.4"/><circle cx="20" cy="24" r="12" fill="#F08A2E"/><path d="M20 12 q6 -4 10 0 q-5 3 -10 0Z" fill="#5E8C4A"/><circle cx="16" cy="20" r="2.500" fill="#fff" opacity=".35"/><g fill="#D9701E" opacity=".5"><circle cx="24" cy="27" r=".9"/><circle cx="14" cy="28" r=".9"/><circle cx="21" cy="31" r=".9"/></g></symbol>
+  <symbol id="f-orn_cone" viewBox="0 0 40 40"><path d="M20 3 v6" stroke="#8C6A2E" stroke-width="1.4"/><path d="M20 9 C30 14 30 28 20 37 C10 28 10 14 20 9Z" fill="#8C5A3A"/><g stroke="#6B4228" stroke-width="1.4" fill="none"><path d="M13 17 q7 4 14 0 M12 23 q8 4 16 0 M13 29 q7 4 14 0"/></g><path d="M15 12 q5 -3 10 0" stroke="#FFFFFF" stroke-width="2.400" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="f-orn_ginger" viewBox="0 0 40 40"><path d="M20 2 v5" stroke="#C9B99A" stroke-width="1.4"/><circle cx="20" cy="12" r="6" fill="#C0803E"/><path d="M14 18 h12 l8 5 -3 3 -5 -3 v6 l5 8 -4 2 -7 -7 -7 7 -4 -2 5 -8 v-6 l-5 3 -3 -3Z" fill="#C0803E"/><g fill="#FFFBF2"><circle cx="18" cy="11" r="1"/><circle cx="22" cy="11" r="1"/><circle cx="20" cy="22" r="1.200"/><circle cx="20" cy="27" r="1.200"/></g><path d="M17 14.500 q3 2 6 0" stroke="#FFFBF2" stroke-width="1" fill="none"/></symbol>
+  <symbol id="f-orn_icicle" viewBox="0 0 40 40"><path d="M20 2 v5" stroke="#8FA7B2" stroke-width="1.4"/><path d="M14 7 h12 l-4 6 -2 25 -2 -25Z" fill="#CFE3EE" stroke="#8FA7B2" stroke-width="1.2" stroke-linejoin="round"/><path d="M18 10 l1 18" stroke="#fff" stroke-width="1.6"/></symbol>
+  <symbol id="f-orn_star" viewBox="0 0 40 40"><polygon points="20,3 24.700,14.500 37,15.300 27.500,23.200 30.600,35.200 20,28.500 9.400,35.200 12.500,23.200 3,15.300 15.300,14.500" fill="#F2C94C" stroke="#C9962A" stroke-width="1.200" stroke-linejoin="round"/><circle cx="16" cy="15" r="2.500" fill="#fff" opacity=".55"/></symbol>
+  <symbol id="f-bug" viewBox="0 0 40 40"><g stroke="#3D3129" stroke-width="2" stroke-linecap="round"><path d="M12 17 l-6 -3 M12 23 l-7 1 M13 29 l-5 4 M28 17 l6 -3 M28 23 l7 1 M27 29 l5 4 M17 8 l-4 -5 M23 8 l4 -5"/></g><circle cx="20" cy="10" r="5" fill="#3D3129"/><ellipse cx="20" cy="23" rx="10" ry="12" fill="#5E7F4B"/><path d="M20 12 V35" stroke="#2F4426" stroke-width="1.6"/><ellipse cx="16" cy="19" rx="2.5" ry="4" fill="#fff" opacity=".35"/></symbol>
+  <symbol id="f-fish" viewBox="0 0 40 40"><path d="M29 20 L38 12 L37 20 L38 28 Z" fill="#4E7487"/><ellipse cx="18" cy="20" rx="14" ry="9" fill="#6E8E9D"/><path d="M14 12 q4 -5 9 -1" fill="#4E7487"/><path d="M20 15 q3 5 0 10" stroke="#4E7487" stroke-width="1.6" fill="none"/><circle cx="10" cy="18" r="2.2" fill="#22303A"/><circle cx="10.6" cy="17.4" r=".7" fill="#fff"/><path d="M5 22 q2 1 4 0" stroke="#22303A" stroke-width="1.2" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="f-mouse" viewBox="0 0 40 40"><path d="M30 27 q8 -1 7 -8 q-1 -5 3 -6" stroke="#B88A86" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M5 26 Q8 12 22 13 Q33 15 32 27 Z" fill="#A9A19C"/><circle cx="13" cy="13" r="5" fill="#A9A19C"/><circle cx="13" cy="13" r="3" fill="#E7B3AA"/><circle cx="9" cy="21" r="1.6" fill="#2A211B"/><circle cx="4.6" cy="24.6" r="1.6" fill="#E7A39A"/><path d="M5 26 H32" stroke="#8C847F" stroke-width="1.5"/></symbol>
+  <symbol id="f-scarf" viewBox="0 0 40 40"><path d="M7 12 q13 8 26 0 v7 q-13 8 -26 0Z" fill="#C0654A"/><path d="M23 21 l3 13 h7 l-4 -15Z" fill="#B0553C"/><path d="M8 15.5 q12 7.5 24 0" stroke="#FFFBF2" stroke-width="2" fill="none"/><path d="M24.5 27 h6" stroke="#FFFBF2" stroke-width="2"/><path d="M27 34 v3 M30 34 v3 M33 34 v3" stroke="#B0553C" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="f-pill" viewBox="0 0 40 40"><rect x="9" y="5" width="22" height="8" rx="2.5" fill="#FFFFFF" stroke="#8FA7B2" stroke-width="1.5"/><rect x="10" y="12" width="20" height="24" rx="5" fill="#D9E8EE" stroke="#8FA7B2" stroke-width="1.5"/><rect x="12.5" y="18" width="15" height="12" rx="2" fill="#FFFBF2"/><path d="M20 20.5 V27.5 M16.5 24 H23.5" stroke="#C0392B" stroke-width="2.4"/><ellipse cx="15" cy="33" rx="2.6" ry="1.6" fill="#F5D46B"/><ellipse cx="24" cy="33.5" rx="2.6" ry="1.6" fill="#FFFFFF"/></symbol>
+  <symbol id="f-seed" viewBox="0 0 40 40"><path d="M9 8 h22 l2 26 a2 2 0 0 1 -2 2 h-22 a2 2 0 0 1 -2 -2Z" fill="#F3E2C2" stroke="#C9A877" stroke-width="1.5"/><path d="M9 8 h22 l.5 6 h-23Z" fill="#A7B89A"/><path d="M20 30 V21" stroke="#5E8A45" stroke-width="2" stroke-linecap="round"/><path d="M20 23 C20 18 16 17 13 18 c0 4 3 6 7 5Z" fill="#6FA35A"/><path d="M20 21 c0 -4 3 -6 7 -5 c0 4 -3 6 -7 5Z" fill="#6FA35A"/></symbol>
+  <symbol id="f-yarn" viewBox="0 0 40 40"><circle cx="20" cy="22" r="12" fill="#D9A79A"/><path d="M10 16 q10 6 20 0 M9 23 q11 7 22 0 M13 31 q8 -12 3 -20 M24 33 q4 -13 -4 -22" stroke="#BE8577" stroke-width="1.6" fill="none"/><path d="M30 28 q6 2 6 8" stroke="#D9A79A" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="f-bed" viewBox="0 0 40 40"><ellipse cx="20" cy="26" rx="17" ry="9" fill="#A7B89A"/><ellipse cx="20" cy="23" rx="12" ry="5.5" fill="#E8D9C3"/><path d="M5 26 q15 6 30 0" stroke="#7F927A" stroke-width="1.6" fill="none" stroke-dasharray="2 2"/></symbol>
+  <symbol id="f-shelf" viewBox="0 0 40 40"><rect x="4" y="26" width="32" height="4" rx="1.5" fill="#C49A6C"/><path d="M9 30 v4 q0 2 2 2 M31 30 v4 q0 2 -2 2" stroke="#8F6743" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="8" y="10" width="5" height="16" rx="1" fill="#6E8E9D"/><rect x="14" y="7" width="5" height="19" rx="1" fill="#BE8577"/><rect x="20" y="12" width="5" height="14" rx="1" fill="#A7B89A"/></symbol>
+  <symbol id="f-book" viewBox="0 0 40 40"><path d="M8 9 q0 -3 3 -3 h19 v25 h-19 q-3 0 -3 3Z" fill="#8C6A8E"/><path d="M8 34 q0 -3 3 -3 h19 v4 h-19 q-3 0 -3 -1Z" fill="#FFFBF2" stroke="#8C6A8E" stroke-width="1.4"/><rect x="14" y="12" width="12" height="3" rx="1.5" fill="#FFFBF2" opacity=".8"/><rect x="14" y="18" width="8" height="2.4" rx="1.2" fill="#FFFBF2" opacity=".55"/></symbol>
+  <symbol id="i-fishpip" viewBox="0 0 24 24"><path fill="currentColor" d="M2 12c2.500-4.200 6-6 10-6 3.300 0 5.800 1.700 7.400 4L23 7v10l-3.600-3c-1.600 2.300-4.100 4-7.400 4-4 0-7.500-1.800-10-6Z"/><circle cx="7.600" cy="11" r="1.300" fill="var(--paper)"/></symbol>
+  <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0Z" fill="currentColor"/><path d="M7 9c1-2 3-3 5-3s4 1 5 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21V11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 12C12 7 8 5 4 6c0 4 3 6 8 6Z" fill="currentColor"/><path d="M12 10c0-4 3-6 8-5 0 4-3 6-8 5Z" fill="currentColor"/></symbol>
+  <symbol id="i-env" viewBox="0 0 58 44"><rect x="1" y="1" width="56" height="42" rx="5" fill="#F3E2C2" stroke="#C9A877" stroke-width="2"/><path d="M2 3 L29 25 L56 3" fill="none" stroke="#C9A877" stroke-width="2"/><circle cx="29" cy="25" r="6" fill="#C9553F"/><path d="M26 25h6" stroke="#fff" stroke-width="1.6"/></symbol>
+</svg>
+
+<div class="app" id="app">
+
+  <!-- HOME -->
+  <div id="v-home" class="page">
+    <div class="top"><div class="date" id="date"></div></div>
+
+    <section class="scene" id="scene" data-mood="ok" aria-label="Комната совы: лавка, сова и окно">
+      <div class="room-wrap">
+      <div class="pager" id="pager">
+<!-- include: shop-pane.html -->
+      <div class="pane" id="paneOwl">
+      <svg class="room" viewBox="0 0 360 290" role="img" aria-label="Уютная комната: гирлянда, коврик и сова">
+        <defs>
+          <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--wall)"/><stop offset="1" stop-color="var(--wall2)"/></linearGradient>
+          <linearGradient id="skyD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFD7E1"/><stop offset=".7" stop-color="#F3DCC2"/><stop offset="1" stop-color="#F7CFA4"/></linearGradient>
+          <linearGradient id="skyN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#2F2A46"/></linearGradient>
+          <filter id="wilt1" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".5"/><feColorMatrix type="matrix" values="1 0 0 0 .06  0 .96 0 0 .03  0 0 .82 0 0  0 0 0 1 0"/></filter>
+          <filter id="wilt2" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".2"/><feColorMatrix type="matrix" values=".95 0 0 0 .12  0 .85 0 0 .07  0 0 .62 0 0  0 0 0 1 0"/></filter>
+          <radialGradient id="glowR"><stop offset="0" stop-color="var(--glow)" stop-opacity=".9"/><stop offset="1" stop-color="var(--glow)" stop-opacity="0"/></radialGradient>
+          <radialGradient id="lampR" cx=".5" cy=".44" r=".5"><stop offset="0" stop-color="var(--glow)" stop-opacity=".45"/><stop offset="1" stop-color="var(--glow)" stop-opacity="0"/></radialGradient>
+          <radialGradient id="eveR" cx=".5" cy=".45" r=".5"><stop offset="0" stop-color="#FFB85C" stop-opacity=".5"/><stop offset=".6" stop-color="#F09A4A" stop-opacity=".16"/><stop offset="1" stop-color="#F09A4A" stop-opacity="0"/></radialGradient>
+          <radialGradient id="starR"><stop offset="0" stop-color="#FFD58A" stop-opacity=".95"/><stop offset="1" stop-color="#FFD58A" stop-opacity="0"/></radialGradient>
+          <clipPath id="winPane"><circle cx="180" cy="116" r="92"/></clipPath>
+          <clipPath id="clipL"><circle cx="88" cy="96" r="19"/></clipPath><clipPath id="clipR"><circle cx="132" cy="96" r="19"/></clipPath>
+        </defs>
+        <rect width="360" height="290" fill="url(#wallG)"/>
+        <ellipse class="lamp-glow" cx="180" cy="140" rx="160" ry="130" fill="url(#lampR)"/>
+        <ellipse class="eve eve-glow" cx="180" cy="150" rx="170" ry="140" fill="url(#eveR)"/>
+        <!-- string lights -->
+        <path d="M0 10 Q90 44 180 30 T360 26" stroke="var(--wood-dark)" stroke-width="1.2" fill="none" opacity=".8"/>
+        <g><circle cx="30.0" cy="25.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="30.0" cy="25.0" r="3.2" fill="#FFD27A"/><circle cx="60.0" cy="32.3" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="60.0" cy="32.3" r="3.2" fill="#FFB98A"/><circle cx="90.0" cy="37.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="90.0" cy="37.0" r="3.2" fill="#FFE3A3"/><circle cx="120.0" cy="39.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="120.0" cy="39.0" r="3.2" fill="#FFD27A"/><circle cx="150.0" cy="38.3" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="150.0" cy="38.3" r="3.2" fill="#FFB98A"/><circle cx="180.0" cy="35.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="180.0" cy="35.0" r="3.2" fill="#FFE3A3"/><circle cx="210.0" cy="31.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="210.0" cy="31.0" r="3.2" fill="#FFD27A"/><circle cx="240.0" cy="28.3" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="240.0" cy="28.3" r="3.2" fill="#FFB98A"/><circle cx="270.0" cy="27.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="270.0" cy="27.0" r="3.2" fill="#FFE3A3"/><circle cx="300.0" cy="27.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="300.0" cy="27.0" r="3.2" fill="#FFD27A"/><circle cx="330.0" cy="28.3" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="330.0" cy="28.3" r="3.2" fill="#FFB98A"/></g>
+        <path class="lights-hit" data-act="lights" role="button" aria-label="Гирлянда: погасить или зажечь" d="M0 10 Q90 44 180 30 T360 26" stroke="transparent" stroke-width="26" fill="none" pointer-events="stroke"/>
+        <!-- floor and rug -->
+        <rect x="0" y="254" width="360" height="36" fill="var(--wood)"/>
+        <g stroke="var(--wood-dark)" stroke-width="1" opacity=".35"><line x1="0" y1="266" x2="360" y2="266"/><line x1="0" y1="278" x2="360" y2="278"/><line x1="70" y1="254" x2="70" y2="266"/><line x1="190" y1="266" x2="190" y2="278"/><line x1="290" y1="254" x2="290" y2="266"/></g>
+        <g transform="translate(14 40)">
+        <ellipse cx="166" cy="234" rx="124" ry="13" fill="var(--sage)" opacity=".85"/>
+        <g class="decor-bed"><ellipse cx="166" cy="226" rx="76" ry="15" fill="#C0654A"/><ellipse cx="166" cy="222" rx="66" ry="10" fill="#E8D9C3"/><path d="M92 226 q74 20 148 0" stroke="#A9533B" stroke-width="2" fill="none" stroke-dasharray="3 4"/></g>
+        
+        <ellipse cx="166" cy="234" rx="108" ry="9" fill="none" stroke="var(--paper)" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>
+        <ellipse cx="167" cy="231" rx="82" ry="8" fill="#000" opacity=".12"/>
+        </g>
+        <g class="decor-shelf2" data-act="shelf" role="button" aria-label="Вторая книжная полочка"><rect x="8" y="80" width="72" height="38" fill="transparent"/><rect x="10" y="110" width="68" height="6" rx="2" fill="var(--wood)"/><rect x="12" y="116" width="64" height="2.500" fill="var(--wood-dark)" opacity=".55"/><path d="M19 118 v6 q0 3 3 3 M69 118 v6 q0 3 -3 3" stroke="var(--wood-dark)" stroke-width="3" fill="none" stroke-linecap="round"/><g id="shelfBooks2"></g></g>
+        <g class="decor-shelf" data-act="shelf" role="button" aria-label="Книжная полочка"><rect x="8" y="118" width="72" height="42" fill="transparent"/><rect x="10" y="150" width="68" height="6" rx="2" fill="var(--wood)"/><rect x="12" y="156" width="64" height="2.500" fill="var(--wood-dark)" opacity=".55"/><path d="M19 158 v7 q0 3 3 3 M69 158 v7 q0 3 -3 3" stroke="var(--wood-dark)" stroke-width="3" fill="none" stroke-linecap="round"/><g id="shelfBooks"></g></g>
+        <g class="lantern" id="lantern" data-act="lantern" role="button"><g transform="translate(322 257) scale(1.28) translate(-322 -257)"><ellipse class="eve lit" cx="322" cy="262" rx="58" ry="11" fill="url(#glowR)"/><circle class="halo lit" cx="322" cy="238" r="46" fill="url(#glowR)"/><circle class="halo lit core" cx="322" cy="240" r="22" fill="url(#glowR)"/>
+          <path d="M315 222 q7 -10 14 0" stroke="var(--wood-dark)" stroke-width="2" fill="none"/><rect x="311" y="222" width="22" height="5" rx="2" fill="var(--wood-dark)"/>
+          <rect class="glass" x="312" y="227" width="20" height="26" rx="3" fill="#FFF3CF" fill-opacity=".38" stroke="var(--wood-dark)" stroke-width="2"/>
+          <rect x="319" y="242" width="6" height="10" rx="1.500" fill="var(--paper)"/><path d="M322 242 v-3" stroke="#5A4130" stroke-width="1" stroke-linecap="round"/><path class="flame lit" d="M322 232 C325 236 325 240 322 241 C319 240 319 236 322 232Z" fill="var(--flame)"/>
+          <rect x="309" y="252" width="26" height="5" rx="2" fill="var(--wood-dark)"/></g>
+          <g class="spark" fill="#FFE29A"><path d="M300 200 l1.600 4 4 1.600 -4 1.600 -1.600 4 -1.600 -4 -4 -1.600 4 -1.600Z"/><path d="M345 214 l1.300 3.200 3.200 1.300 -3.200 1.300 -1.300 3.200 -1.300 -3.200 -3.200 -1.300 3.200 -1.300Z"/><path d="M340 188 l1 2.500 2.500 1 -2.500 1 -1 2.500 -1 -2.500 -2.500 -1 2.500 -1Z"/></g>
+          <g class="streak-tag"><circle cx="322" cy="153" r="1.8" fill="var(--wood-dark)"/><path d="M322 153 L309 167 M322 153 L335 167" stroke="var(--wood-dark)" stroke-width="1.1" opacity=".8"/><rect x="304" y="166" width="36" height="24" rx="5" fill="var(--paper)" stroke="var(--wood-dark)" stroke-width="1.4"/><circle cx="309" cy="169.5" r="1.1" fill="var(--wood-dark)"/><circle cx="335" cy="169.5" r="1.1" fill="var(--wood-dark)"/><text id="streak" x="322" y="183.5" text-anchor="middle" font-family="Lora,Georgia,serif" font-weight="700" font-size="15" fill="#3A2E26"></text></g>
+          <rect x="298" y="150" width="58" height="118" fill="transparent"/></g>
+        <!-- v55: the round door to the hall, beside the owl; it appears with Mars's key -->
+        <g class="hobbit-door" data-act="door" role="button" aria-label="Круглая дверь в коридор" transform="translate(60 256) scale(1.35) translate(-50 -256)">
+          <circle cx="50" cy="221" r="33" fill="var(--wood-dark)"/>
+          <g class="door-leaf">
+          <circle cx="50" cy="221" r="29" fill="#5E7D5A"/>
+          <g stroke="#4A6646" stroke-width="1.4" opacity=".8"><line x1="38" y1="194" x2="38" y2="248"/><line x1="50" y1="192" x2="50" y2="250"/><line x1="62" y1="194" x2="62" y2="248"/></g>
+          <circle cx="50" cy="221" r="29" fill="none" stroke="#7F9C7A" stroke-width="1.5" opacity=".6"/>
+          <circle cx="50" cy="221" r="4.2" fill="#D9B45A"/><circle cx="50" cy="221" r="1.7" fill="#8C6A2E"/>
+          </g>
+          <g class="door-ajar">
+            <defs><radialGradient id="ajarGlow" cx="62%" cy="55%" r="65%"><stop offset="0" stop-color="#FFE7A8"/><stop offset=".55" stop-color="#F2B85A"/><stop offset="1" stop-color="#B9772E"/></radialGradient>
+            <linearGradient id="ajarSpill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD58A" stop-opacity=".55"/><stop offset="1" stop-color="#FFD58A" stop-opacity="0"/></linearGradient>
+            <radialGradient id="ajarHalo"><stop offset=".55" stop-color="#FFD58A" stop-opacity=".45"/><stop offset="1" stop-color="#FFD58A" stop-opacity="0"/></radialGradient></defs>
+            <circle class="ajar-halo" cx="76" cy="221" r="30" fill="url(#ajarHalo)"/>
+            <path class="ajar-spill" d="M72 255 L79 255 L112 300 L84 300Z" fill="url(#ajarSpill)"/>
+            <circle cx="50" cy="221" r="33" fill="var(--wood-dark)"/>
+            <circle cx="50" cy="221" r="29" fill="url(#ajarGlow)"/>
+            <g class="ajar-leaf"><defs><linearGradient id="ajarLeafG" x1="0" x2="1"><stop offset="0" stop-color="#4C6A48"/><stop offset="1" stop-color="#5E7D5A"/></linearGradient></defs><ellipse cx="45" cy="222" rx="27" ry="30.500" fill="url(#ajarLeafG)"/><g stroke="#4A6646" stroke-width="1.300" opacity=".8"><path d="M33 195 V249 M45 191.500 V252.500 M57 195 V249"/></g><ellipse cx="45" cy="222" rx="27" ry="30.500" fill="none" stroke="#7F9C7A" stroke-width="1.300" opacity=".55"/><circle cx="62" cy="222" r="3.600" fill="#D9B45A"/><circle cx="62" cy="222" r="1.500" fill="#8C6A2E"/></g>
+          </g>
+          <g class="door-shine"><circle cx="50" cy="221" r="34" fill="none" stroke="#FFD58A" stroke-width="3" opacity=".8"/></g>
+          <rect x="17" y="254" width="66" height="3" fill="var(--wood-dark)" opacity=".6"/>
+        </g>
+        <!-- include: owl.html -->
+        <g class="decor-yarn" transform="translate(250 264)" data-act="yarn" role="button" aria-label="Клубок — поиграть с совой"><circle r="22" fill="transparent"/><path class="yarn-thread" d="M-6 12 Q14 16 40 12" stroke="#D9A79A" stroke-width="2" fill="none" stroke-linecap="round"/><g class="yarn-ball"><circle r="14" fill="#D9A79A"/><path d="M-12 -5 q12 8 24 0 M-13 4 q13 8 26 0 M-5 -13 q8 13 3 26 M5 -13 q-7 12 -2 26" stroke="#BE8577" stroke-width="1.5" fill="none"/><path class="yarn-end" d="M10 9 q8 3 10 9" stroke="#D9A79A" stroke-width="2" fill="none" stroke-linecap="round"/></g></g>
+        <path class="yarn-tangle" d="M124 236 C146 208 212 204 238 228 C218 262 152 264 128 234 C150 198 212 196 236 222 M236 228 Q246 246 252 258" stroke="#D9A79A" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <g class="bowl" data-act="feed" transform="translate(8 250)"><ellipse cx="16" cy="15" rx="19" ry="4" fill="#000" opacity=".14"/><path d="M0 4 h32 q-2 11 -16 11 q-14 0 -16 -11Z" fill="var(--calm)"/><ellipse cx="16" cy="4.5" rx="16" ry="3.5" fill="var(--wood-dark)" opacity=".7"/></g>
+        <g class="think" transform="translate(56 22)"><circle cx="240" cy="84" r="3" fill="var(--paper)"/><circle cx="248" cy="72" r="5" fill="var(--paper)"/><ellipse cx="262" cy="50" rx="23" ry="17" fill="var(--paper)" stroke="var(--line)"/><use href="#f-mouse" x="248" y="36" width="28" height="28"/></g>
+        <g class="confetti"><circle cx="26" cy="130" r="4" fill="var(--accent)"/><rect x="318" y="150" width="7" height="7" rx="1.5" fill="var(--ok)" transform="rotate(20 321 153)"/><circle cx="336" cy="210" r="3.5" fill="var(--red)"/><rect x="22" y="170" width="6" height="6" rx="1.5" fill="var(--calm)" transform="rotate(-15 25 173)"/><circle cx="300" cy="62" r="3" fill="var(--calm)"/><circle cx="44" cy="70" r="3" fill="var(--ok)"/></g>
+      </svg>
+      </div>
+      <div class="pane" id="paneWin">
+      <svg class="room win" viewBox="0 0 360 290" role="img" aria-label="Окно и подоконник с горшком для цели">
+        <rect width="360" height="290" fill="url(#wallG)"/>
+        <ellipse class="lamp-glow" cx="180" cy="140" rx="160" ry="130" fill="url(#lampR)"/>
+        <ellipse class="eve eve-glow" cx="180" cy="150" rx="170" ry="140" fill="url(#eveR)"/>
+        <!-- big round window, like an owl's hollow -->
+        <g class="window-btn" data-act="sky" role="button" aria-label="Небо за окном">
+          <circle cx="180" cy="116" r="103" fill="var(--wood-dark)"/>
+          <circle cx="180" cy="116" r="97" fill="none" stroke="var(--wood)" stroke-width="4" opacity=".75"/>
+          <g clip-path="url(#winPane)">
+            <rect x="86" y="22" width="188" height="188" fill="url(#skyD)"/>
+            <circle class="sun" cx="226" cy="150" r="22" fill="#FBE0A6" opacity=".9"/>
+            <path class="hill1" d="M86 176 Q130 152 180 170 T274 162 V212 H86Z" fill="#9FB49A" opacity=".8"/>
+            <path class="hill2" d="M86 192 Q140 178 196 190 T274 184 V212 H86Z" fill="#8DAE6E" opacity=".75"/>
+            <rect class="sky-night" x="86" y="22" width="188" height="188" fill="url(#skyN)"/>
+            <g class="stars-g" fill="#FFF3CF"><circle cx="118" cy="140" r="1.4"/><circle cx="142" cy="44" r="1.2"/><circle cx="214" cy="38" r="1.3"/><circle cx="252" cy="84" r="1.1"/><circle cx="104" cy="92" r="1.1"/><circle cx="238" cy="132" r="1.2"/><circle cx="170" cy="60" r="1"/><circle cx="196" cy="118" r="1"/></g>
+            <!-- v52: snow on winter days (and instead of rain when the owl sulks in winter) -->
+            <g class="snowfall" fill="#FFFFFF"><circle cx="98" cy="30" r="1.8" style="--d:0s;--s:7s"/><circle cx="118" cy="10" r="1.4" style="--d:2.1s;--s:8s"/><circle cx="136" cy="40" r="2.1" style="--d:4.3s;--s:6.5s"/><circle cx="152" cy="18" r="1.5" style="--d:1.2s;--s:9s"/><circle cx="170" cy="34" r="1.9" style="--d:3.6s;--s:7.5s"/><circle cx="188" cy="12" r="1.4" style="--d:5.2s;--s:8.5s"/><circle cx="204" cy="28" r="2" style="--d:0.7s;--s:6.8s"/><circle cx="220" cy="8" r="1.6" style="--d:2.8s;--s:9.2s"/><circle cx="236" cy="36" r="1.8" style="--d:4.9s;--s:7.2s"/><circle cx="252" cy="20" r="1.5" style="--d:1.7s;--s:8.8s"/><circle cx="264" cy="44" r="1.7" style="--d:3.1s;--s:7.8s"/><circle cx="110" cy="52" r="1.5" style="--d:5.8s;--s:8.1s"/><circle cx="160" cy="58" r="1.6" style="--d:6.4s;--s:7.4s"/><circle cx="214" cy="54" r="1.4" style="--d:7.1s;--s:9.5s"/><circle cx="244" cy="60" r="1.9" style="--d:0.3s;--s:6.9s"/><circle cx="128" cy="24" r="1.3" style="--d:6.9s;--s:8.3s"/></g>
+            <path class="moon" d="M236 78 a15 15 0 1 0 7.5 -22.5 a11.5 11.5 0 1 1 -7.5 22.5Z" fill="#F5E9C8"/>
+            <g class="cloud" opacity="0"><g fill="var(--cloud)"><ellipse cx="180" cy="62" rx="52" ry="17"/><ellipse cx="146" cy="68" rx="28" ry="15"/><ellipse cx="214" cy="70" rx="27" ry="14"/></g>
+              <g class="rain" stroke="#9CC2DC" stroke-width="2.6" stroke-linecap="round"><line x1="150" y1="92" x2="144" y2="108"/><line x1="176" y1="94" x2="170" y2="110"/><line x1="202" y1="92" x2="196" y2="108"/></g></g>
+          </g>
+          <path d="M180 24 V208 M88 116 H272" stroke="var(--wood-dark)" stroke-width="5"/>
+        </g>
+        <g id="winStars"></g>
+        <!-- string lights -->
+        <path d="M0 10 Q90 44 180 30 T360 26" stroke="var(--wood-dark)" stroke-width="1.2" fill="none" opacity=".8"/>
+        <g><circle cx="30.0" cy="25.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="30.0" cy="25.0" r="3.2" fill="#FFD27A"/><circle cx="60.0" cy="32.3" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="60.0" cy="32.3" r="3.2" fill="#FFB98A"/><circle cx="90.0" cy="37.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="90.0" cy="37.0" r="3.2" fill="#FFE3A3"/><circle cx="120.0" cy="39.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="120.0" cy="39.0" r="3.2" fill="#FFD27A"/><circle cx="150.0" cy="38.3" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="150.0" cy="38.3" r="3.2" fill="#FFB98A"/><circle cx="180.0" cy="35.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="180.0" cy="35.0" r="3.2" fill="#FFE3A3"/><circle cx="210.0" cy="31.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="210.0" cy="31.0" r="3.2" fill="#FFD27A"/><circle cx="240.0" cy="28.3" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="240.0" cy="28.3" r="3.2" fill="#FFB98A"/><circle cx="270.0" cy="27.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="270.0" cy="27.0" r="3.2" fill="#FFE3A3"/><circle cx="300.0" cy="27.0" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="300.0" cy="27.0" r="3.2" fill="#FFD27A"/><circle cx="330.0" cy="28.3" r="9" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="330.0" cy="28.3" r="3.2" fill="#FFB98A"/></g>
+        <path class="lights-hit" data-act="lights" role="button" aria-label="Гирлянда: погасить или зажечь" d="M0 10 Q90 44 180 30 T360 26" stroke="transparent" stroke-width="26" fill="none" pointer-events="stroke"/>
+        <!-- windowsill -->
+        <rect x="18" y="226" width="324" height="13" rx="5" fill="var(--wood)"/>
+        <rect x="26" y="239" width="308" height="4" fill="var(--wood-dark)" opacity=".5"/>
+        <path d="M52 243 v16 q0 6 6 6 M308 243 v16 q0 6 -6 6" stroke="var(--wood-dark)" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>
+        <!-- a mug of tea standing on the sill: the bottom sits on the board, the rim and the handle have depth -->
+        <g class="mug" transform="translate(58 227) scale(1.15)">
+          <ellipse cx="2" cy="0" rx="17" ry="3" fill="#000" opacity=".18"/>
+          <path d="M9 -18 q11 -1.500 11 7.500 q0 8 -11 8" fill="none" stroke="var(--calm)" stroke-width="4.200" stroke-linecap="round"/>
+          <path d="M9 -18 q11 -1.500 11 7.500 q0 8 -11 8" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="1.400" stroke-linecap="round" transform="translate(.8 .8)"/>
+          <path d="M-11 -24 L-10 -3 Q-10 0 -7 0 L7 0 Q10 0 10 -3 L11 -24Z" fill="var(--calm)"/>
+          <path d="M-11 -24 L-10 -3 Q-10 0 -7 0 L-4 0 L-5 -24Z" fill="#fff" opacity=".2"/>
+          <path d="M5 -24 L4 0 L7 0 Q10 0 10 -3 L11 -24Z" fill="#000" opacity=".16"/>
+          <path d="M-10.600 -14 Q0 -11.500 10.600 -14 L10.500 -10.500 Q0 -8 -10.400 -10.500Z" fill="#FFFBF2" opacity=".85"/>
+          <path d="M-3 -12.300 l1.600 -1.700 1.400 1.300 1.400 -1.300 1.600 1.700 -3 2.800Z" fill="var(--rose)"/>
+          <ellipse cx="0" cy="-24" rx="11" ry="3.300" fill="var(--calm)"/>
+          <ellipse cx="0" cy="-24" rx="11" ry="3.300" fill="#fff" opacity=".22"/>
+          <ellipse cx="0" cy="-23.500" rx="9" ry="2.400" fill="#7A4A2C"/>
+          <ellipse cx="-2.500" cy="-24" rx="3.500" ry=".9" fill="#fff" opacity=".18"/>
+          <g class="steam" stroke="var(--paper-muted)" stroke-width="1.400" fill="none" stroke-linecap="round"><path d="M-3 -29 q3 -4 0 -8"/><path d="M3 -29 q3 -4 0 -8"/></g>
+        </g>
+        <g transform="translate(288 188) scale(1.25)"><circle cx="8" cy="10" r="16" fill="url(#glowR)" class="halo"/><rect x="2" y="16" width="12" height="14" rx="2" fill="var(--paper)"/><line x1="8" y1="16" x2="8" y2="12" stroke="var(--ink)" stroke-width="1"/><path class="flame" d="M8 4 C11 8 11 12 8 13 C5 12 5 8 8 4Z" fill="var(--flame)"/></g>
+        <g id="pots"></g>
+      </svg>
+      </div>
+      </div>
+      <div class="hud">
+        <button class="hud-chip hud-hunger" type="button" id="hudHunger" hidden><svg class="hi" aria-hidden="true"><use href="#i-bowl"/></svg><b id="hudHungerTxt"></b></button>
+        <button class="hud-chip" type="button" data-act="go" data-view="shop" id="walletChip" aria-label="Листья. Открыть лавку"><svg class="hi" style="color:var(--accent)" aria-hidden="true"><use href="#i-leaf"/></svg><b id="feathers"></b></button>
+      </div>
+      <div class="care" id="care" hidden>
+        <div class="care-tag care-l" id="moodTag"><span class="tag-ico" id="moodIco" aria-hidden="true"></span><small>Настроение</small><b id="moodName"></b><span class="pips" id="moodPips"></span></div>
+        <div class="care-tag care-r" id="hungerTag"><span class="tag-ico" aria-hidden="true"><svg><use href="#i-bowl"/></svg></span><small>Сытость</small><b id="hungerTxt"></b><span class="pips" id="hungerPips"></span></div>
+        <div class="care-feed" id="careFeed"></div>
+      </div>
+      </div>
+      <div class="room-dots" id="roomDots"><button class="rdot" type="button" data-pane="2" aria-label="Лавка Марса"></button><button class="rdot on" type="button" data-pane="0" aria-label="Сова" aria-current="true"></button><button class="rdot" type="button" data-pane="1" aria-label="Окно и горшок"></button></div>
+      <p class="bubble" id="bubble" role="button" tabindex="0" aria-live="polite"><span class="who" id="owlName">Сова</span><span id="say"></span><span id="marsSay" hidden></span></p>
+    </section>
+
+    <section class="shopsec" id="shopSec" aria-label="Товары лавки" hidden>
+      <div class="shop-hunger" id="shopHunger"></div>
+      <h3 class="shop-h">Еда</h3>
+      <ul class="lgroup" id="shopFood"></ul>
+      <h3 class="shop-h">Семена</h3>
+      <p class="note" id="seedNote"></p>
+      <ul class="lgroup" id="shopSeeds"></ul>
+      <h3 class="shop-h">Забота</h3>
+      <ul class="lgroup" id="shopCare"></ul>
+      <h3 class="shop-h">Для комнаты</h3>
+      <ul class="lgroup" id="shopSoon"></ul>
+      <h3 class="shop-h" id="shopXmasH">К Новому году</h3>
+      <ul class="lgroup" id="shopXmas"></ul>
+      <h3 class="shop-h" id="shopBooksH">Для библиотеки</h3>
+      <ul class="lgroup" id="shopBooks"></ul>
+      <p class="note">Листья приходят за сделанные дела и разговоры с совой.</p>
+    </section>
+
+    <section class="goalssec" id="goalsSec" aria-labelledby="goalsH" hidden>
+      <div class="sec-head"><h2 id="goalsH">Цели</h2><span class="count" id="goalsStars"></span></div>
+      <ul class="lgroup" id="goalsList"></ul>
+      <button class="secondary" type="button" data-act="newGoal">+ Новая цель</button>
+      <div class="glinks"><button class="link" type="button" data-act="coach">Разобрать подробнее</button><button class="link" type="button" data-act="pastePlan">Вставить план</button><button class="link" type="button" data-act="coachCall">Позвать сову-коуча</button></div>
+      <p class="note">На подоконнике растут до трёх целей. Остальные ждут, пока освободится место.</p>
+    </section>
+
+    <section class="today" id="todaySec" aria-labelledby="todayH">
+      <div class="sec-head"><h2 id="todayH">Сегодня</h2><span class="count" id="todayCount"></span></div>
+      <div id="todayBody"></div>
+    </section>
+
+
+<!-- include: demo-panel.html -->
+  </div>
+
+  <!-- CALENDAR -->
+  <div id="v-calendar" class="page" hidden>
+    <div class="back"><button type="button" data-act="go" data-view="home"><svg><use href="#i-back"/></svg>К сове</button></div>
+    <h2>Календарь</h2>
+    <p class="note" id="calNote">Все дела по срокам. Плюсиком бери то, что хочешь сделать сегодня.</p>
+    <div id="calBody" class="page"></div>
+  </div>
+
+  <!-- MAIL -->
+  <div id="v-mail" class="page" hidden>
+    <div class="back"><button type="button" data-act="go" data-view="home"><svg><use href="#i-back"/></svg>К сове</button></div>
+    <h2>Почта</h2>
+    <div id="letterBox"></div>
+    <div class="sec-head"><h2 style="font-size:17px">Входящие</h2><span class="count" id="inboxCount"></span></div>
+    <p class="note">Всё, что пришло в голову. Нажми на запись, чтобы выбрать ей список и срок.</p>
+    <ul class="list" id="inboxList"></ul>
+  </div>
+
+  <!-- LISTS -->
+  <div id="v-lists" class="page" hidden>
+    <div class="back"><button type="button" data-act="go" data-view="home"><svg><use href="#i-back"/></svg>К сове</button></div>
+    <h2>Списки</h2>
+    <ul class="lgroup" id="listCards"></ul>
+    <form class="inline" id="newListForm" hidden><input id="newListInput" placeholder="Название списка" aria-label="Название нового списка" autocomplete="off"><button type="submit">Создать</button></form>
+    <!-- include: backup-sofia.html -->
+  </div>
+
+  <!-- DIARY (v46): what mattered in her days; the evening talk asks, here she can read and add -->
+  <div id="v-diary" class="page" hidden>
+    <div class="back"><button type="button" data-act="go" data-view="home"><svg><use href="#i-back"/></svg>К сове</button></div>
+    <h2>Дневник</h2>
+    <form class="diary-new" id="diaryForm"><textarea id="diaryIn" rows="3" placeholder="Что важного было сегодня?" aria-label="Новая запись в дневник"></textarea><button class="primary" type="submit">Записать</button></form>
+    <div id="diaryList"></div>
+  </div>
+
+<!-- include: hall.html -->
+<!-- include: library.html -->
+
+  <!-- ONE LIST -->
+  <div id="v-list" class="page" hidden>
+    <div class="back"><button type="button" data-act="go" data-view="lists"><svg><use href="#i-back"/></svg>Списки</button></div>
+    <div class="lhead"><h2 id="listTitle"></h2><button class="more" type="button" data-act="listMenu" aria-label="Действия со списком"><svg><use href="#i-more"/></svg></button></div>
+    <div id="listDanger"></div>
+    <ul class="list" id="listTasks"></ul>
+    <div id="listDone"></div>
+  </div>
+</div>
+
+<nav class="dock" id="dock" aria-label="Комнаты">
+  <div class="dock-in">
+    <div class="shelf-items">
+      <button class="dk" type="button" data-act="go" data-view="diary" id="diaryThing" aria-label="Дневник: что было важного">
+        <svg viewBox="0 0 64 56" aria-hidden="true"><ellipse cx="32" cy="54.500" rx="18" ry="1.800" fill="#000" opacity=".14"/>
+          <g transform="rotate(-4 32 55)"><rect x="17" y="10" width="32" height="44" rx="3" fill="#FFFBF2" stroke="#E2D5C3" stroke-width="1"/>
+            <rect x="14" y="8" width="32" height="45" rx="3.500" fill="var(--sage)"/><rect x="14" y="8" width="5" height="45" rx="2" fill="#000" opacity=".12"/>
+            <rect x="21" y="16" width="19" height="11" rx="2" fill="#FFFBF2" opacity=".9"/><path d="M24 20 h13 M24 23.500 h9" stroke="#C9B49A" stroke-width="1.100" stroke-linecap="round"/>
+            <path d="M30.500 41 c-2.300-2.500-5-1-5 1.300 c0 2.500 5 5.200 5 5.200 s5-2.700 5-5.200 c0-2.300-2.700-3.800-5-1.300z" fill="#FFFBF2" opacity=".8"/>
+            <rect x="41" y="8" width="2.400" height="45" fill="var(--rose-dark)" opacity=".85"/>
+            <path d="M37 52 v4.500 l2 -1.600 2 1.600 V52" fill="var(--accent)"/></g></svg>
+        <span>Дневник</span></button>
+      <button class="dk" type="button" data-act="go" data-view="mail" id="mailThing" aria-label="Почта: письма совы и «Входящие»">
+        <svg viewBox="0 0 64 56" aria-hidden="true" class="rack"><ellipse class="halo2" cx="32" cy="30" rx="32" ry="26" fill="url(#glowR)"/>
+          <rect x="11" y="13" width="42" height="42" rx="4" fill="var(--wood)"/><rect x="9" y="11" width="46" height="6" rx="2.5" fill="var(--wood-dark)"/>
+          <rect x="15" y="21" width="19" height="14" rx="1.5" fill="#F3E2C2" transform="rotate(-8 24 28)"/><rect x="29" y="20" width="19" height="14" rx="1.5" fill="#FFFBF2" transform="rotate(6 38 27)"/>
+          <g class="env"><rect x="20" y="12" width="24" height="17" rx="1.5" fill="#FFFBF2" stroke="#C9A877" stroke-width="1.1"/><path d="M20.5 13 L32 21.5 L43.5 13" stroke="#C9A877" stroke-width="1.1" fill="none"/><circle cx="32" cy="21.5" r="3.2" fill="#C9553F"/></g>
+          <path d="M11 33 h42 v18 a4 4 0 0 1 -4 4 h-34 a4 4 0 0 1 -4 -4Z" fill="var(--wood-dark)"/>
+          <path d="M28 42 c0-3 4.5-3 4.5 0 c0-3 4.5-3 4.5 0 c0 4 -4.5 6.5 -4.5 6.5 s-4.5-2.5-4.5-6.5z" fill="#F3E2C2" opacity=".85" transform="translate(-0.5 -1)"/></svg>
+        <span>Почта</span><span class="badge" id="mailBadge" hidden></span></button>
+      <button class="dk" type="button" data-act="go" data-view="calendar" id="calThing" aria-label="Календарь: все дела по срокам">
+        <svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 3 L19 12 M32 3 L45 12" stroke="var(--wood-dark)" stroke-width="1.3" fill="none"/><circle cx="32" cy="3.5" r="2.2" fill="var(--wood-dark)"/>
+          <rect x="13" y="11" width="38" height="44" rx="3.5" fill="#FFFBF2" stroke="#E2D5C3" stroke-width="1.3"/><rect x="13" y="11" width="38" height="13" rx="3.5" fill="var(--rose)"/><rect x="13" y="19" width="38" height="5" fill="var(--rose)"/>
+          <text id="calMonth" x="32" y="21" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="8" fill="#fff"></text>
+          <text id="calDay" x="32" y="46" text-anchor="middle" font-family="Lora,Georgia,serif" font-weight="700" font-size="20" fill="#3A2E26"></text></svg>
+        <span>Календарь</span><span class="badge soft" id="calBadge" hidden></span></button>
+      <button class="dk" type="button" data-act="go" data-view="lists" aria-label="Списки">
+        <svg viewBox="0 0 64 56" aria-hidden="true">
+          <rect x="7" y="18" width="10" height="37" rx="2" fill="var(--calm)"/><rect x="18" y="12" width="9" height="43" rx="2" fill="var(--rose-dark)"/><rect x="28" y="21" width="10" height="34" rx="2" fill="var(--sage)"/>
+          <rect x="41" y="17" width="8" height="38" rx="2" fill="var(--accent)" transform="rotate(-14 41 55)"/>
+          <g fill="#FFFBF2" opacity=".75"><rect x="9.5" y="24" width="5" height="2" rx="1"/><rect x="20" y="18" width="5" height="2" rx="1"/><rect x="30.5" y="27" width="5" height="2" rx="1"/></g>
+          <path d="M50 55 h11 l-1.5 -10 h-8Z" fill="#FFFBF2"/><path d="M55.5 45 q-4 -7 -1.5 -12 M55.5 45 q3 -7 6 -8" stroke="var(--ok)" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+        <span>Списки</span></button>
+    </div>
+    <button class="dk-plus" type="button" data-act="new" aria-label="Добавить дело">+</button>
+  </div>
+</nav>
+<div class="peek" id="peek" aria-live="polite"><svg class="pk" viewBox="34 14 160 150" aria-hidden="true">
+  <path d="M110 34 C150 34 170 62 171 96 C174 126 175 150 166 170 C155 191 134 197 110 197 C86 197 65 191 54 170 C45 150 46 126 49 96 C50 62 70 34 110 34 Z" fill="var(--owl)"/>
+  <path d="M110 130 C130 130 150 142 150 165 C150 185 132 195 110 195 C88 195 70 185 70 165 C70 142 90 130 110 130Z" fill="var(--belly)"/>
+  <path class="pk-ch" d="M92 150 q4 4 8 0 M112 150 q4 4 8 0 M102 166 q4 4 8 0 M122 166 q4 4 8 0 M82 166 q4 4 8 0" stroke="var(--owl-dark)" stroke-width="2.200" fill="none" stroke-linecap="round" opacity=".55"/>
+  <g class="pk-wing"><path d="M160 120 C176 112 190 120 190 136 C182 140 170 140 160 134Z" fill="var(--owl-dark)"/></g>
+  <g class="pk-head">
+    <path d="M64 70 C58 52 58 36 64 22 C70 34 80 44 94 50 C84 56 72 62 64 70 Z" fill="var(--owl-dark)"/><path d="M156 70 C162 52 162 36 156 22 C150 34 140 44 126 50 C136 56 148 62 156 70 Z" fill="var(--owl-dark)"/>
+    <path d="M110 40 C146 40 164 62 164 90 C164 112 150 124 110 124 C70 124 56 112 56 90 C56 62 74 40 110 40Z" fill="var(--owl)"/>
+    <path d="M110 62 C96 52 68 54 60 78 C52 102 64 124 88 125 C99 125 106 121 110 116 C114 121 121 125 132 125 C156 124 168 102 160 78 C152 54 124 52 110 62 Z" fill="var(--face)" stroke="var(--owl-dark)" stroke-opacity=".35" stroke-width="2"/>
+    <circle cx="88" cy="96" r="19" fill="var(--eye)"/><circle cx="132" cy="96" r="19" fill="var(--eye)"/>
+    <g class="pk-pup"><circle cx="89" cy="97" r="13" fill="var(--pupil)"/><circle cx="131" cy="97" r="13" fill="var(--pupil)"/><circle cx="94" cy="91.500" r="4.200" fill="#fff"/><circle cx="136" cy="91.500" r="4.200" fill="#fff"/></g>
+    <g class="pk-lid" fill="var(--owl)"><ellipse cx="88" cy="96" rx="20" ry="20"/><ellipse cx="132" cy="96" rx="20" ry="20"/></g>
+    <path d="M110 106 L101 114 L110 119 L119 114 Z" fill="var(--beak)"/><path class="pk-beak" d="M103 116 L110 128 L117 116 L110 119Z" fill="var(--beak)"/>
+  </g></svg><div><span id="peekTxt"></span><small id="peekGain"></small><span class="pk-acts" id="peekActs"></span></div></div>
+
+<div class="coach" id="coach" hidden>
+  <div class="coach-spot" id="coachSpot"></div>
+  <div class="coach-card" id="coachCard" role="dialog" aria-modal="true" aria-labelledby="coachText">
+    <svg class="pk coach-owl" id="coachOwl" viewBox="34 14 160 150" aria-hidden="true">
+  <path d="M110 34 C150 34 170 62 171 96 C174 126 175 150 166 170 C155 191 134 197 110 197 C86 197 65 191 54 170 C45 150 46 126 49 96 C50 62 70 34 110 34 Z" fill="var(--owl)"/>
+  <path d="M110 130 C130 130 150 142 150 165 C150 185 132 195 110 195 C88 195 70 185 70 165 C70 142 90 130 110 130Z" fill="var(--belly)"/>
+  <path class="pk-ch" d="M92 150 q4 4 8 0 M112 150 q4 4 8 0 M102 166 q4 4 8 0 M122 166 q4 4 8 0 M82 166 q4 4 8 0" stroke="var(--owl-dark)" stroke-width="2.200" fill="none" stroke-linecap="round" opacity=".55"/>
+  <g class="pk-wing"><path d="M160 120 C176 112 190 120 190 136 C182 140 170 140 160 134Z" fill="var(--owl-dark)"/></g>
+  <g class="pk-head">
+    <path d="M64 70 C58 52 58 36 64 22 C70 34 80 44 94 50 C84 56 72 62 64 70 Z" fill="var(--owl-dark)"/><path d="M156 70 C162 52 162 36 156 22 C150 34 140 44 126 50 C136 56 148 62 156 70 Z" fill="var(--owl-dark)"/>
+    <path d="M110 40 C146 40 164 62 164 90 C164 112 150 124 110 124 C70 124 56 112 56 90 C56 62 74 40 110 40Z" fill="var(--owl)"/>
+    <path d="M110 62 C96 52 68 54 60 78 C52 102 64 124 88 125 C99 125 106 121 110 116 C114 121 121 125 132 125 C156 124 168 102 160 78 C152 54 124 52 110 62 Z" fill="var(--face)" stroke="var(--owl-dark)" stroke-opacity=".35" stroke-width="2"/>
+    <circle cx="88" cy="96" r="19" fill="var(--eye)"/><circle cx="132" cy="96" r="19" fill="var(--eye)"/>
+    <g class="pk-pup"><circle cx="89" cy="97" r="13" fill="var(--pupil)"/><circle cx="131" cy="97" r="13" fill="var(--pupil)"/><circle cx="94" cy="91.500" r="4.200" fill="#fff"/><circle cx="136" cy="91.500" r="4.200" fill="#fff"/></g>
+    <g class="pk-lid" fill="var(--owl)"><ellipse cx="88" cy="96" rx="20" ry="20"/><ellipse cx="132" cy="96" rx="20" ry="20"/></g>
+    <path d="M110 106 L101 114 L110 119 L119 114 Z" fill="var(--beak)"/><path class="pk-beak" d="M103 116 L110 128 L117 116 L110 119Z" fill="var(--beak)"/>
+  </g></svg>
+    <div class="coach-body"><div class="coach-top"><span><span class="who" id="coachWho">Сова</span><span class="step" id="coachStep"></span></span><button class="link" type="button" id="coachSkip">Пропустить</button></div><p id="coachText"></p><div id="coachUi" class="coach-ui"></div></div>
+  </div>
+</div>
+
+<div class="veil" id="goalSheet" hidden></div>
+<div class="veil" id="planSheet" hidden></div>
+<div class="veil" id="libSheet" hidden></div>
+
+<div class="gone" id="gone" hidden>
+  <div class="gone-card" role="dialog" aria-modal="true" aria-labelledby="goneTitle">
+    <svg class="gone-art" viewBox="0 0 200 120" aria-hidden="true"><ellipse cx="100" cy="104" rx="80" ry="10" fill="var(--sage)" opacity=".7"/><ellipse cx="100" cy="104" rx="66" ry="6" fill="none" stroke="var(--paper)" stroke-dasharray="4 4" opacity=".7"/>
+      <path d="M118 30 c-14 4 -24 16 -26 32 l-4 14 3 1 4 -12 c14 -2 22 -16 23 -35Z" fill="var(--owl)" class="gone-feather"/></svg>
+    <h2 id="goneTitle"></h2><p id="goneText"></p>
+    <form id="goneForm" class="gone-form">
+      <label class="promise"><input type="checkbox" id="goneOk"><span id="gonePromise"></span></label>
+      <input id="goneName" placeholder="Имя новой совы (можно потом)" aria-label="Имя новой совы" autocomplete="off">
+      <button class="primary" type="submit" id="goneBtn" disabled>Завести новую сову</button>
+    </form>
+  </div>
+</div>
+
+<div class="veil" id="editor" hidden></div>
+
+<div class="chat" id="chat" hidden role="dialog" aria-modal="true" aria-labelledby="chatTitle">
+  <div class="chat-in">
+    <div class="chat-head"><svg class="av" aria-hidden="true"><use href="#i-owl"/></svg>
+      <div><h2 id="chatTitle"></h2><p id="chatSub"></p></div>
+      <button class="del" type="button" data-act="chatClose" aria-label="Закрыть разговор"><svg><use href="#i-x"/></svg></button></div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="answers" id="answers"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+
