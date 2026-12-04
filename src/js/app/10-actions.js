@@ -125,6 +125,7 @@
   const TICKLE=['Ой, щекотно! Хи-хи-хи!','Ух-ху-ху! Перестань, щекотно!','Хи-хи! Я же плюшевая, мне щекотно.'];
   function pokeLine(){
     const st=status(),mood=preview||st.mood,items=st.items,next=items.find(x=>!x.done),left=items.filter(x=>!x.done).length;
+    if(S.pause&&!tourOn)return pauseLine(); // v59.2: on a pause the owl only keeps her company, no talk of tasks
     const ctx=[];
     if(st.hz==='yellow'&&mood!=='sleep')ctx.push(pick(['Хочу кушать…','Хочу кушать. Может, рыбку?']));
     if(mood==='sulky')ctx.push(pick(['Хм. Я всё ещё дуюсь. Сделай одно дело, и я оттаю.','Я нахохлилась… Сделай что-нибудь, и перестану.']));

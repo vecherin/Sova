@@ -22,7 +22,7 @@
     if(S.sick)mood='sick';else if(hz==='red')mood='hungry';else if(cl||h<6)mood='sleep';else if(level>=2)mood='sulky';else if(level===1)mood='sad'; /* v51: at night she sleeps even when sad — only illness or real hunger keep her up */else if(allDone||done>0)mood='happy';
     return {t,h,hz,items,morningLate,weekLate,waitLvl,emptyLvl,failed,miss,partial,allDone,mood,idle:waitLvl>0};
   }
-  const MOOD={trip:'в гостях',cozy:'отдыхает с тобой',ok:'спокойна',happy:'счастлива',sad:'грустит',hungry:'хочет есть',angry:'злится',sulky:'нахохлилась',sick:'болеет',sleep:'спит'};
+  const MOOD={trip:'в гостях',cozy:'отдыхает',ok:'спокойна',happy:'счастлива',sad:'грустит',hungry:'хочет есть',angry:'злится',sulky:'нахохлилась',sick:'болеет',sleep:'спит'};
   /* v32: mood and hunger tags — the same shape: icon, word, five pips */
   const MOOD_LV={trip:5,cozy:5,happy:5,ok:4,sleep:4,hungry:3,sad:2,sulky:2,angry:1,sick:1};
   const FACE={ // little owl faces for the mood tag, drawn with the tag's colour

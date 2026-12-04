@@ -54,6 +54,7 @@
   let lanternN=0,lanternTip=0,lanternWas='';
   function lanternTalk(){
     const st=lanternState(),n=S.streak,days=cnt(n,'день','дня','дней'),left=dayPending().length,done=doneToday();
+    if(S.pause&&!tourOn)return S.pause.kind==='trip'?'Фонарик ждёт нас. Пока мы в отъезде, он не погаснет.':'Фонарик тихо светит. В пуховые дни он не гаснет.';
     if(st!==lanternWas){lanternWas=st;lanternN=0}
     if(lanternN++)return LANTERN_TIPS[lanternTip++%LANTERN_TIPS.length];
     if(st==='full')return `Всё сделано! Мой фонарик горит золотом уже ${days}. Спасибо!`;
