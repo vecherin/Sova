@@ -30,10 +30,11 @@
     const rv=roomVisible();
     if(allDone){
       sayOverride=null;
-      if(!rv){window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setTimeout(cheer,650)}else cheer();
+      if(!rv){window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setTimeout(()=>{cheer();owlFace('love')},650)}else{cheer();owlFace('love')}
       return;
     }
-    if(rv){cheer();return}
+    if(rv){cheer();owlFace('spark');return}
+    owlFace('spark');
     peekSay(pick(['Ух-ху! Молодец!','Одно есть! Так держать.','Отлично! Я тобой горжусь.','Есть! Ещё на шаг ближе.']),'+4 листа');
   }
   let pushTimer;

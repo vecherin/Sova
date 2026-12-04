@@ -7,7 +7,14 @@
   const ORN={orn_red:{name:'Красные шары',kind:'Пять шаров на ёлку в зале',price:6},orn_gold:{name:'Золотые шары',kind:'Пять блестящих шаров',price:6},
     orn_tangerine:{name:'Мандарины на ниточках',kind:'Пахнут Новым годом',price:6},orn_cone:{name:'Шишки с инеем',kind:'Как из зимнего леса',price:6},
     orn_ginger:{name:'Пряничные человечки',kind:'Сова обещает их не есть',price:6},orn_icicle:{name:'Стеклянные сосульки',kind:'Звенят, если тронуть',price:6},
-    orn_star:{name:'Звезда на макушку',kind:'Главная игрушка ёлки',price:12}};
+    orn_star:{name:'Звезда на макушку',kind:'Главная игрушка ёлки',price:12},
+    // v59 (Sofia): garlands — a wire wound round the tree; tap the tree to switch how they shine or to take toys off
+    gar_warm:{name:'Тёплая гирлянда',kind:'Янтарные огоньки по спирали',price:15},gar_multi:{name:'Разноцветная гирлянда',kind:'Красные, зелёные, синие и жёлтые огоньки',price:15}};
+  // what hangs on the tree: the small lights it came with, plus the toys bought; Sofia can take any of them off (S.xmas.hide)
+  const TREE_LIGHTS={name:'Маленькие огоньки',kind:'Были на ёлке с самого начала'};
+  const treeOwned=()=>['lights'].concat((S.xmas&&S.xmas.orn)||[]);
+  const treeOn=()=>treeOwned().filter(k=>!((S.xmas&&S.xmas.hide)||[]).includes(k));
+  const GMODES=[['blink','Мигают'],['chase','Бегут'],['steady','Горят ровно'],['off','Выключены']];
   const xmasOn=t=>{const d=new Date(t);return d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=14)};
   const DECOR={yarn:{name:'Клубок',kind:'Играть, когда скучно. Будет лежать в комнате',price:15},bed:{name:'Вязаная лежанка',kind:'Мягкое место для совы',price:30},
     shelf:{name:'Книжная полочка',kind:'Повесим на стену рядом с совой. На неё встанут книги',price:25},
@@ -53,9 +60,9 @@
     if(DECOR[k]&&DECOR[k].needs&&!(S.decor&&S.decor[DECOR[k].needs]))return;
     if(marsAway)marsBack();
     if(S.feathers<it.price){marsSay=marsLine('lack');return marsShrug()}
-    S.feathers-=it.price;marsWake();marsSay=marsLine(seed?'seed':k==='pill'&&S.sick?'cure':'buy');marsPurr();
+    S.feathers-=it.price;marsWake();marsSay=marsLine(seed?'seed':k==='pill'&&S.sick?'cure':'buy');marsPurr();owlFace('spark');
     if(seed){S.pantry[k]=stock(k)+1;sayOverride=sillGoals().length>=POTS?'Семечко в запасах. Посадим, когда на подоконнике будет место.':waitingGoals().length?'Семечко есть! Посадим ждущую цель у окна?':'Семечко есть! Нажми «+» и выбери «Цель».';return}
-    if(ORN[k]){S.xmas=S.xmas||{orn:[]};S.xmas.orn.push(k);sayOverride=k==='orn_star'?'Звезда! Повешу её на самую макушку. Ёлка — в зале.':pick(['Повешу на ёлку! Она стоит в зале, за круглой дверью.','Ой, какая красота! Бегу наряжать ёлку.','На ёлку! Загляни в зал — посмотри, как висит.']);return}
+    if(ORN[k]){S.xmas=S.xmas||{orn:[]};S.xmas.orn.push(k);sayOverride=k==='orn_star'?'Звезда! Повешу её на самую макушку. Ёлка — в зале.':k.startsWith('gar_')?'Гирлянда! Обмотаю ёлку. Нажми на ёлку — выберешь, как ей гореть.':pick(['Повешу на ёлку! Она стоит в зале, за круглой дверью.','Ой, какая красота! Бегу наряжать ёлку.','На ёлку! Загляни в зал — посмотри, как висит.']);return}
     if(k==='libshelf'){S.lib.shelves++;sayOverride='Новая полка в библиотеке! Места для книг стало больше.';return}
     if(DECOR[k]){S.decor=S.decor||{};S.decor[k]=true;sayOverride=k==='yarn'?'Клубок! Буду гонять его по комнате.':k==='shelf'?'Полочка! Осталось поставить на неё книги.':k==='shelf2'?'Вторая полочка! Места хватит на целую библиотеку.':'Лежанка! Какая мягкая, спасибо.';return}
     if(k==='scarf'){S.scarf=true;sayOverride='Какой тёплый шарф! Спасибо, теперь мне ничего не страшно.';return}

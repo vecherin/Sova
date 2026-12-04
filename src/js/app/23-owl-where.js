@@ -32,6 +32,7 @@
   }
   // the empty armchair explains where she is
   function libEmptyLine(st){
+    if(S.pause)return S.pause.kind==='trip'?'Кресло пустое. Сова в гостях у тётушки в еловом лесу.':'Кресло пустое. Сова в гостиной под пледом — рядом с тобой.';
     if(st.mood==='sleep')return 'Кресло пустое. Сова спит в гостиной.';
     if(S.sick)return 'Кресло пустое. Сова болеет — ей сейчас не до книг.';
     if(st.hz!=='green')return 'Кресло пустое. Сова в гостиной — думает о мышке.';

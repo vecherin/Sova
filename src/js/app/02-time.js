@@ -3,15 +3,18 @@
   function hungerLoss(a,b){let loss=0;for(let day=at(a,0);day<b;day=at(day,0,1)){[[0,8,HUNGER_NIGHT],[8,18,HUNGER_DAY],[18,24,HUNGER_EVE]].forEach(([h1,h2,r])=>{const s1=Math.max(a,day+h1*H),e1=Math.min(b,day+h2*H);if(e1>s1)loss+=r*(e1-s1)/H})}return loss}
   function tick(){
     const t=now();if(t<S.lastTick)S.lastTick=t;
-    S.hunger=Math.max(0,S.hunger-hungerLoss(S.lastTick,t));S.lastTick=t;
+    // v59: «Пуховые дни» — while Sofia rests, hunger and every clock that could hurt the owl stand still
+    if(S.pause){const dt=t-S.lastTick;S.lastFed+=dt;if(S.sick)S.sick.since+=dt}
+    else S.hunger=Math.max(0,S.hunger-hungerLoss(S.lastTick,t));
+    S.lastTick=t;
     const tk=dayKey(t);
     if(S.day!==tk){
       const prev=S.day;
       const active=S.streakDay===prev; // the lantern counted yesterday (see streakCheck)
       const gap=Math.max(1,Math.round((keyToTime(tk)-keyToTime(prev))/D));
-      if((!active&&!restDay(prev))||gap>1){if(S.streak>=2)S.lanternOut=tk;S.streak=0}
+      if(((!active&&!restDay(prev))||gap>1)&&!S.pause){if(S.streak>=2)S.lanternOut=tk;S.streak=0}
       // Duolingo effect: count days in a row with nothing done (chosen tasks left undone, or no visit at all)
-      if(S.onboarded&&restDay(prev)&&gap===1){} // a day off neither adds to the missed days nor wipes them
+      if(S.pause||(S.onboarded&&restDay(prev)&&gap===1)){} // a day off (or a pause) neither adds to the missed days nor wipes them
       else if(S.onboarded&&prev!==S.startDay){
         const bad=!S.tasks.some(x=>x.done&&x.planned===prev);
         S.missStreak=bad?(S.missStreak||0)+gap:gap-1;
@@ -26,10 +29,12 @@
       S.letters=S.letters.filter(l=>(l.kind==='week'||l.kind==='mars')&&!l.read);
       if(S.rest)Object.keys(S.rest).forEach(k=>{if(keyToTime(k)<t-14*D)delete S.rest[k]});
       S.day=tk;
+      if(S.pause){pauseDay(tk);if(S.pause.until&&tk>S.pause.until)pauseEnd(true)}
     }
     // repeating tasks show up in today on their own
-    if(!closed())S.tasks.forEach(x=>{if(x.repeat&&!x.planned&&repeatsOn(x,tk))x.planned=tk});
+    if(!closed()&&!S.pause)S.tasks.forEach(x=>{if(x.repeat&&!x.planned&&repeatsOn(x,tk))x.planned=tk});
     if(!S.onboarded)return;
+    if(S.pause){S.tasks.forEach(x=>{if(x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});return} // no letters, no illness, no moved tasks — only her own reminders
     // health: the second evening in a row with nothing done — the owl falls ill
     if(!S.gone&&!tourOn){
       const m=S.missStreak||0;
@@ -56,7 +61,7 @@
   }
   const todayTasks=()=>S.tasks.filter(x=>x.planned===planDay());
   // a declared day off («Сегодня без дел» in the morning talk): the owl is not sad or ill, the lantern waits; hunger still runs (Ilya, 18.11)
-  const restDay=k=>!!(S.rest&&S.rest[k]);
+  const restDay=k=>!!(S.rest&&S.rest[k])||!!(S.pause&&k>=S.pause.from);
   const doneToday=()=>S.tasks.filter(x=>x.done&&x.planned===today()).length;
   /* ---------- the streak (the lantern by the owl) ----------
      A day counts when at least one task is done and every other task of the day has a fate:

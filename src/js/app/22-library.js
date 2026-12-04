@@ -26,7 +26,7 @@
     if(S.onboarded&&!S.lib&&S.startDay&&S.startDay!==tk&&!S.letters.some(l=>l.kind==='mars')&&!tourOn){S.letters.push({id:uid(),kind:'mars',day:tk,read:false});S.marsNote=true}
     if(!S.lib)return;const L=S.lib;
     if(L.ready&&L.ready!==tk){if(L.fireDay!==L.ready)fireFor(L.ready);L.ready=null}
-    if(L.streak&&L.fireDay&&L.fireDay!==tk&&L.fireDay!==yday()){if(L.streak>=2)L.outDay=tk;L.streak=0}
+    if(L.streak&&L.fireDay&&L.fireDay!==tk&&L.fireDay!==yday()&&!S.pause){if(L.streak>=2)L.outDay=tk;L.streak=0}
     Object.keys(L.log||{}).forEach(k=>{if(keyToTime(k)<now()-90*D)delete L.log[k]});
   }
   function fireFor(day){const L=S.lib,prev=dayKey(keyToTime(day)-D+H*3);L.streak=L.fireDay===prev?(L.streak||0)+1:1;L.fireDay=day}
@@ -53,7 +53,7 @@
     if(b.status!=='done'&&((b.kind==='paper'&&val>=b.pages)||(b.kind!=='paper'&&val>=100)))said.push(finishBook(b));
     return said.concat(normCheck()).join(' ');
   }
-  function finishBook(b){b.status='done';b.doneAt=now();b.pos=b.kind==='paper'?b.pages:100;gain(BOOK_DONE);
+  function finishBook(b){owlFace('love');b.status='done';b.doneAt=now();b.pos=b.kind==='paper'?b.pages:100;gain(BOOK_DONE);
     return `«${short(b.title,28)}» дочитана! +${lv(BOOK_DONE)}. Ставлю на полку прочитанных.`}
   // the medals: one for each step of a streak, for tasks (the lantern) and for reading (the fire)
   function medalCheck(){
@@ -61,6 +61,7 @@
     S.medals=S.medals||{tasks:[],read:[]};const fresh=[];
     [['tasks',S.streak||0],['read',S.lib&&S.lib.streak||0]].forEach(([k,s])=>MEDAL_STEPS.forEach(n=>{if(n<=s&&!S.medals[k].includes(n)){S.medals[k].push(n);fresh.push([k,n])}}));
     if(!fresh.length||tourOn)return;
+    owlFace('love');
     const top=fresh[fresh.length-1],what=top[0]==='tasks'?'за дела':'за чтение';
     const txt=fresh.length===1?`Новая медаль ${what}: ${cnt(top[1],'день','дня','дней')} подряд! Она в библиотеке.`:`Новые медали: ${fresh.map(f=>f[1]).join(', ')} дней подряд! Они в библиотеке.`;
     if(view==='library')libSayNow=libSayNow?libSayNow+' '+txt:txt;else sayOverride=sayOverride?sayOverride+' '+txt:txt;

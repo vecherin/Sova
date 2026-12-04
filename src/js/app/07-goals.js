@@ -12,7 +12,6 @@
   const SEED_PRICE=10,POTS=3; // SEED_PRICE — the cheapest seed, for the owl's words
   const seedPrice=k=>(SEEDS[k]&&SEEDS[k].price)||SEED_PRICE;
   const BLOOM={geranium:'герань расцвела',cactus:'кактус зацвёл',lemon:'лимоны созрели',amaryllis:'амариллис расцвёл',mandarin:'мандарины созрели',avocado:'авокадо созрели',mango:'манго созрели'};
-  const PLANT_OLD={sunflower:'amaryllis',pumpkin:'cactus',strawberry:'geranium',apple:'lemon'}; // garden beds of v14–v22
   const STAGE=['Только посажено','Росток','Подрастает','Набирает силу','Все дела сделаны!'];
   const STAR_D='M0.0 -9.0 L2.2 -3.1 L8.6 -2.8 L3.6 1.2 L5.3 7.3 L0.0 3.8 L-5.3 7.3 L-3.6 1.2 L-8.6 -2.8 L-2.2 -3.1Z';
   const WIN_STARS=[[130,72],[230,62],[156,44],[112,112],[250,112],[204,92],[142,104],[224,134]];
@@ -31,7 +30,7 @@
   function stageOf(g){if(goalDone(g))return 4;const p=goalProg(g);return p<=0?0:1+Math.min(2,Math.floor(3*p))}
   // 0 — fine, 1 — droops (a task is overdue or the goal is behind its pace), 2 — wilts (badly behind or past the deadline)
   function wiltOf(g){
-    if(!g||g.doneAt||!g.plant||potDemo||goalDone(g))return 0;const t=now(),ts=goalTasks(g);
+    if(!g||g.doneAt||!g.plant||potDemo||goalDone(g)||S.pause)return 0;const t=now(),ts=goalTasks(g);
     const late=ts.filter(x=>!x.done&&x.due&&dayDiff(x.due,t)<0),worst=late.reduce((m,x)=>Math.max(m,-dayDiff(x.due,t)),0);
     let behind=0;if(g.due){const total=keyToTime(g.due)-g.created,el=t-g.created;if(total>0)behind=Math.min(1,el/total)-goalProg(g)}
     if((g.due&&dayDiff(g.due,t)<0)||behind>.5||worst>=3)return 2;
@@ -41,18 +40,6 @@
   const lateTask=g=>goalTasks(g).filter(x=>!x.done&&x.due&&dayDiff(x.due,now())<0).sort((a,b)=>a.due.localeCompare(b.due))[0]||goalTasks(g).find(x=>!x.done);
   const fmtDay=k=>new Date(keyToTime(k)).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
   const dueLeft=k=>{const d=dayDiff(k,now());return d<0?'срок прошёл':d===0?'срок сегодня':d<14?'осталось '+cnt(d,'день','дня','дней'):'осталось '+cnt(Math.round(d/7),'неделя','недели','недель')};
-  // old goals (v23–v26) kept their «steps» inside the goal: they become real tasks in the «Цели» list
-  function migrateGoals(st){
-    (st.goals||[]).forEach(g=>{
-      delete g.plantOff; // v29: a goal taken off the sill no longer keeps its plant
-      if(Array.isArray(g.steps)){g.steps.forEach(s=>{let x=st.tasks.find(y=>y.goal===g.id&&y.step===s.id);
-          if(!x){x={id:uid(),title:s.title,list:'goals',due:null,reminder:null,reminded:false,repeat:false,steps:[],planned:null,done:false,doneAt:null,created:g.created||Date.now(),goal:g.id};st.tasks.push(x)}
-          if(s.done&&!x.done){x.done=true;x.doneAt=g.doneAt||g.created||Date.now()}});
-        delete g.steps}
-      if(!g.due)g.due=dayKey((g.created||Date.now())+84*D);
-    });
-    st.tasks.forEach(x=>{delete x.step});
-  }
   // a plant at one of five stages; the origin is the middle of the soil, up is negative
   function plantSVG(k,s){
     const G='#6FA35A',GD='#4F8443';
@@ -184,11 +171,11 @@
   }
   function setDots(){document.querySelectorAll('.rdot').forEach(d=>{const on=+d.dataset.pane===pane;d.classList.toggle('on',on);on?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current')});const gt=$('goalsThing');if(gt){view==='home'&&pane===1?gt.setAttribute('aria-current','page'):gt.removeAttribute('aria-current')}}
   let paneLock=0;
-  function showPane(i,smooth){const p=$('pager'),was=pane;pane=i;if(was!==i&&i===2)paneEnter=true;paneLock=Date.now()+700;setDots();if(i)closeCareSafe();if(was!==i||i===2)paneUI();
+  function showPane(i,smooth){const p=$('pager'),was=pane;pane=i;if(was!==i&&i===2)paneEnter=true;paneLock=Date.now()+700;setDots();if(i)closeCareSafe();if(was!==i||i===2)paneUI();if(!i&&was!==i)setTimeout(faceCheck,500);
     p.scrollTo({left:panePos(i)*p.clientWidth,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'})}
   // follow the swipe at once; while showPane() is scrolling by itself, wait until the room has settled
   let paneT;
-  function paneSync(){const p=$('pager');if(!p.clientWidth||view!=='home')return;const i=PANE_ORDER[Math.round(p.scrollLeft/p.clientWidth)];if(i!==undefined&&i!==pane){if(i===2)paneEnter=true;pane=i;setDots();if(i)closeCareSafe();paneUI()}}
+  function paneSync(){const p=$('pager');if(!p.clientWidth||view!=='home')return;const i=PANE_ORDER[Math.round(p.scrollLeft/p.clientWidth)];if(i!==undefined&&i!==pane){if(i===2)paneEnter=true;pane=i;setDots();if(i)closeCareSafe();paneUI();if(!i)faceCheck()}}
   $('pager').addEventListener('scroll',()=>{if(Date.now()>paneLock)paneSync();clearTimeout(paneT);paneT=setTimeout(paneSync,160)},{passive:true});
   $('roomDots').addEventListener('click',e=>{const b=e.target.closest('.rdot');if(b)showPane(+b.dataset.pane,true)});
   addEventListener('resize',()=>{if(view==='home')showPane(pane)});

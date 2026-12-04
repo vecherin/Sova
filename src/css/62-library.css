@@ -6,17 +6,14 @@
 @keyframes doorShine{0%,100%{opacity:0}50%{opacity:1}}
 .xscene{flex-shrink:0}
 .xscene .bubble{margin-top:12px;cursor:default}
-.back .back-owl{margin-left:auto;padding:6px 14px}
 .hall-door{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hall-door .door-glow{animation:doorShine 2.6s ease-in-out infinite}
 .hall-night{display:none}
 .xscene[data-night="1"] .hall-night{display:inline}
-.hall-note{margin-top:-4px}
 /* the fireplace: out — cold logs; ember — a red glow; lit — flames; .blaze — a flare after a log; .throw — the log flies in */
 .lib-scene .hearth,.lib-scene .woodpile,.lib-scene .lib-owl,.lib-scene .portrait,.lib-scene .spine{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.lib-scene .flames,.lib-scene .embers,.lib-scene .fire-glow,.lib-scene .ready-log{display:none}
-.lib-scene[data-fire="lit"] .flames,.lib-scene[data-fire="lit"] .fire-glow,.lib-scene[data-fire="ember"] .embers,.lib-scene[data-fire="ember"] .fire-glow,.lib-scene[data-ready="1"] .ready-log,.lib-scene.throw .ready-log{display:inline}
-.lib-scene[data-fire="ember"] .fire-glow{opacity:.35}
+.lib-scene .flames,.lib-scene .embers,.lib-scene .ready-log{display:none}
+.lib-scene[data-fire="lit"] .flames,.lib-scene[data-fire="ember"] .embers,.lib-scene[data-ready="1"] .ready-log,.lib-scene.throw .ready-log{display:inline}
 .lib-scene .flames path{transform-box:fill-box;transform-origin:50% 100%;animation:flick 1.4s ease-in-out infinite alternate}
 .lib-scene .flames path:nth-child(2){animation-duration:1.1s;animation-delay:-.4s}
 .lib-scene .flames path:nth-child(3){animation-duration:1.25s;animation-delay:-.8s}
@@ -27,13 +24,11 @@
 .lib-scene .ready-log{transform-box:fill-box;transform-origin:center}
 .lib-scene.throw .ready-log{animation:throwLog .56s cubic-bezier(.4,0,.7,1) forwards}
 .lib-scene.blaze .flames{transform-box:fill-box;transform-origin:50% 100%;animation:blaze 1.3s ease-out}
-.lib-scene.blaze .fire-glow{animation:blazeGlow 1.3s ease-out}
 @keyframes flick{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(.94,1.06) skewX(2deg)}100%{transform:scale(1.04,.93) skewX(-2deg)}}
 @keyframes glow{from{opacity:.45}to{opacity:1}}
 @keyframes readyPulse{0%,100%{opacity:1}50%{opacity:.75}}
 @keyframes throwLog{0%{transform:none;opacity:1}60%{transform:translate(-30px,-16px) rotate(-30deg);opacity:1}100%{transform:translate(-40px,-2px) rotate(-50deg) scale(.7);opacity:0}}
 @keyframes blaze{0%{transform:scale(1)}25%{transform:scale(1.35,1.5)}100%{transform:scale(1)}}
-@keyframes blazeGlow{0%{opacity:1}25%{opacity:1;transform:scale(1.2)}100%{opacity:1}}
 /* the rocking chair rocks; at night the owl dozes over her book */
 .lib-scene .rocker{transform-box:fill-box;transform-origin:50% 100%;animation:rock 4.2s ease-in-out infinite}
 @keyframes rock{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
@@ -141,7 +136,6 @@
 @keyframes throwArc{0%{transform:none;opacity:1}45%{transform:translate(-18px,-46px) rotate(-60deg)}85%{transform:translate(-34px,-12px) rotate(-130deg) scale(.8);opacity:1}100%{transform:translate(-36px,-6px) rotate(-150deg) scale(.6);opacity:0}}
 .lib-scene .tap-hint{display:none}
 .lib-scene .tap-hint{display:none!important} /* v58: the norm log flies in by itself — no hint needed */
-@keyframes hintBob{0%,100%{transform:none}50%{transform:translateY(4px)}}
 .lib-scene .rl-ring{transform-box:fill-box;transform-origin:center;animation:ringPulse 1.4s ease-out infinite}
 @keyframes ringPulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.4);opacity:0}}
 .lib-scene.ready-new .ready-log{animation:logDrop .9s cubic-bezier(.3,1.5,.5,1) both}
@@ -171,3 +165,29 @@
 @keyframes ajarBreath{0%,100%{opacity:.75}50%{opacity:1}}
 .scene[data-away="1"] #owlSvg,.scene[data-away="1"] .yarn-tangle{display:none}
 
+
+/* v59: the tree's lights. Garlands are bought (data-orn), the small lights come with the tree; Sofia can take any off.
+   How they shine — data-gmode on the hall: blink (default), chase (a running light), steady, off. */
+.hall-scene .xmas-lights,.hall-scene .xg{display:none}
+.hall-scene[data-orn~="lights"] .xmas-lights,.hall-scene[data-orn~="gar_warm"] .xg-warm,.hall-scene[data-orn~="gar_multi"] .xg-multi{display:inline}
+.hall-scene .xg .gb{animation:twinkle 1.6s ease-in-out infinite alternate;animation-delay:calc(var(--i) * -.37s)}
+.hall-scene[data-gmode="chase"] .xmas .bulb,.hall-scene[data-gmode="chase"] .xg .gb{animation:chase 2.4s linear infinite;animation-delay:calc(var(--i,0) * .12s)}
+.hall-scene[data-gmode="chase"] .xmas .bulb:nth-of-type(3n){animation-delay:-.8s}.hall-scene[data-gmode="chase"] .xmas .bulb:nth-of-type(3n+1){animation-delay:-1.6s}
+.hall-scene[data-gmode="steady"] .xmas .bulb,.hall-scene[data-gmode="steady"] .xg .gb{animation:none;opacity:1}
+.hall-scene[data-gmode="off"] .xmas .bulb,.hall-scene[data-gmode="off"] .xg .gb{animation:none;opacity:.45;filter:saturate(.35) brightness(.8)}
+.hall-scene[data-gmode="off"] .xmas .gh,.hall-scene[data-gmode="off"] .xg .gg{display:none}
+@keyframes chase{0%,100%{opacity:.3}8%,16%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.hall-scene .xmas .bulb,.hall-scene .xg .gb{animation:none!important}}
+/* the tree sheet */
+.tree-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tree-row{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-weight:700;text-align:left}
+.tree-row .check{width:28px;height:28px}
+.tree-row .check svg{width:16px;height:16px;opacity:0}
+.tree-row.on .check{background:var(--ok);border-color:var(--ok)}
+.tree-row.on .check svg{opacity:1;color:#fff}
+.tree-row:not(.on){color:var(--muted)}
+.tree-row:not(.on) .tree-ico{opacity:.45;filter:grayscale(.6)}
+.tree-ico{width:34px;height:34px;flex:none}
+.tree-ico.lights{border-radius:50%;background:radial-gradient(circle at 30% 40%,#FFD27A 0 3px,transparent 4px),radial-gradient(circle at 65% 30%,#FFB98A 0 3px,transparent 4px),radial-gradient(circle at 55% 70%,#F7C6D0 0 3px,transparent 4px),radial-gradient(circle,#2F5E44 0 16px,transparent 17px)}
+.tree-h{margin-top:4px}
+.tree-sheet .seg .segb{padding:8px 4px;font-size:13px}

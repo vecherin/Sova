@@ -34,8 +34,9 @@
     if(view==='diary')renderDiary(t);
     if(view==='list')renderList(t);
     if(view==='library')renderLibrary();
-    if(view==='hall'){$('hallScene').dataset.night=isDark(t)?'1':'0';$('hallScene').dataset.xmas=xmasOn(t)?'1':'0';$('hallScene').dataset.orn=((S.xmas&&S.xmas.orn)||[]).join(' ')}
+    if(view==='hall'){$('hallScene').dataset.night=isDark(t)?'1':'0';$('hallScene').dataset.xmas=xmasOn(t)?'1':'0';$('hallScene').dataset.orn=treeOn().join(' ');$('hallScene').dataset.gmode=(S.xmas&&S.xmas.mode)||'blink'}
     renderGone();
+    faceCheck(); // v59: a moment of joy that happened while the owl was out of sight
     if(DEMO.after)DEMO.after(); // build hook: the backup reminder in Sofia's build
     save();
     // the owl speaks where Sofia is looking: in the room, or peeking from the side
@@ -45,10 +46,10 @@
   function renderHome(st,t,isClosed){
     $('date').textContent=new Date(t).toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
     if(DEMO.render)DEMO.render(t);
-    renderWindow();
+    renderWindow();renderJar();
     const sc=$('scene');const mood=tourOn?(tourI===0?'happy':'ok'):(preview||st.mood);sc.dataset.mood=mood;sc.dataset.food=!tourOn&&!preview&&st.hz==='yellow'?'think':'';sc.dataset.night=isDark(t)?'1':'0';sc.dataset.season=seasonOf(t);sc.dataset.snow=snowDay(t)?'1':'0'; /* v52: dusk and weather follow the season */sc.dataset.all=st.allDone&&!tourOn?'1':'0';
     if(!$('care').hidden)renderTags(mood);
-    sc.dataset.scarf=S.scarf?'1':'0';sc.dataset.lights=S.lightsOff?'0':'1';sc.dataset.bed=S.decor&&S.decor.bed?'1':'0';sc.dataset.yarn=S.decor&&S.decor.yarn?'1':'0';sc.dataset.shelf=S.decor&&S.decor.shelf?'1':'0';sc.dataset.shelf2=S.decor&&S.decor.shelf2?'1':'0';const away=owlAway();sc.dataset.away=away?'1':'0';sc.dataset.door=libOn()?'1':'0';sc.dataset.doorNew=S.doorNew&&!away?'1':'0';renderShelf();
+    sc.dataset.pause=S.pause&&!tourOn?(S.pause.kind==='trip'?'trip':'1'):'0';sc.dataset.scarf=S.scarf?'1':'0';sc.dataset.lights=S.lightsOff?'0':'1';sc.dataset.bed=S.decor&&S.decor.bed?'1':'0';sc.dataset.yarn=S.decor&&S.decor.yarn?'1':'0';sc.dataset.shelf=S.decor&&S.decor.shelf?'1':'0';sc.dataset.shelf2=S.decor&&S.decor.shelf2?'1':'0';const away=owlAway();sc.dataset.away=away?'1':'0';sc.dataset.door=libOn()?'1':'0';sc.dataset.doorNew=S.doorNew&&!away?'1':'0';renderShelf();
     // the lantern by the owl is the streak: lit today, waiting for today's first task, or out
     const ls=lanternState();if(sc.dataset.streak&&sc.dataset.streak!=='on'&&sc.dataset.streak!=='full'&&(ls==='on'||ls==='full')){sc.classList.add('lantern-lit');setTimeout(()=>sc.classList.remove('lantern-lit'),1300)}
     sc.dataset.streak=ls;$('streak').textContent=S.streak||'';
@@ -75,6 +76,7 @@
     ml.setAttribute('aria-label',`Почта${unreadLetters().length?': есть письмо от совы':''}, во «Входящих» ${cnt(inboxN,'запись','записи','записей')}`);
     // today
     $('todayH').textContent=isClosed?'Завтра':'Сегодня';
+    const pc=S.pause&&!tourOn?pauseCard():'';
     const items=st.items;
     $('todayCount').textContent=items.length&&!st.allDone?`${items.filter(x=>x.done).length} из ${items.length}`:'';
     let h='';
@@ -92,7 +94,7 @@
       h=letter('morning')?`<div class="empty">День пока пустой. Сова оставила письмо, давай вместе выберем дела.<button class="primary" type="button" data-act="openLetter" data-kind="morning">Открыть письмо</button></div>`
         :`<div class="empty">День пока пустой. Выбери в календаре, что сделать сегодня.<button class="secondary" type="button" data-act="go" data-view="calendar">Открыть календарь</button></div>`;
     }
-    $('todayBody').innerHTML=h;
+    $('todayBody').innerHTML=pc+h;
   }
   function renderCalendar(t,isClosed){
     $('calNote').textContent=isClosed?'День закрыт. Плюсиком выбирай дела на завтра.':'Все дела по срокам. Плюсиком бери то, что хочешь сделать сегодня.';
@@ -104,7 +106,7 @@
     const out=sec('Срок прошёл',g.past)+sec('Срок сегодня',g.today)+sec('Срок завтра',g.tomorrow)+sec('На этой неделе',g.week)+sec('Позже',g.later)+sec('Без срока',g.none);
     $('calBody').innerHTML=out||'<div class="empty">Дел пока нет. Добавь первое кнопкой «+».</div>';
   }
-  const LETTER_NAME={morning:['Письмо от совы','Поговорим про сегодня'],evening:['Вечернее письмо','Как прошёл день и что завтра'],week:['Письмо: обзор недели','Оглянемся на неделю'],mars:['Записка от Марса','Про старый дом и один ключ']};
+  const LETTER_NAME={morning:['Письмо от совы','Поговорим про сегодня'],evening:['Вечернее письмо','Как прошёл день и что завтра'],week:['Письмо: обзор недели','Оглянемся на неделю'],mars:['Записка от Марса','Про старый дом и один ключ'],card:['Открытка от совы','Из елового леса']};
   function renderMail(t){
     const lt=unreadLetters();
     $('letterBox').innerHTML=lt.length?lt.map(l=>`<div class="letter"><svg aria-hidden="true"><use href="#i-env"/></svg><div><b>${LETTER_NAME[l.kind][0]}</b><p>${LETTER_NAME[l.kind][1]}</p></div>

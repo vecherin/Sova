@@ -18,14 +18,16 @@
     const partial=!cl&&items.length>0&&done>0&&!allDone&&h>=20;
     const hz=S.hunger<=0?'red':S.hunger<=HUNGRY_YELLOW?'yellow':'green'; // the same edges as the fish on the tag
     let mood='ok';
+    if(S.pause&&!tourOn)return {t,h,hz,items,morningLate:false,weekLate:false,waitLvl:0,emptyLvl:0,failed:false,miss:0,partial:false,allDone:false,mood:S.pause.kind==='trip'?'trip':cl||h<6||h>=23?'sleep':'cozy',idle:false};
     if(S.sick)mood='sick';else if(hz==='red')mood='hungry';else if(cl||h<6)mood='sleep';else if(level>=2)mood='sulky';else if(level===1)mood='sad'; /* v51: at night she sleeps even when sad — only illness or real hunger keep her up */else if(allDone||done>0)mood='happy';
     return {t,h,hz,items,morningLate,weekLate,waitLvl,emptyLvl,failed,miss,partial,allDone,mood,idle:waitLvl>0};
   }
-  const MOOD={ok:'спокойна',happy:'счастлива',sad:'грустит',hungry:'хочет есть',angry:'злится',sulky:'нахохлилась',sick:'болеет',sleep:'спит'};
+  const MOOD={trip:'в гостях',cozy:'отдыхает с тобой',ok:'спокойна',happy:'счастлива',sad:'грустит',hungry:'хочет есть',angry:'злится',sulky:'нахохлилась',sick:'болеет',sleep:'спит'};
   /* v32: mood and hunger tags — the same shape: icon, word, five pips */
-  const MOOD_LV={happy:5,ok:4,sleep:4,hungry:3,sad:2,sulky:2,angry:1,sick:1};
+  const MOOD_LV={trip:5,cozy:5,happy:5,ok:4,sleep:4,hungry:3,sad:2,sulky:2,angry:1,sick:1};
   const FACE={ // little owl faces for the mood tag, drawn with the tag's colour
     happy:'<path d="M6 11q2-3 4 0M14 11q2-3 4 0"/><path d="M9 15q3 3 6 0"/>',
+    cozy:'<path d="M6 11q2-2 4 0M14 11q2-2 4 0"/><path d="M10 15q2 1.500 4 0"/>',
     ok:'<circle cx="8" cy="10.500" r="1.400" fill="currentColor" stroke="none"/><circle cx="16" cy="10.500" r="1.400" fill="currentColor" stroke="none"/><path d="M10 15.500q2 1.200 4 0"/>',
     sleep:'<path d="M6 11q2 2 4 0M14 11q2 2 4 0"/><path d="M11 16h2"/>',
     hungry:'<circle cx="8" cy="10.500" r="1.400" fill="currentColor" stroke="none"/><circle cx="16" cy="10.500" r="1.400" fill="currentColor" stroke="none"/><ellipse cx="12" cy="16" rx="1.800" ry="1.400"/>',
@@ -45,6 +47,7 @@
   const PREVIEW={}; // texts for the demo mood preview
   function phrase(st){
     const next=st.items.find(x=>!x.done);
+    if(S.pause&&!tourOn)return pauseLine();
     if(st.mood==='sick')return pick(['Апчхи… Я заболела. Мне нужно лекарство из лавки.','Мне плохо… Лекарство продаётся в лавке.']);
     if(st.mood==='angry')return pick(['Я голодная и злая! Покорми меня, пожалуйста.','Ух! Я так проголодалась, что уже злюсь.']);
     if(st.mood==='sulky'){

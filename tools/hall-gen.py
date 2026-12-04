@@ -168,7 +168,7 @@ def xmas_tree(X, Z, H=2.5):
         o.append(f'<path d="M{f(bx - k * w / 2 * 1.25)} {f(yb)} L{f(bx)} {f(yt)} L{f(bx - k * w * .12)} {f(yb + k * .04)}Z" fill="#000" opacity=".1"/>')
     top = by - k * (1.8 + .3 + .45)
     # garland of lights and baubles
-    o.append('<g class="xmas-lights">')
+    o.append('<g class="xmas-lights">')  # the small lights the tree comes with (Sofia can take them off)
     cols = ['#FFD27A', '#FFB98A', '#FFE3A3', '#F7C6D0']
     import random
     rnd = random.Random(11)
@@ -177,6 +177,31 @@ def xmas_tree(X, Z, H=2.5):
         x = bx + rnd.uniform(-half, half)
         o.append(f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(k * .07)}" fill="url(#glowR)" class="gh"/><circle class="bulb" cx="{f(x)}" cy="{f(y)}" r="{f(k * .022)}" fill="{cols[j % 4]}"/>')
     o.append('</g>')
+    # v59 (Sofia): two garlands from Mars's shop — a wire wound round the tree; only the front half of each turn is seen.
+    # Each bulb carries --i (its place along the wire) for the running-light mode. The two wires are half a turn apart.
+    def garland(name, cols, phase):
+        g = [f'<g class="xg xg-{name}">']; turns = 4.6; n = 0
+        for turn in range(5):
+            pts_ = []; bulbs = []
+            for j in range(41):
+                th = -math.pi / 2 + math.pi * j / 40 + 2 * math.pi * turn + phase
+                t = th / (2 * math.pi * turns)
+                if t < .03 or t > .9: continue
+                y = by - k * (.38 + t * 2.0); half = (1 - t) * k * .62
+                x = bx + half * math.sin(th - phase - 2 * math.pi * turn) * .96
+                pts_.append((x, y + k * .05 * math.cos(th - phase - 2 * math.pi * turn)))
+                if j % 5 == 2: bulbs.append(pts_[-1])
+            if len(pts_) < 2: continue
+            g.append(f'<path d="{path(pts_, False)}" stroke="#24342A" stroke-width=".8" fill="none" opacity=".85"/>')
+            for x, y in bulbs:
+                c = cols[n % len(cols)]
+                g.append(f'<circle class="gg" cx="{f(x)}" cy="{f(y + 1.2)}" r="{f(k * .075)}" fill="url(#glowR)"/>'
+                         f'<circle class="gb" style="--i:{n}" cx="{f(x)}" cy="{f(y + 1.2)}" r="{f(k * .026)}" fill="{c}"/>')
+                n += 1
+        g.append('</g>')
+        return ''.join(g)
+    o.append(garland('warm', ['#FFE3A3', '#FFD27A', '#FFC46B'], 0))
+    o.append(garland('multi', ['#FF6B6B', '#7FD17F', '#6FB7FF', '#FFD25A'], math.pi * .5))
     # v58: toys bought from Mars — each kind is its own group, shown by data-orn on the hall (the tree starts with lights only; no presents)
     def spots(seed, n=5):
         r = random.Random(seed); out = []

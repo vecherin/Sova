@@ -6,7 +6,7 @@
   // what she may do in each mood: [class on #scene, how long it stays]
   const ACTS={ok:[['i-twitch',800],['i-shuffle',900],['i-peek',2600],['i-blink2',700]],happy:[['i-twitch',800],['i-blink2',700]],
     sad:[['i-sniff',900]],sulky:[['i-glance',2400]],hungry:[['i-bowl',2200]],sick:[['i-sneeze',900]],sleep:[['i-twitch',800],['i-snore',2400]],angry:[]};
-  const ACT_CLS=['poke','tickle','eat','heal','play','tangle'].concat(...Object.values(ACTS).map(a=>a.map(x=>x[0])));
+  const ACT_CLS=['poke','tickle','eat','heal','play','tangle','spark','love','fed','yawn','stretch','depart','arrive'].concat(...Object.values(ACTS).map(a=>a.map(x=>x[0])));
   let actTimer=null,actUntil=0;
   function owlAct(cls,ms){
     const sc=$('scene');sc.classList.remove(...ACT_CLS);void sc.offsetWidth;sc.classList.add(cls);
@@ -21,6 +21,12 @@
     },4500+lifeRnd()*6500);
   }
   if(!calmMotion())idleLoop();
+  // v59: moments of joy in her eyes — spark (a task done, a purchase), love (the whole day, a goal, a book finished, a medal).
+  // If the room is not in sight, the moment waits until Sofia comes back to the owl.
+  let faceLater=null;
+  const FACE_MS={spark:2400,love:3200};
+  function owlFace(k){if(view==='home'&&!pane&&roomVisible()&&!T&&!E){faceLater=null;owlAct(k,FACE_MS[k])}else if(k==='love'||!faceLater)faceLater=k}
+  function faceCheck(){if(owlArriveLater&&view==='home'&&!pane&&roomVisible()){owlArriveLater=false;setTimeout(()=>owlAct('arrive',2200),300);return}if(faceLater&&view==='home'&&!pane&&!T&&!E&&roomVisible()&&performance.now()>actUntil){const k=faceLater;faceLater=null;setTimeout(()=>owlAct(k,FACE_MS[k]),450)}}
   // a tap: three quick ones tickle a calm or happy owl
   let pokeTimes=[];
   function owlPoke(){
@@ -56,6 +62,6 @@
       sc.appendChild(h);setTimeout(()=>h.remove(),1500+i*180)}
   }
   // food flies to the beak (munch), she watches it come, snaps and chews; then a heart
-  function owlEat(k){munch(k);owlAct('eat',2300);setTimeout(()=>heartPop(k==='fish'?3:k==='mouse'?2:1),1750)}
+  function owlEat(k){munch(k);owlAct('eat',2300);setTimeout(()=>{if($('scene').dataset.mood!=='sleep')owlAct('fed',2600)},2300);setTimeout(()=>heartPop(k==='fish'?3:k==='mouse'?2:1),1750)}
   function owlHeal(){owlAct('heal',950);setTimeout(()=>heartPop(2),350)}
 

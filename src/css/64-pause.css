@@ -1,0 +1,69 @@
+/* v59: «Пуховые дни» — the owl wrapped in a checked blanket, a mug of tea steaming beside her, Mars's sign on the counter */
+.owl-svg .pause-plaid{opacity:0;transform:translateY(-34px);transition:opacity .5s ease,transform .9s cubic-bezier(.3,1.3,.5,1)}
+.scene[data-pause="1"] .owl-svg .pause-plaid{opacity:1;transform:none}
+.scene[data-pause="1"] .owl-svg .wing{opacity:0;transition:opacity .4s ease}
+.pause-tea,.pause-sign{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s ease,visibility .6s}
+.scene[data-pause="1"] .pause-tea,.scene[data-pause="1"] .pause-sign{opacity:1;visibility:visible}
+.scene[data-pause="1"] .decor-yarn,.scene[data-pause="1"] .yarn-tangle{display:none}
+.pause-tea .steam path{animation:steam 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.pause-tea .steam path:nth-child(2){animation-delay:-1.6s}
+@keyframes steam{0%{opacity:0;transform:translateY(4px) scaleY(.8)}30%{opacity:.8}100%{opacity:0;transform:translateY(-10px) scaleY(1.1)}}
+/* cozy: content eyes with cheeks (no sparkle), slow breathing, the head leans into the blanket */
+.scene[data-mood="cozy"] .eyes-open{opacity:0}
+.scene[data-mood="cozy"] .joy,.scene[data-mood="cozy"] .blush{opacity:1}
+.scene[data-mood="cozy"] .bob{animation:cozyBreath 5.5s ease-in-out infinite}
+.scene[data-mood="cozy"] .head,.scene[data-mood="cozy"] .head-b{animation:cozyHead 9s ease-in-out infinite}
+.scene[data-mood="cozy"] .joy{animation:squintJoy 9s ease-in-out infinite}
+.scene[data-mood="cozy"] .happy-eye{animation:squint 9s ease-in-out infinite}
+@keyframes cozyBreath{0%,100%{transform:none}50%{transform:translateY(-2px) scale(1.012)}}
+@keyframes cozyHead{0%,100%{transform:rotate(0)}40%,60%{transform:rotate(-6deg)}}
+/* the start: a yawn, the blanket falls on her shoulders; the end: she stretches and throws it off */
+.scene.yawn .beak-open{animation:showBrief 1.6s ease}
+.scene.yawn .beak{animation:hideBrief 1.6s ease}
+.scene.yawn .joy,.scene.yawn .eyes-open{animation:hideBrief 1.6s ease}
+.scene.yawn .happy-eye{animation:showBrief 1.6s ease}
+.scene.yawn .react{animation:yawnBody 1.6s ease-in-out}
+.scene.stretch .react{animation:stretchBody 1.8s ease-in-out}
+.scene.stretch .wing-l{animation:flapL .45s ease-in-out 3}
+.scene.stretch .wing-r{animation:flapR .45s ease-in-out 3}
+@keyframes yawnBody{0%,100%{transform:none}40%{transform:translateY(-6px) scaleY(1.04)}}
+@keyframes stretchBody{0%,100%{transform:none}35%{transform:translateY(-10px) scaleY(1.06)}65%{transform:translateY(2px) scaleY(.97)}}
+@media (prefers-reduced-motion:reduce){.pause-tea .steam path,.scene[data-mood="cozy"] .bob,.scene[data-mood="cozy"] .head{animation:none}}
+/* the sheet and the card under the room */
+.pause-legend{font-family:Lora,serif;font-style:italic;line-height:1.45;margin:0}
+.pause-what{margin:0;padding-left:20px;line-height:1.6;font-weight:600}
+.pause-len{display:flex;flex-direction:column;gap:8px}
+.pause-card{display:flex;flex-direction:column;gap:6px;padding:14px 16px;margin-bottom:12px;border-radius:18px;border:1.5px dashed #B65A46;background:color-mix(in srgb,#B65A46 8%,var(--surface))}
+.pause-card b{font-family:Lora,serif;font-size:18px;color:var(--ink)}
+.pause-card span{color:var(--muted);font-weight:600;line-height:1.4}
+.pause-card button{align-self:flex-start;margin-top:4px}
+.care-feed .care-pause svg{width:22px;height:22px}
+
+/* v59: «Отпуск» — the owl flies off with her suitcase; the room stays empty (a feather on the rug); she comes back the same way */
+.owl-svg .suitcase{opacity:0;transform-box:view-box;transform-origin:180px 150px}
+.scene[data-pause="trip"] #owlSvg{visibility:hidden}
+.scene[data-pause="trip"] .pause-sign{opacity:1;visibility:visible}
+.pause-sign .ps-trip,.scene[data-pause="trip"] .pause-sign .ps-sick{display:none}
+.scene[data-pause="trip"] .pause-sign .ps-trip{display:inline}
+.trip-feather{opacity:0;visibility:hidden;transition:opacity .8s ease 1s}
+.scene[data-pause="trip"] .trip-feather{opacity:1;visibility:visible}
+.scene.depart .suitcase,.scene.arrive .suitcase{opacity:1}
+.scene.depart .wing-r,.scene.arrive .wing-r{animation:none;transform:rotate(-18deg)}
+.scene.depart .wing-l{animation:flapL .3s ease-in-out 8}
+.scene.depart .owl{animation:flyOff 2.6s cubic-bezier(.5,0,.7,.4) forwards}
+.scene.arrive .wing-l{animation:flapL .3s ease-in-out 6}
+.scene.arrive .owl{animation:flyIn 2.2s cubic-bezier(.2,.7,.3,1)}
+.scene.arrive .suitcase{animation:suitDrop 2.2s ease forwards}
+@keyframes flyOff{0%{transform:none;opacity:1}25%{transform:translateY(6px) scaleY(.94)}40%{transform:translateY(-14px)}100%{transform:translate(70px,-330px) scale(.55) rotate(12deg);opacity:0}}
+@keyframes flyIn{0%{transform:translate(-70px,-330px) scale(.55) rotate(-12deg);opacity:0}15%{opacity:1}75%{transform:translateY(-8px)}88%{transform:translateY(4px) scaleY(.95)}100%{transform:none}}
+@keyframes suitDrop{0%,80%{opacity:1}100%{opacity:0}}
+.pause-kinds{display:flex;flex-direction:column;gap:10px}
+.pause-kinds button{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:12px 14px;border:1.5px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink)}
+.pause-kinds svg{grid-row:1/3;width:38px;height:38px}
+.pause-kinds b{font-size:16px}
+.pause-kinds span{color:var(--muted);font-weight:600;font-size:14px}
+.pause-card.trip{border-color:#B9822F;background:color-mix(in srgb,#B9822F 8%,var(--surface))}
+/* she leaves and comes back glad: open happy eyes with a sparkle, no sad brows or tear */
+.scene.depart .eyes-open,.scene.arrive .eyes-open,.scene.depart .brow-sad,.scene.arrive .brow-sad,.scene.depart .tear,.scene.arrive .tear,.scene.depart .happy-eye,.scene.arrive .happy-eye{animation:gone 2.6s}
+.scene.depart .joy,.scene.arrive .joy,.scene.depart .j-star,.scene.arrive .j-star,.scene.depart .blush,.scene.arrive .blush{opacity:1;animation:none}
+.scene.depart .lid,.scene.arrive .lid{animation:gone 2.6s}

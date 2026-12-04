@@ -100,7 +100,9 @@ class Run:
         self.n += 1
         tag = f'{self.name}-{self.n:02d}-{label}'
         st = await self.js(f"()=>localStorage.getItem('{KEY}')")
-        st = norm_ids(json.loads(st)) if st else None
+        st = json.loads(st) if st else None
+        if st and 'jar' in st: st['jar'] = len(st['jar'])  # v59: the firefly jar repeats task ids; keep only how many, so ids number as before
+        st = norm_ids(st) if st else None
         # visible text without the live clock
         txt = await self.js("""()=>{const c=document.getElementById('clock');const old=c?c.textContent:'';if(c)c.textContent='';
           const t=document.body.innerText;if(c)c.textContent=old;return t}""")
@@ -555,10 +557,70 @@ async def sc_inbox(r):
     await r.click('.dk[data-view="calendar"]'); await r.p.wait_for_timeout(300)
     r.log.append('calendar has it: %s' % await r.js("()=>document.getElementById('v-calendar').textContent.includes('Позвонить в ателье')"))
 
+async def sc_tree(r):
+    # v59: in December — buy both garlands in Mars's shop, open the tree sheet in the hall, take toys off, switch how the lights shine
+    await r.p.clock.set_fixed_time(datetime.datetime(2026, 12, 7, 10, 0, 0))
+    await boot(r); await sample(r)
+    await r.js("()=>{const s=JSON.parse(localStorage.getItem(KEYNAME));s.startDay='2026-11-01';s.feathers=80;localStorage.setItem(KEYNAME,JSON.stringify(s))}".replace('KEYNAME', repr(KEY)))
+    await r.p.reload(); await r.p.wait_for_timeout(900)
+    await r.click('.dk[data-view="mail"]'); await r.click('[data-act="openLetter"][data-kind="mars"]'); await r.p.wait_for_timeout(1800)
+    await r.drive(); await r.p.wait_for_timeout(600)
+    await r.js("()=>{window.scrollTo(0,0);document.querySelector('.rdot[data-pane=\"2\"]').click()}"); await r.p.wait_for_timeout(500)
+    for k in ['gar_warm', 'gar_multi', 'orn_red', 'orn_star']:
+        await r.js("k=>{const b=document.querySelector('[data-act=\"buy\"][data-food=\"'+k+'\"]');if(b)b.click()}", k)
+        await r.p.wait_for_timeout(250)
+    r.log.append('bought: %s' % await r.js("()=>JSON.stringify(JSON.parse(localStorage.getItem(%r)).xmas)" % KEY))
+    await r.snap('tree-shop', full=False)
+    await r.js("()=>{window.scrollTo(0,0);document.querySelector('.rdot[data-pane=\"0\"]').click()}"); await r.p.wait_for_timeout(500)
+    await r.js("()=>document.querySelector('.hobbit-door').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(400)
+    await r.snap('tree-hall', full=False)
+    await r.js("()=>document.querySelector('.xmas').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(500)
+    await r.snap('tree-sheet', full=False)
+    for sel in ['[data-tr="lights"]', '[data-tr="gar_multi"]', '[data-gm="chase"]']:
+        await r.js("s=>document.querySelector(s).click()", sel); await r.p.wait_for_timeout(200)
+    r.log.append('hall: orn=%s mode=%s' % (await r.js("()=>document.getElementById('hallScene').dataset.orn"), await r.js("()=>document.getElementById('hallScene').dataset.gmode")))
+    await r.js("()=>document.querySelector('[data-tr=\"close\"]').click()"); await r.p.wait_for_timeout(400)
+    await r.snap('tree-after', full=False)
+
+async def sc_pause(r):
+    # v59: «Пуховые дни» — start from the care panel, three days pass: no hunger, no illness, no letters, the lantern waits;
+    # «Мне лучше» — goal deadlines move on by the days of the pause
+    await boot(r); await sample(r)
+    st = lambda: r.js("()=>{const s=JSON.parse(localStorage.getItem(%r));return {h:Math.round(s.hunger),streak:s.streak,sick:!!s.sick,gone:s.gone||null,pause:!!s.pause,letters:s.letters.filter(l=>!l.read).map(l=>l.kind).join(','),due:(s.goals||[]).filter(g=>!g.doneAt).map(g=>g.due).join(','),today:s.tasks.filter(x=>x.planned===s.day).length}}" % KEY)
+    r.log.append('before: %s' % await st())
+    await r.js("()=>document.querySelector('#owlSvg').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(300)
+    await r.click('[data-care="pause"]'); await r.p.wait_for_timeout(400)
+    await r.click('[data-pk="sick"]'); await r.p.wait_for_timeout(500); await r.snap('pause-sheet', full=False)
+    await r.click('[data-ps="0"]'); await r.p.wait_for_timeout(900)
+    r.log.append('started: %s' % await st())
+    await r.js("()=>window.scrollTo(0,0)"); await r.snap('pause-room', full=False)
+    await r.p.clock.set_fixed_time(T0 + datetime.timedelta(days=3, hours=9))
+    await r.p.reload(); await r.p.wait_for_timeout(1200)
+    r.log.append('3 days later: %s say=%s' % (await st(), await r.js("()=>document.getElementById('say').textContent")))
+    await r.click('[data-act="pauseEnd"]'); await r.p.wait_for_timeout(900)
+    r.log.append('ended: %s say=%s' % (await st(), await r.js("()=>document.getElementById('say').textContent")))
+    await r.js("()=>window.scrollTo(0,0)"); await r.snap('pause-end', full=False)
+
+async def sc_trip(r):
+    # v59: «Отпуск» — the owl flies off with her suitcase; a postcard on the third day; «Я вернулась» — she is home
+    await boot(r); await sample(r)
+    st = lambda: r.js("()=>{const s=JSON.parse(localStorage.getItem(%r));return {h:Math.round(s.hunger),streak:s.streak,pause:s.pause&&s.pause.kind,letters:s.letters.filter(l=>!l.read).map(l=>l.kind).join(',')}}" % KEY)
+    await r.js("()=>document.querySelector('#owlSvg').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(300)
+    await r.click('[data-care="pause"]'); await r.p.wait_for_timeout(400); await r.snap('pause-kinds', full=False)
+    await r.click('[data-pk="trip"]'); await r.p.wait_for_timeout(400); await r.snap('trip-sheet', full=False)
+    await r.click('[data-ps="0"]'); await r.p.wait_for_timeout(900)
+    r.log.append('started: %s' % await st())
+    await r.js("()=>window.scrollTo(0,0)"); await r.snap('trip-room', full=False)
+    await r.p.clock.set_fixed_time(T0 + datetime.timedelta(days=2, hours=1))
+    await r.p.reload(); await r.p.wait_for_timeout(1200)
+    r.log.append('2 days later: %s say=%s' % (await st(), await r.js("()=>document.getElementById('say').textContent")))
+    await r.click('[data-act="pauseEnd"]'); await r.p.wait_for_timeout(900)
+    r.log.append('back: %s' % await st())
+
 SCENARIOS = [('tour', sc_tour, 'light'), ('rooms', sc_rooms, 'light'), ('morning', sc_morning, 'light'),
              ('tasks', sc_tasks, 'light'), ('evening', sc_evening, 'light'), ('days', sc_days, 'light'),
              ('hunger', sc_hunger, 'light'), ('week', sc_week, 'light'), ('goals', sc_goals, 'light'), ('extras', sc_extras, 'light'),
-             ('dark', sc_dark, 'dark'), ('rest', sc_rest, 'light'), ('closex', sc_closex, 'light'), ('coach', sc_coach, 'light'), ('duemove', sc_duemove, 'light'), ('inbox', sc_inbox, 'light'), ('library', sc_library, 'light'), ('moods', sc_moods, 'light')]
+             ('dark', sc_dark, 'dark'), ('rest', sc_rest, 'light'), ('closex', sc_closex, 'light'), ('coach', sc_coach, 'light'), ('duemove', sc_duemove, 'light'), ('inbox', sc_inbox, 'light'), ('tree', sc_tree, 'light'), ('pause', sc_pause, 'light'), ('trip', sc_trip, 'light'), ('library', sc_library, 'light'), ('moods', sc_moods, 'light')]
 
 async def main():
     only = sys.argv[3].split(',') if len(sys.argv) > 3 else None

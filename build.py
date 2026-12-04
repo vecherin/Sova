@@ -74,7 +74,7 @@ open(os.path.join(OUT, 'single.html'), 'w', encoding='utf8').write(single)
 
 # ---------- Sofia's build: a real app page, manifest, fonts, icons, offline cache
 if not dev:
-    VERSION = os.environ.get('VERSION', 'v54')
+    VERSION = os.environ.get('VERSION', 'v59')
     for f in ['single.html']:
         if os.path.exists(os.path.join(OUT, f)): os.remove(os.path.join(OUT, f))
     body = page

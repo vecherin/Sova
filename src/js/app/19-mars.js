@@ -30,7 +30,7 @@
     marsSay=MARS.mumble[(marsSleepN-1+Math.floor(Math.random()*2))%MARS.mumble.length];$('marsSay').textContent=marsSay;
   }
   const marsLine=kind=>{const a=MARS[kind];return kind==='buy'||kind==='poke'?a[marsN++%a.length]:pick(a)};
-  function marsHello(){if(marsAsleep())return pick(MARS.sleepHi);const h=hourOf(now());return pick(h>=23||h<6?MARS.late:h>=18?MARS.evening:MARS.hello)}
+  function marsHello(){if(marsAsleep())return pick(MARS.sleepHi);if(S.pause)return S.pause.kind==='trip'?pick(['Сова улетела к тётушке? Я присмотрю за домом, сударыня.','Счастливого пути, сударыня! Дом под моим присмотром.']):pick(['Сударыня, поправляйтесь. Лавка подождёт.','Тише-тише… У нас пуховые дни. Чаю?','Я повесил табличку. Никакой суеты, сударыня.']);const h=hourOf(now());return pick(h>=23||h<6?MARS.late:h>=18?MARS.evening:MARS.hello)}
   function marsAct(cls,ms){const sc=$('scene');clearTimeout(marsTimer);sc.classList.remove('mars-purr','mars-shrug');void sc.offsetWidth;sc.classList.add(cls);marsTimer=setTimeout(()=>sc.classList.remove(cls),ms)}
   const marsPurr=()=>marsAct('mars-purr',1700);
   const marsShrug=()=>marsAct('mars-shrug',900);

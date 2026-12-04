@@ -1,6 +1,7 @@
   /* ---------- actions ---------- */
   function toggleDone(x,row){
     x.done=!x.done;x.doneAt=x.done?now():null;
+    if(x.done)jarAdd(x);else jarDrop(x);
     const g=x.goal&&S.goals.find(y=>y.id===x.goal);
     if(x.done){if(!x.planned)x.planned=today();gain(4);
       if((S.missStreak||0)>0){S.missStreak=0;sayOverride=pick(['Ты вернулась! Я больше не дуюсь.','Ух-ху! Я оттаяла. Так держать!'])}
@@ -32,7 +33,8 @@
     const st=status(),mood=$('scene').dataset.mood||preview||st.mood;
     renderTags(mood);
     const f=$('careFeed');
-    if(!careFeedOpen){f.innerHTML=`<button class="care-btn" type="button" data-care="open"><svg aria-hidden="true"><use href="#${S.sick?'f-pill':'i-bowl'}"/></svg>${S.sick?'Вылечить':'Покормить'}</button>`;return}
+    if(S.pause){f.innerHTML=`<button class="care-btn" type="button" data-care="better">Мне лучше</button>`;return}
+    if(!careFeedOpen){f.innerHTML=`<button class="care-btn" type="button" data-care="open"><svg aria-hidden="true"><use href="#${S.sick?'f-pill':'i-bowl'}"/></svg>${S.sick?'Вылечить':'Покормить'}</button><button class="care-btn care-pause" type="button" data-care="pause" aria-label="Пуховые дни: пауза, когда болеешь или нет сил"><svg aria-hidden="true"><use href="#i-plaid"/></svg>Пауза</button>`;return}
     const items=[];
     if(S.sick)items.push(stock('pill')?`<button class="pan" type="button" data-care="pill" aria-label="Дать лекарство"><svg aria-hidden="true"><use href="#f-pill"/></svg>×${stock('pill')}</button>`:'');
     Object.keys(FOOD).forEach(k=>{if(stock(k))items.push(`<button class="pan" type="button" data-care="${k}" aria-label="Дать: ${FOOD[k].name}" ${S.hunger>=95?'disabled':''}><svg aria-hidden="true"><use href="#f-${k}"/></svg>×${stock(k)}</button>`)});
@@ -44,6 +46,8 @@
       if(!has)return offerShop(S.sick?'Лекарства в запасах нет. Марс продаёт его в лавке. Заглянем?':'Запасы пусты, а я бы перекусила. Заглянем к Марсу в лавку?');
       careFeedOpen=true;return renderCare()}
     if(k==='shop'){closeCare();return go('shop')}
+    if(k==='pause'){closeCare();return openPause()}
+    if(k==='better'){closeCare();return pauseEnd(false)}
     feedWith(k)});
   $('hudHunger').addEventListener('click',e=>{e.stopPropagation();openCare(true)});
   document.addEventListener('click',e=>{if($('care').hidden)return;if(e.target.closest('#care')||e.target.closest('#owlSvg')||e.target.closest('#hudHunger'))return;closeCare()},true);
@@ -54,6 +58,8 @@
     const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
     const a=b.dataset.act,id=b.dataset.id,x=id?S.tasks.find(y=>y.id===id):null;
     if(a==='go')return go(b.dataset.view,b.dataset.list);
+    if(a==='pauseEnd')return pauseEnd(false);
+    if(a==='jar'){sayOverride=jarTalk();return render()}
     if(a==='new')return openEditor(null);
     if(a==='edit')return openEditor(id);
     if(a==='done'&&x){return toggleDone(x,b.closest('.row'))}
@@ -89,7 +95,7 @@
     else if(a==='door'){S.doorNew=false;return go('hall')}
     else if(a==='lockedDoor'){$('hallSay').textContent=pick(['Заперто. Ключ — у Марса в лавке.','Дёргаю ручку… заперто. Марс говорит, там пыльно.','За этой дверью тихо. Ключ — у Марса.']);return}
     else if(a==='outside'){$('hallSay').textContent=pick(['Дверь на улицу. Погуляем, когда потеплеет?','За дверью — сад и тропинка. Сова пока домоседка.']);return}
-    else if(a==='xmasTree'){$('hallSay').textContent=pick(['Ёлка! Пахнет хвоей и мандаринами.','Скоро Новый год. Под ёлкой уже что-то лежит…','Огоньки мигают — как звёзды за окном.']);return}
+    else if(a==='xmasTree'){$('hallSay').textContent=pick(['Ёлка! Пахнет хвоей и мандаринами.','Скоро Новый год! Как нарядим ёлку?','Огоньки мигают — как звёзды за окном.']);openTree();return}
     else if(a==='wardrobe'){$('hallSay').textContent=pick(['Пальто, шляпа и шарф прежнего хозяина. Марс их бережёт.','Сапоги у двери — на случай дождя.']);return}
     else if(a==='fire'){libOwlArrive();return fireTap()}
     else if(a==='woodpile'){const n=S.lib.logs||0;libSayNow=n?`В поленнице ${cnt(n,'полено','полена','поленьев')}. Они спасут камин в день без чтения.`:'Поленница пустая. Прочитаешь на половину нормы больше — появится полено про запас.';return render()}
