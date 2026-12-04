@@ -34,7 +34,7 @@
     renderTags(mood);
     const f=$('careFeed');
     if(S.pause){f.innerHTML=`<button class="care-btn" type="button" data-care="better">Мне лучше</button>`;return}
-    if(!careFeedOpen){f.innerHTML=`<button class="care-btn" type="button" data-care="open"><svg aria-hidden="true"><use href="#${S.sick?'f-pill':'i-bowl'}"/></svg>${S.sick?'Вылечить':'Покормить'}</button><button class="care-btn care-pause" type="button" data-care="pause" aria-label="Пуховые дни: пауза, когда болеешь или нет сил"><svg aria-hidden="true"><use href="#i-plaid"/></svg>Пауза</button>`;return}
+    if(!careFeedOpen){f.innerHTML=`<button class="care-btn" type="button" data-care="open"><svg aria-hidden="true"><use href="#${S.sick?'f-pill':'i-bowl'}"/></svg>${S.sick?'Вылечить':'Покормить'}</button>`;return}
     const items=[];
     if(S.sick)items.push(stock('pill')?`<button class="pan" type="button" data-care="pill" aria-label="Дать лекарство"><svg aria-hidden="true"><use href="#f-pill"/></svg>×${stock('pill')}</button>`:'');
     Object.keys(FOOD).forEach(k=>{if(stock(k))items.push(`<button class="pan" type="button" data-care="${k}" aria-label="Дать: ${FOOD[k].name}" ${S.hunger>=95?'disabled':''}><svg aria-hidden="true"><use href="#f-${k}"/></svg>×${stock(k)}</button>`)});
@@ -60,6 +60,7 @@
     if(a==='go')return go(b.dataset.view,b.dataset.list);
     if(a==='pauseEnd')return pauseEnd(false);
     if(a==='pauseBetter')return pauseBetter();
+    if(a==='pauseOpen'){if(S.pause){go('home');return setTimeout(pauseBetter,300)}return openPause()}
     if(a==='pauseStay')return pauseStay();
     if(a==='jar'){sayOverride=jarTalk();return render()}
     if(a==='new')return openEditor(null);

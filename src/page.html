@@ -141,11 +141,11 @@
         <g class="decor-yarn" transform="translate(250 264)" data-act="yarn" role="button" aria-label="Клубок — поиграть с совой"><circle r="22" fill="transparent"/><path class="yarn-thread" d="M-6 12 Q14 16 40 12" stroke="#D9A79A" stroke-width="2" fill="none" stroke-linecap="round"/><g class="yarn-ball"><circle r="14" fill="#D9A79A"/><path d="M-12 -5 q12 8 24 0 M-13 4 q13 8 26 0 M-5 -13 q8 13 3 26 M5 -13 q-7 12 -2 26" stroke="#BE8577" stroke-width="1.5" fill="none"/><path class="yarn-end" d="M10 9 q8 3 10 9" stroke="#D9A79A" stroke-width="2" fill="none" stroke-linecap="round"/></g></g>
         <path class="yarn-tangle" d="M124 236 C146 208 212 204 238 228 C218 262 152 264 128 234 C150 198 212 196 236 222 M236 228 Q246 246 252 258" stroke="#D9A79A" stroke-width="2.6" fill="none" stroke-linecap="round"/>
         <!-- v59: «Пуховые дни» — a mug of tea with honey steams by the owl (the yarn is put away) -->
-        <g class="pause-tea" transform="translate(252 270)"><ellipse cx="0" cy="0" rx="20" ry="4.5" fill="#000" opacity=".14"/><ellipse cx="0" cy="-1" rx="17" ry="4" fill="#F3DFC1"/>
+        <g class="pause-tea" opacity="0" visibility="hidden" transform="translate(252 270)"><ellipse cx="0" cy="0" rx="20" ry="4.5" fill="#000" opacity=".14"/><ellipse cx="0" cy="-1" rx="17" ry="4" fill="#F3DFC1"/>
           <path d="M8 -20 q10 -1 10 7 q0 7 -10 7" fill="none" stroke="#C0654A" stroke-width="3.6" stroke-linecap="round"/><path d="M-10 -24 L-9 -5 Q-9 -2 -6 -2 L6 -2 Q9 -2 9 -5 L10 -24Z" fill="#C0654A"/>
           <ellipse cx="0" cy="-24" rx="10" ry="2.6" fill="#7A3A1E"/><path d="M-10 -24 L-9 -5 Q-9 -2 -6 -2 L-3 -2 L-4 -24Z" fill="#fff" opacity=".2"/><path d="M-5 -15 h8" stroke="#FFF6E4" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
           <g class="steam" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".7"><path d="M-4 -30 q-4 -6 0 -12 q4 -6 0 -12"/><path d="M4 -30 q-4 -6 0 -12 q4 -6 0 -12"/></g></g>
-        <path class="trip-feather" d="M196 268 q14 -10 30 -6 q-12 2 -18 8 q-6 3 -12 -2Z M198 266 l26 -4" fill="#9C6B3F" stroke="#76502F" stroke-width=".8"/>
+        <path class="trip-feather" opacity="0" visibility="hidden" d="M196 268 q14 -10 30 -6 q-12 2 -18 8 q-6 3 -12 -2Z M198 266 l26 -4" fill="#9C6B3F" stroke="#76502F" stroke-width=".8"/>
         <g class="bowl" data-act="feed" transform="translate(8 250)"><ellipse cx="16" cy="15" rx="19" ry="4" fill="#000" opacity=".14"/><path d="M0 4 h32 q-2 11 -16 11 q-14 0 -16 -11Z" fill="var(--calm)"/><ellipse cx="16" cy="4.5" rx="16" ry="3.5" fill="var(--wood-dark)" opacity=".7"/></g>
         <g class="think" transform="translate(56 22)"><circle cx="240" cy="84" r="3" fill="var(--paper)"/><circle cx="248" cy="72" r="5" fill="var(--paper)"/><ellipse cx="262" cy="50" rx="23" ry="17" fill="var(--paper)" stroke="var(--line)"/><use href="#f-mouse" x="248" y="36" width="28" height="28"/></g>
         <g class="confetti"><circle cx="26" cy="130" r="4" fill="var(--accent)"/><rect x="318" y="150" width="7" height="7" rx="1.5" fill="var(--ok)" transform="rotate(20 321 153)"/><circle cx="336" cy="210" r="3.5" fill="var(--red)"/><rect x="22" y="170" width="6" height="6" rx="1.5" fill="var(--calm)" transform="rotate(-15 25 173)"/><circle cx="300" cy="62" r="3" fill="var(--calm)"/><circle cx="44" cy="70" r="3" fill="var(--ok)"/></g>
@@ -278,6 +278,12 @@
     <h2>Списки</h2>
     <ul class="lgroup" id="listCards"></ul>
     <form class="inline" id="newListForm" hidden><input id="newListInput" placeholder="Название списка" aria-label="Название нового списка" autocomplete="off"><button type="submit">Создать</button></form>
+    <!-- v59: the pause lives here, out of the way (Ilya: on the owl it would always flicker) -->
+    <section class="pause-entry" aria-labelledby="pauseH">
+      <h2 id="pauseH" style="font-size:17px">Пауза</h2>
+      <p class="note" id="pauseNote"></p>
+      <button class="secondary" type="button" id="pauseBtn" data-act="pauseOpen"></button>
+    </section>
     <!-- include: backup-sofia.html -->
   </div>
 

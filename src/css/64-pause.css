@@ -69,3 +69,5 @@
 .scene.depart .lid,.scene.arrive .lid{animation:gone 2.6s}
 .pause-ask{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .pause-ask button{margin-top:0}
+.pause-entry{margin-top:22px;display:flex;flex-direction:column;gap:6px}
+.pause-entry button{align-self:flex-start}

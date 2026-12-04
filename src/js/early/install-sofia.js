@@ -15,6 +15,6 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       });
     }
   }catch(e){}
-  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));
 })();
 
