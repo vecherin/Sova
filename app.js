@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='b29c692c',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='36e31785',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -17,6 +17,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   }catch(e){}
   if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
+
 
 (function(){
   // Hunger per hour by time of day: 8–18 loses 2/3 of a full belly, 18–24 the last third, 0–8 slower (an evening meal is half gone by morning)
@@ -97,15 +98,18 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   function hungerLoss(a,b){let loss=0;for(let day=at(a,0);day<b;day=at(day,0,1)){[[0,8,HUNGER_NIGHT],[8,18,HUNGER_DAY],[18,24,HUNGER_EVE]].forEach(([h1,h2,r])=>{const s1=Math.max(a,day+h1*H),e1=Math.min(b,day+h2*H);if(e1>s1)loss+=r*(e1-s1)/H})}return loss}
   function tick(){
     const t=now();if(t<S.lastTick)S.lastTick=t;
-    S.hunger=Math.max(0,S.hunger-hungerLoss(S.lastTick,t));S.lastTick=t;
+    // v59: «Пуховые дни» — while Sofia rests, hunger and every clock that could hurt the owl stand still
+    if(S.pause){const dt=t-S.lastTick;S.lastFed+=dt;if(S.sick)S.sick.since+=dt}
+    else S.hunger=Math.max(0,S.hunger-hungerLoss(S.lastTick,t));
+    S.lastTick=t;
     const tk=dayKey(t);
     if(S.day!==tk){
       const prev=S.day;
       const active=S.streakDay===prev; // the lantern counted yesterday (see streakCheck)
       const gap=Math.max(1,Math.round((keyToTime(tk)-keyToTime(prev))/D));
-      if((!active&&!restDay(prev))||gap>1){if(S.streak>=2)S.lanternOut=tk;S.streak=0}
+      if(((!active&&!restDay(prev))||gap>1)&&!S.pause){if(S.streak>=2)S.lanternOut=tk;S.streak=0}
       // Duolingo effect: count days in a row with nothing done (chosen tasks left undone, or no visit at all)
-      if(S.onboarded&&restDay(prev)&&gap===1){} // a day off neither adds to the missed days nor wipes them
+      if(S.pause||(S.onboarded&&restDay(prev)&&gap===1)){} // a day off (or a pause) neither adds to the missed days nor wipes them
       else if(S.onboarded&&prev!==S.startDay){
         const bad=!S.tasks.some(x=>x.done&&x.planned===prev);
         S.missStreak=bad?(S.missStreak||0)+gap:gap-1;
@@ -120,10 +124,12 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       S.letters=S.letters.filter(l=>(l.kind==='week'||l.kind==='mars')&&!l.read);
       if(S.rest)Object.keys(S.rest).forEach(k=>{if(keyToTime(k)<t-14*D)delete S.rest[k]});
       S.day=tk;
+      if(S.pause){pauseDay(tk);if(S.pause.until&&tk>S.pause.until)pauseEnd(true)}
     }
     // repeating tasks show up in today on their own
-    if(!closed())S.tasks.forEach(x=>{if(x.repeat&&!x.planned&&repeatsOn(x,tk))x.planned=tk});
+    if(!closed()&&!S.pause)S.tasks.forEach(x=>{if(x.repeat&&!x.planned&&repeatsOn(x,tk))x.planned=tk});
     if(!S.onboarded)return;
+    if(S.pause){S.tasks.forEach(x=>{if(x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});return} // no letters, no illness, no moved tasks — only her own reminders
     // health: the second evening in a row with nothing done — the owl falls ill
     if(!S.gone&&!tourOn){
       const m=S.missStreak||0;
@@ -150,7 +156,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   }
   const todayTasks=()=>S.tasks.filter(x=>x.planned===planDay());
   // a declared day off («Сегодня без дел» in the morning talk): the owl is not sad or ill, the lantern waits; hunger still runs (Ilya, 18.11)
-  const restDay=k=>!!(S.rest&&S.rest[k]);
+  const restDay=k=>!!(S.rest&&S.rest[k])||!!(S.pause&&k>=S.pause.from);
   const doneToday=()=>S.tasks.filter(x=>x.done&&x.planned===today()).length;
   /* ---------- the streak (the lantern by the owl) ----------
      A day counts when at least one task is done and every other task of the day has a fate:
@@ -189,14 +195,16 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const partial=!cl&&items.length>0&&done>0&&!allDone&&h>=20;
     const hz=S.hunger<=0?'red':S.hunger<=HUNGRY_YELLOW?'yellow':'green'; // the same edges as the fish on the tag
     let mood='ok';
+    if(S.pause&&!tourOn)return {t,h,hz,items,morningLate:false,weekLate:false,waitLvl:0,emptyLvl:0,failed:false,miss:0,partial:false,allDone:false,mood:S.pause.kind==='trip'?'trip':cl||h<6||h>=23?'sleep':'cozy',idle:false};
     if(S.sick)mood='sick';else if(hz==='red')mood='hungry';else if(cl||h<6)mood='sleep';else if(level>=2)mood='sulky';else if(level===1)mood='sad'; /* v51: at night she sleeps even when sad — only illness or real hunger keep her up */else if(allDone||done>0)mood='happy';
     return {t,h,hz,items,morningLate,weekLate,waitLvl,emptyLvl,failed,miss,partial,allDone,mood,idle:waitLvl>0};
   }
-  const MOOD={ok:'спокойна',happy:'счастлива',sad:'грустит',hungry:'хочет есть',angry:'злится',sulky:'нахохлилась',sick:'болеет',sleep:'спит'};
+  const MOOD={trip:'в гостях',cozy:'отдыхает с тобой',ok:'спокойна',happy:'счастлива',sad:'грустит',hungry:'хочет есть',angry:'злится',sulky:'нахохлилась',sick:'болеет',sleep:'спит'};
   /* v32: mood and hunger tags — the same shape: icon, word, five pips */
-  const MOOD_LV={happy:5,ok:4,sleep:4,hungry:3,sad:2,sulky:2,angry:1,sick:1};
+  const MOOD_LV={trip:5,cozy:5,happy:5,ok:4,sleep:4,hungry:3,sad:2,sulky:2,angry:1,sick:1};
   const FACE={ // little owl faces for the mood tag, drawn with the tag's colour
     happy:'<path d="M6 11q2-3 4 0M14 11q2-3 4 0"/><path d="M9 15q3 3 6 0"/>',
+    cozy:'<path d="M6 11q2-2 4 0M14 11q2-2 4 0"/><path d="M10 15q2 1.500 4 0"/>',
     ok:'<circle cx="8" cy="10.500" r="1.400" fill="currentColor" stroke="none"/><circle cx="16" cy="10.500" r="1.400" fill="currentColor" stroke="none"/><path d="M10 15.500q2 1.200 4 0"/>',
     sleep:'<path d="M6 11q2 2 4 0M14 11q2 2 4 0"/><path d="M11 16h2"/>',
     hungry:'<circle cx="8" cy="10.500" r="1.400" fill="currentColor" stroke="none"/><circle cx="16" cy="10.500" r="1.400" fill="currentColor" stroke="none"/><ellipse cx="12" cy="16" rx="1.800" ry="1.400"/>',
@@ -216,6 +224,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   const PREVIEW={}; // texts for the demo mood preview
   function phrase(st){
     const next=st.items.find(x=>!x.done);
+    if(S.pause&&!tourOn)return pauseLine();
     if(st.mood==='sick')return pick(['Апчхи… Я заболела. Мне нужно лекарство из лавки.','Мне плохо… Лекарство продаётся в лавке.']);
     if(st.mood==='angry')return pick(['Я голодная и злая! Покорми меня, пожалуйста.','Ух! Я так проголодалась, что уже злюсь.']);
     if(st.mood==='sulky'){
@@ -281,10 +290,11 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const rv=roomVisible();
     if(allDone){
       sayOverride=null;
-      if(!rv){window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setTimeout(cheer,650)}else cheer();
+      if(!rv){window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setTimeout(()=>{cheer();owlFace('love')},650)}else{cheer();owlFace('love')}
       return;
     }
-    if(rv){cheer();return}
+    if(rv){cheer();owlFace('spark');return}
+    owlFace('spark');
     peekSay(pick(['Ух-ху! Молодец!','Одно есть! Так держать.','Отлично! Я тобой горжусь.','Есть! Ещё на шаг ближе.']),'+4 листа');
   }
   let pushTimer;
@@ -362,8 +372,9 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(view==='diary')renderDiary(t);
     if(view==='list')renderList(t);
     if(view==='library')renderLibrary();
-    if(view==='hall'){$('hallScene').dataset.night=isDark(t)?'1':'0';$('hallScene').dataset.xmas=xmasOn(t)?'1':'0';$('hallScene').dataset.orn=((S.xmas&&S.xmas.orn)||[]).join(' ')}
+    if(view==='hall'){$('hallScene').dataset.night=isDark(t)?'1':'0';$('hallScene').dataset.xmas=xmasOn(t)?'1':'0';$('hallScene').dataset.orn=treeOn().join(' ');$('hallScene').dataset.gmode=(S.xmas&&S.xmas.mode)||'blink'}
     renderGone();
+    faceCheck(); // v59: a moment of joy that happened while the owl was out of sight
     if(DEMO.after)DEMO.after(); // build hook: the backup reminder in Sofia's build
     save();
     // the owl speaks where Sofia is looking: in the room, or peeking from the side
@@ -373,10 +384,10 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   function renderHome(st,t,isClosed){
     $('date').textContent=new Date(t).toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
     if(DEMO.render)DEMO.render(t);
-    renderWindow();
+    renderWindow();renderJar();
     const sc=$('scene');const mood=tourOn?(tourI===0?'happy':'ok'):(preview||st.mood);sc.dataset.mood=mood;sc.dataset.food=!tourOn&&!preview&&st.hz==='yellow'?'think':'';sc.dataset.night=isDark(t)?'1':'0';sc.dataset.season=seasonOf(t);sc.dataset.snow=snowDay(t)?'1':'0'; /* v52: dusk and weather follow the season */sc.dataset.all=st.allDone&&!tourOn?'1':'0';
     if(!$('care').hidden)renderTags(mood);
-    sc.dataset.scarf=S.scarf?'1':'0';sc.dataset.lights=S.lightsOff?'0':'1';sc.dataset.bed=S.decor&&S.decor.bed?'1':'0';sc.dataset.yarn=S.decor&&S.decor.yarn?'1':'0';sc.dataset.shelf=S.decor&&S.decor.shelf?'1':'0';sc.dataset.shelf2=S.decor&&S.decor.shelf2?'1':'0';const away=owlAway();sc.dataset.away=away?'1':'0';sc.dataset.door=libOn()?'1':'0';sc.dataset.doorNew=S.doorNew&&!away?'1':'0';renderShelf();
+    sc.dataset.pause=S.pause&&!tourOn?(S.pause.kind==='trip'?'trip':'1'):'0';sc.dataset.scarf=S.scarf?'1':'0';sc.dataset.lights=S.lightsOff?'0':'1';sc.dataset.bed=S.decor&&S.decor.bed?'1':'0';sc.dataset.yarn=S.decor&&S.decor.yarn?'1':'0';sc.dataset.shelf=S.decor&&S.decor.shelf?'1':'0';sc.dataset.shelf2=S.decor&&S.decor.shelf2?'1':'0';const away=owlAway();sc.dataset.away=away?'1':'0';sc.dataset.door=libOn()?'1':'0';sc.dataset.doorNew=S.doorNew&&!away?'1':'0';renderShelf();
     // the lantern by the owl is the streak: lit today, waiting for today's first task, or out
     const ls=lanternState();if(sc.dataset.streak&&sc.dataset.streak!=='on'&&sc.dataset.streak!=='full'&&(ls==='on'||ls==='full')){sc.classList.add('lantern-lit');setTimeout(()=>sc.classList.remove('lantern-lit'),1300)}
     sc.dataset.streak=ls;$('streak').textContent=S.streak||'';
@@ -403,6 +414,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     ml.setAttribute('aria-label',`Почта${unreadLetters().length?': есть письмо от совы':''}, во «Входящих» ${cnt(inboxN,'запись','записи','записей')}`);
     // today
     $('todayH').textContent=isClosed?'Завтра':'Сегодня';
+    const pc=S.pause&&!tourOn?pauseCard():'';
     const items=st.items;
     $('todayCount').textContent=items.length&&!st.allDone?`${items.filter(x=>x.done).length} из ${items.length}`:'';
     let h='';
@@ -420,7 +432,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       h=letter('morning')?`<div class="empty">День пока пустой. Сова оставила письмо, давай вместе выберем дела.<button class="primary" type="button" data-act="openLetter" data-kind="morning">Открыть письмо</button></div>`
         :`<div class="empty">День пока пустой. Выбери в календаре, что сделать сегодня.<button class="secondary" type="button" data-act="go" data-view="calendar">Открыть календарь</button></div>`;
     }
-    $('todayBody').innerHTML=h;
+    $('todayBody').innerHTML=pc+h;
   }
   function renderCalendar(t,isClosed){
     $('calNote').textContent=isClosed?'День закрыт. Плюсиком выбирай дела на завтра.':'Все дела по срокам. Плюсиком бери то, что хочешь сделать сегодня.';
@@ -432,7 +444,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const out=sec('Срок прошёл',g.past)+sec('Срок сегодня',g.today)+sec('Срок завтра',g.tomorrow)+sec('На этой неделе',g.week)+sec('Позже',g.later)+sec('Без срока',g.none);
     $('calBody').innerHTML=out||'<div class="empty">Дел пока нет. Добавь первое кнопкой «+».</div>';
   }
-  const LETTER_NAME={morning:['Письмо от совы','Поговорим про сегодня'],evening:['Вечернее письмо','Как прошёл день и что завтра'],week:['Письмо: обзор недели','Оглянемся на неделю'],mars:['Записка от Марса','Про старый дом и один ключ']};
+  const LETTER_NAME={morning:['Письмо от совы','Поговорим про сегодня'],evening:['Вечернее письмо','Как прошёл день и что завтра'],week:['Письмо: обзор недели','Оглянемся на неделю'],mars:['Записка от Марса','Про старый дом и один ключ'],card:['Открытка от совы','Из елового леса']};
   function renderMail(t){
     const lt=unreadLetters();
     $('letterBox').innerHTML=lt.length?lt.map(l=>`<div class="letter"><svg aria-hidden="true"><use href="#i-env"/></svg><div><b>${LETTER_NAME[l.kind][0]}</b><p>${LETTER_NAME[l.kind][1]}</p></div>
@@ -462,7 +474,14 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   const ORN={orn_red:{name:'Красные шары',kind:'Пять шаров на ёлку в зале',price:6},orn_gold:{name:'Золотые шары',kind:'Пять блестящих шаров',price:6},
     orn_tangerine:{name:'Мандарины на ниточках',kind:'Пахнут Новым годом',price:6},orn_cone:{name:'Шишки с инеем',kind:'Как из зимнего леса',price:6},
     orn_ginger:{name:'Пряничные человечки',kind:'Сова обещает их не есть',price:6},orn_icicle:{name:'Стеклянные сосульки',kind:'Звенят, если тронуть',price:6},
-    orn_star:{name:'Звезда на макушку',kind:'Главная игрушка ёлки',price:12}};
+    orn_star:{name:'Звезда на макушку',kind:'Главная игрушка ёлки',price:12},
+    // v59 (Sofia): garlands — a wire wound round the tree; tap the tree to switch how they shine or to take toys off
+    gar_warm:{name:'Тёплая гирлянда',kind:'Янтарные огоньки по спирали',price:15},gar_multi:{name:'Разноцветная гирлянда',kind:'Красные, зелёные, синие и жёлтые огоньки',price:15}};
+  // what hangs on the tree: the small lights it came with, plus the toys bought; Sofia can take any of them off (S.xmas.hide)
+  const TREE_LIGHTS={name:'Маленькие огоньки',kind:'Были на ёлке с самого начала'};
+  const treeOwned=()=>['lights'].concat((S.xmas&&S.xmas.orn)||[]);
+  const treeOn=()=>treeOwned().filter(k=>!((S.xmas&&S.xmas.hide)||[]).includes(k));
+  const GMODES=[['blink','Мигают'],['chase','Бегут'],['steady','Горят ровно'],['off','Выключены']];
   const xmasOn=t=>{const d=new Date(t);return d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=14)};
   const DECOR={yarn:{name:'Клубок',kind:'Играть, когда скучно. Будет лежать в комнате',price:15},bed:{name:'Вязаная лежанка',kind:'Мягкое место для совы',price:30},
     shelf:{name:'Книжная полочка',kind:'Повесим на стену рядом с совой. На неё встанут книги',price:25},
@@ -508,9 +527,9 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(DECOR[k]&&DECOR[k].needs&&!(S.decor&&S.decor[DECOR[k].needs]))return;
     if(marsAway)marsBack();
     if(S.feathers<it.price){marsSay=marsLine('lack');return marsShrug()}
-    S.feathers-=it.price;marsWake();marsSay=marsLine(seed?'seed':k==='pill'&&S.sick?'cure':'buy');marsPurr();
+    S.feathers-=it.price;marsWake();marsSay=marsLine(seed?'seed':k==='pill'&&S.sick?'cure':'buy');marsPurr();owlFace('spark');
     if(seed){S.pantry[k]=stock(k)+1;sayOverride=sillGoals().length>=POTS?'Семечко в запасах. Посадим, когда на подоконнике будет место.':waitingGoals().length?'Семечко есть! Посадим ждущую цель у окна?':'Семечко есть! Нажми «+» и выбери «Цель».';return}
-    if(ORN[k]){S.xmas=S.xmas||{orn:[]};S.xmas.orn.push(k);sayOverride=k==='orn_star'?'Звезда! Повешу её на самую макушку. Ёлка — в зале.':pick(['Повешу на ёлку! Она стоит в зале, за круглой дверью.','Ой, какая красота! Бегу наряжать ёлку.','На ёлку! Загляни в зал — посмотри, как висит.']);return}
+    if(ORN[k]){S.xmas=S.xmas||{orn:[]};S.xmas.orn.push(k);sayOverride=k==='orn_star'?'Звезда! Повешу её на самую макушку. Ёлка — в зале.':k.startsWith('gar_')?'Гирлянда! Обмотаю ёлку. Нажми на ёлку — выберешь, как ей гореть.':pick(['Повешу на ёлку! Она стоит в зале, за круглой дверью.','Ой, какая красота! Бегу наряжать ёлку.','На ёлку! Загляни в зал — посмотри, как висит.']);return}
     if(k==='libshelf'){S.lib.shelves++;sayOverride='Новая полка в библиотеке! Места для книг стало больше.';return}
     if(DECOR[k]){S.decor=S.decor||{};S.decor[k]=true;sayOverride=k==='yarn'?'Клубок! Буду гонять его по комнате.':k==='shelf'?'Полочка! Осталось поставить на неё книги.':k==='shelf2'?'Вторая полочка! Места хватит на целую библиотеку.':'Лежанка! Какая мягкая, спасибо.';return}
     if(k==='scarf'){S.scarf=true;sayOverride='Какой тёплый шарф! Спасибо, теперь мне ничего не страшно.';return}
@@ -556,7 +575,6 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   const SEED_PRICE=10,POTS=3; // SEED_PRICE — the cheapest seed, for the owl's words
   const seedPrice=k=>(SEEDS[k]&&SEEDS[k].price)||SEED_PRICE;
   const BLOOM={geranium:'герань расцвела',cactus:'кактус зацвёл',lemon:'лимоны созрели',amaryllis:'амариллис расцвёл',mandarin:'мандарины созрели',avocado:'авокадо созрели',mango:'манго созрели'};
-  const PLANT_OLD={sunflower:'amaryllis',pumpkin:'cactus',strawberry:'geranium',apple:'lemon'}; // garden beds of v14–v22
   const STAGE=['Только посажено','Росток','Подрастает','Набирает силу','Все дела сделаны!'];
   const STAR_D='M0.0 -9.0 L2.2 -3.1 L8.6 -2.8 L3.6 1.2 L5.3 7.3 L0.0 3.8 L-5.3 7.3 L-3.6 1.2 L-8.6 -2.8 L-2.2 -3.1Z';
   const WIN_STARS=[[130,72],[230,62],[156,44],[112,112],[250,112],[204,92],[142,104],[224,134]];
@@ -575,7 +593,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   function stageOf(g){if(goalDone(g))return 4;const p=goalProg(g);return p<=0?0:1+Math.min(2,Math.floor(3*p))}
   // 0 — fine, 1 — droops (a task is overdue or the goal is behind its pace), 2 — wilts (badly behind or past the deadline)
   function wiltOf(g){
-    if(!g||g.doneAt||!g.plant||potDemo||goalDone(g))return 0;const t=now(),ts=goalTasks(g);
+    if(!g||g.doneAt||!g.plant||potDemo||goalDone(g)||S.pause)return 0;const t=now(),ts=goalTasks(g);
     const late=ts.filter(x=>!x.done&&x.due&&dayDiff(x.due,t)<0),worst=late.reduce((m,x)=>Math.max(m,-dayDiff(x.due,t)),0);
     let behind=0;if(g.due){const total=keyToTime(g.due)-g.created,el=t-g.created;if(total>0)behind=Math.min(1,el/total)-goalProg(g)}
     if((g.due&&dayDiff(g.due,t)<0)||behind>.5||worst>=3)return 2;
@@ -585,18 +603,6 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   const lateTask=g=>goalTasks(g).filter(x=>!x.done&&x.due&&dayDiff(x.due,now())<0).sort((a,b)=>a.due.localeCompare(b.due))[0]||goalTasks(g).find(x=>!x.done);
   const fmtDay=k=>new Date(keyToTime(k)).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
   const dueLeft=k=>{const d=dayDiff(k,now());return d<0?'срок прошёл':d===0?'срок сегодня':d<14?'осталось '+cnt(d,'день','дня','дней'):'осталось '+cnt(Math.round(d/7),'неделя','недели','недель')};
-  // old goals (v23–v26) kept their «steps» inside the goal: they become real tasks in the «Цели» list
-  function migrateGoals(st){
-    (st.goals||[]).forEach(g=>{
-      delete g.plantOff; // v29: a goal taken off the sill no longer keeps its plant
-      if(Array.isArray(g.steps)){g.steps.forEach(s=>{let x=st.tasks.find(y=>y.goal===g.id&&y.step===s.id);
-          if(!x){x={id:uid(),title:s.title,list:'goals',due:null,reminder:null,reminded:false,repeat:false,steps:[],planned:null,done:false,doneAt:null,created:g.created||Date.now(),goal:g.id};st.tasks.push(x)}
-          if(s.done&&!x.done){x.done=true;x.doneAt=g.doneAt||g.created||Date.now()}});
-        delete g.steps}
-      if(!g.due)g.due=dayKey((g.created||Date.now())+84*D);
-    });
-    st.tasks.forEach(x=>{delete x.step});
-  }
   // a plant at one of five stages; the origin is the middle of the soil, up is negative
   function plantSVG(k,s){
     const G='#6FA35A',GD='#4F8443';
@@ -728,11 +734,11 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   }
   function setDots(){document.querySelectorAll('.rdot').forEach(d=>{const on=+d.dataset.pane===pane;d.classList.toggle('on',on);on?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current')});const gt=$('goalsThing');if(gt){view==='home'&&pane===1?gt.setAttribute('aria-current','page'):gt.removeAttribute('aria-current')}}
   let paneLock=0;
-  function showPane(i,smooth){const p=$('pager'),was=pane;pane=i;if(was!==i&&i===2)paneEnter=true;paneLock=Date.now()+700;setDots();if(i)closeCareSafe();if(was!==i||i===2)paneUI();
+  function showPane(i,smooth){const p=$('pager'),was=pane;pane=i;if(was!==i&&i===2)paneEnter=true;paneLock=Date.now()+700;setDots();if(i)closeCareSafe();if(was!==i||i===2)paneUI();if(!i&&was!==i)setTimeout(faceCheck,500);
     p.scrollTo({left:panePos(i)*p.clientWidth,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'})}
   // follow the swipe at once; while showPane() is scrolling by itself, wait until the room has settled
   let paneT;
-  function paneSync(){const p=$('pager');if(!p.clientWidth||view!=='home')return;const i=PANE_ORDER[Math.round(p.scrollLeft/p.clientWidth)];if(i!==undefined&&i!==pane){if(i===2)paneEnter=true;pane=i;setDots();if(i)closeCareSafe();paneUI()}}
+  function paneSync(){const p=$('pager');if(!p.clientWidth||view!=='home')return;const i=PANE_ORDER[Math.round(p.scrollLeft/p.clientWidth)];if(i!==undefined&&i!==pane){if(i===2)paneEnter=true;pane=i;setDots();if(i)closeCareSafe();paneUI();if(!i)faceCheck()}}
   $('pager').addEventListener('scroll',()=>{if(Date.now()>paneLock)paneSync();clearTimeout(paneT);paneT=setTimeout(paneSync,160)},{passive:true});
   $('roomDots').addEventListener('click',e=>{const b=e.target.closest('.rdot');if(b)showPane(+b.dataset.pane,true)});
   addEventListener('resize',()=>{if(view==='home')showPane(pane)});
@@ -968,6 +974,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   /* ---------- actions ---------- */
   function toggleDone(x,row){
     x.done=!x.done;x.doneAt=x.done?now():null;
+    if(x.done)jarAdd(x);else jarDrop(x);
     const g=x.goal&&S.goals.find(y=>y.id===x.goal);
     if(x.done){if(!x.planned)x.planned=today();gain(4);
       if((S.missStreak||0)>0){S.missStreak=0;sayOverride=pick(['Ты вернулась! Я больше не дуюсь.','Ух-ху! Я оттаяла. Так держать!'])}
@@ -999,7 +1006,8 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const st=status(),mood=$('scene').dataset.mood||preview||st.mood;
     renderTags(mood);
     const f=$('careFeed');
-    if(!careFeedOpen){f.innerHTML=`<button class="care-btn" type="button" data-care="open"><svg aria-hidden="true"><use href="#${S.sick?'f-pill':'i-bowl'}"/></svg>${S.sick?'Вылечить':'Покормить'}</button>`;return}
+    if(S.pause){f.innerHTML=`<button class="care-btn" type="button" data-care="better">Мне лучше</button>`;return}
+    if(!careFeedOpen){f.innerHTML=`<button class="care-btn" type="button" data-care="open"><svg aria-hidden="true"><use href="#${S.sick?'f-pill':'i-bowl'}"/></svg>${S.sick?'Вылечить':'Покормить'}</button><button class="care-btn care-pause" type="button" data-care="pause" aria-label="Пуховые дни: пауза, когда болеешь или нет сил"><svg aria-hidden="true"><use href="#i-plaid"/></svg>Пауза</button>`;return}
     const items=[];
     if(S.sick)items.push(stock('pill')?`<button class="pan" type="button" data-care="pill" aria-label="Дать лекарство"><svg aria-hidden="true"><use href="#f-pill"/></svg>×${stock('pill')}</button>`:'');
     Object.keys(FOOD).forEach(k=>{if(stock(k))items.push(`<button class="pan" type="button" data-care="${k}" aria-label="Дать: ${FOOD[k].name}" ${S.hunger>=95?'disabled':''}><svg aria-hidden="true"><use href="#f-${k}"/></svg>×${stock(k)}</button>`)});
@@ -1011,6 +1019,8 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       if(!has)return offerShop(S.sick?'Лекарства в запасах нет. Марс продаёт его в лавке. Заглянем?':'Запасы пусты, а я бы перекусила. Заглянем к Марсу в лавку?');
       careFeedOpen=true;return renderCare()}
     if(k==='shop'){closeCare();return go('shop')}
+    if(k==='pause'){closeCare();return openPause()}
+    if(k==='better'){closeCare();return pauseBetter()}
     feedWith(k)});
   $('hudHunger').addEventListener('click',e=>{e.stopPropagation();openCare(true)});
   document.addEventListener('click',e=>{if($('care').hidden)return;if(e.target.closest('#care')||e.target.closest('#owlSvg')||e.target.closest('#hudHunger'))return;closeCare()},true);
@@ -1021,6 +1031,10 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
     const a=b.dataset.act,id=b.dataset.id,x=id?S.tasks.find(y=>y.id===id):null;
     if(a==='go')return go(b.dataset.view,b.dataset.list);
+    if(a==='pauseEnd')return pauseEnd(false);
+    if(a==='pauseBetter')return pauseBetter();
+    if(a==='pauseStay')return pauseStay();
+    if(a==='jar'){sayOverride=jarTalk();return render()}
     if(a==='new')return openEditor(null);
     if(a==='edit')return openEditor(id);
     if(a==='done'&&x){return toggleDone(x,b.closest('.row'))}
@@ -1056,7 +1070,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     else if(a==='door'){S.doorNew=false;return go('hall')}
     else if(a==='lockedDoor'){$('hallSay').textContent=pick(['Заперто. Ключ — у Марса в лавке.','Дёргаю ручку… заперто. Марс говорит, там пыльно.','За этой дверью тихо. Ключ — у Марса.']);return}
     else if(a==='outside'){$('hallSay').textContent=pick(['Дверь на улицу. Погуляем, когда потеплеет?','За дверью — сад и тропинка. Сова пока домоседка.']);return}
-    else if(a==='xmasTree'){$('hallSay').textContent=pick(['Ёлка! Пахнет хвоей и мандаринами.','Скоро Новый год. Под ёлкой уже что-то лежит…','Огоньки мигают — как звёзды за окном.']);return}
+    else if(a==='xmasTree'){$('hallSay').textContent=pick(['Ёлка! Пахнет хвоей и мандаринами.','Скоро Новый год! Как нарядим ёлку?','Огоньки мигают — как звёзды за окном.']);openTree();return}
     else if(a==='wardrobe'){$('hallSay').textContent=pick(['Пальто, шляпа и шарф прежнего хозяина. Марс их бережёт.','Сапоги у двери — на случай дождя.']);return}
     else if(a==='fire'){libOwlArrive();return fireTap()}
     else if(a==='woodpile'){const n=S.lib.logs||0;libSayNow=n?`В поленнице ${cnt(n,'полено','полена','поленьев')}. Они спасут камин в день без чтения.`:'Поленница пустая. Прочитаешь на половину нормы больше — появится полено про запас.';return render()}
@@ -1114,7 +1128,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
    document.addEventListener('pointerup',()=>{es=null},{passive:true})}
 
   /* ---------- conversations (mirror the «Сценарии» sheet) ---------- */
-  const TALKS={morning:{title:'Утренний разговор',reward:3},evening:{title:'Вечерний разговор',reward:3},week:{title:'Обзор недели',reward:15},intro:{title:'Знакомство',reward:12},chat:{title:'Разговор с совой',reward:0},goal:{title:'Новая цель',reward:0},harvest:{title:'Цель достигнута',reward:20},goalcheck:{title:'Разговор о цели',reward:0},mars:{title:'Записка от Марса',reward:0}};
+  const TALKS={card:{title:'Открытка',reward:0},morning:{title:'Утренний разговор',reward:3},evening:{title:'Вечерний разговор',reward:3},week:{title:'Обзор недели',reward:15},intro:{title:'Знакомство',reward:12},chat:{title:'Разговор с совой',reward:0},goal:{title:'Новая цель',reward:0},harvest:{title:'Цель достигнута',reward:20},goalcheck:{title:'Разговор о цели',reward:0},mars:{title:'Записка от Марса',reward:0}};
   let T=null;
   const box=()=>$('answers');
   /* v37: smooth talk (Илья: the screen jumped on every answer). The answers panel keeps its height while it is empty,
@@ -1182,9 +1196,9 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const x=S.tasks.find(y=>y.id===it.key);if(x)x.planned=pd}
   function openTalk(kind,goal){
     if(!letter(kind)&&kind==='morning'){S.letters.push({id:uid(),kind,day:today(),read:false})}
-    T={kind,goal,free:kind==='week'&&!letter('week')};$('chatTitle').textContent=TALKS[kind].title;$('chatSub').textContent=kind==='intro'?'сова рассказывает, как тут всё устроено':(S.owlName||'');
+    T={kind,goal,free:(kind==='week'&&!letter('week'))||kind==='card'};$('chatTitle').textContent=TALKS[kind].title;$('chatSub').textContent=kind==='intro'?'сова рассказывает, как тут всё устроено':(S.owlName||'');
     $('msgs').innerHTML='';boxReset();sheetShow($('chat'));document.body.style.overflow='hidden';
-    kind==='morning'?U1():kind==='evening'?V1():kind==='week'?N1():kind==='goal'?G1():kind==='harvest'?H1():kind==='goalcheck'?K1():kind==='mars'?Mr1():C1();
+    kind==='morning'?U1():kind==='evening'?V1():kind==='week'?N1():kind==='goal'?G1():kind==='harvest'?H1():kind==='goalcheck'?K1():kind==='mars'?Mr1():kind==='card'?Pc1():C1();
   }
   function closeTalk(finished){
     if(!T)return;
@@ -1401,7 +1415,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   // Цель достигнута (Ж1–Ж2)
   function H1(){const g=T.goal;say(`Все дела сделаны${g.plant?', '+(BLOOM[g.plant]||'росток вырос'):''}! Цель «${g.title}» достигнута. Как ты себя чувствуешь?`);
     const h=()=>H2();buttons([['Горжусь собой',h],['Рада, что получилось',h],['Хочу новую цель',h],['Своё…',()=>textInput('Как ты себя чувствуешь',h)]])}
-  function H2(){const g=T.goal,bonus=5*goalTasks(g).length+(SEEDS[g.plant]&&SEEDS[g.plant].hard?HARD_BONUS:0);g.doneAt=now();gain(bonus);S.wins.push({day:today(),text:'Цель: '+g.title});save();
+  function H2(){owlFace('love');const g=T.goal,bonus=5*goalTasks(g).length+(SEEDS[g.plant]&&SEEDS[g.plant].hard?HARD_BONUS:0);g.doneAt=now();gain(bonus);S.wins.push({day:today(),text:'Цель: '+g.title});save();
     say('Я запомнила. За окном зажглась звезда — она там навсегда.');finishBtn(`Посмотреть · +${lv(20+bonus)}`)}
   // Разговор о цели (К1–К3), раз в месяц или по желанию
   function K1(){const g=T.goal;say(`«${g.title}». Эта цель всё ещё твоя?`);
@@ -1692,7 +1706,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   // what she may do in each mood: [class on #scene, how long it stays]
   const ACTS={ok:[['i-twitch',800],['i-shuffle',900],['i-peek',2600],['i-blink2',700]],happy:[['i-twitch',800],['i-blink2',700]],
     sad:[['i-sniff',900]],sulky:[['i-glance',2400]],hungry:[['i-bowl',2200]],sick:[['i-sneeze',900]],sleep:[['i-twitch',800],['i-snore',2400]],angry:[]};
-  const ACT_CLS=['poke','tickle','eat','heal','play','tangle'].concat(...Object.values(ACTS).map(a=>a.map(x=>x[0])));
+  const ACT_CLS=['poke','tickle','eat','heal','play','tangle','spark','love','fed','yawn','stretch','depart','arrive'].concat(...Object.values(ACTS).map(a=>a.map(x=>x[0])));
   let actTimer=null,actUntil=0;
   function owlAct(cls,ms){
     const sc=$('scene');sc.classList.remove(...ACT_CLS);void sc.offsetWidth;sc.classList.add(cls);
@@ -1707,6 +1721,12 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     },4500+lifeRnd()*6500);
   }
   if(!calmMotion())idleLoop();
+  // v59: moments of joy in her eyes — spark (a task done, a purchase), love (the whole day, a goal, a book finished, a medal).
+  // If the room is not in sight, the moment waits until Sofia comes back to the owl.
+  let faceLater=null;
+  const FACE_MS={spark:2400,love:3200};
+  function owlFace(k){if(view==='home'&&!pane&&roomVisible()&&!T&&!E){faceLater=null;owlAct(k,FACE_MS[k])}else if(k==='love'||!faceLater)faceLater=k}
+  function faceCheck(){if(owlArriveLater&&view==='home'&&!pane&&roomVisible()){owlArriveLater=false;setTimeout(()=>owlAct('arrive',2200),300);return}if(faceLater&&view==='home'&&!pane&&!T&&!E&&roomVisible()&&performance.now()>actUntil){const k=faceLater;faceLater=null;setTimeout(()=>owlAct(k,FACE_MS[k]),450)}}
   // a tap: three quick ones tickle a calm or happy owl
   let pokeTimes=[];
   function owlPoke(){
@@ -1742,7 +1762,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       sc.appendChild(h);setTimeout(()=>h.remove(),1500+i*180)}
   }
   // food flies to the beak (munch), she watches it come, snaps and chews; then a heart
-  function owlEat(k){munch(k);owlAct('eat',2300);setTimeout(()=>heartPop(k==='fish'?3:k==='mouse'?2:1),1750)}
+  function owlEat(k){munch(k);owlAct('eat',2300);setTimeout(()=>{if($('scene').dataset.mood!=='sleep')owlAct('fed',2600)},2300);setTimeout(()=>heartPop(k==='fish'?3:k==='mouse'?2:1),1750)}
   function owlHeal(){owlAct('heal',950);setTimeout(()=>heartPop(2),350)}
 
   /* ---------- Mars, the gentleman cat who keeps the shop ---------- */
@@ -1777,7 +1797,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     marsSay=MARS.mumble[(marsSleepN-1+Math.floor(Math.random()*2))%MARS.mumble.length];$('marsSay').textContent=marsSay;
   }
   const marsLine=kind=>{const a=MARS[kind];return kind==='buy'||kind==='poke'?a[marsN++%a.length]:pick(a)};
-  function marsHello(){if(marsAsleep())return pick(MARS.sleepHi);const h=hourOf(now());return pick(h>=23||h<6?MARS.late:h>=18?MARS.evening:MARS.hello)}
+  function marsHello(){if(marsAsleep())return pick(MARS.sleepHi);if(S.pause)return S.pause.kind==='trip'?pick(['Сова улетела к тётушке? Я присмотрю за домом, сударыня.','Счастливого пути, сударыня! Дом под моим присмотром.']):pick(['Сударыня, поправляйтесь. Лавка подождёт.','Тише-тише… У нас пуховые дни. Чаю?','Я повесил табличку. Никакой суеты, сударыня.']);const h=hourOf(now());return pick(h>=23||h<6?MARS.late:h>=18?MARS.evening:MARS.hello)}
   function marsAct(cls,ms){const sc=$('scene');clearTimeout(marsTimer);sc.classList.remove('mars-purr','mars-shrug');void sc.offsetWidth;sc.classList.add(cls);marsTimer=setTimeout(()=>sc.classList.remove(cls),ms)}
   const marsPurr=()=>marsAct('mars-purr',1700);
   const marsShrug=()=>marsAct('mars-shrug',900);
@@ -1956,7 +1976,7 @@ ${goalPart}
     if(S.onboarded&&!S.lib&&S.startDay&&S.startDay!==tk&&!S.letters.some(l=>l.kind==='mars')&&!tourOn){S.letters.push({id:uid(),kind:'mars',day:tk,read:false});S.marsNote=true}
     if(!S.lib)return;const L=S.lib;
     if(L.ready&&L.ready!==tk){if(L.fireDay!==L.ready)fireFor(L.ready);L.ready=null}
-    if(L.streak&&L.fireDay&&L.fireDay!==tk&&L.fireDay!==yday()){if(L.streak>=2)L.outDay=tk;L.streak=0}
+    if(L.streak&&L.fireDay&&L.fireDay!==tk&&L.fireDay!==yday()&&!S.pause){if(L.streak>=2)L.outDay=tk;L.streak=0}
     Object.keys(L.log||{}).forEach(k=>{if(keyToTime(k)<now()-90*D)delete L.log[k]});
   }
   function fireFor(day){const L=S.lib,prev=dayKey(keyToTime(day)-D+H*3);L.streak=L.fireDay===prev?(L.streak||0)+1:1;L.fireDay=day}
@@ -1983,7 +2003,7 @@ ${goalPart}
     if(b.status!=='done'&&((b.kind==='paper'&&val>=b.pages)||(b.kind!=='paper'&&val>=100)))said.push(finishBook(b));
     return said.concat(normCheck()).join(' ');
   }
-  function finishBook(b){b.status='done';b.doneAt=now();b.pos=b.kind==='paper'?b.pages:100;gain(BOOK_DONE);
+  function finishBook(b){owlFace('love');b.status='done';b.doneAt=now();b.pos=b.kind==='paper'?b.pages:100;gain(BOOK_DONE);
     return `«${short(b.title,28)}» дочитана! +${lv(BOOK_DONE)}. Ставлю на полку прочитанных.`}
   // the medals: one for each step of a streak, for tasks (the lantern) and for reading (the fire)
   function medalCheck(){
@@ -1991,6 +2011,7 @@ ${goalPart}
     S.medals=S.medals||{tasks:[],read:[]};const fresh=[];
     [['tasks',S.streak||0],['read',S.lib&&S.lib.streak||0]].forEach(([k,s])=>MEDAL_STEPS.forEach(n=>{if(n<=s&&!S.medals[k].includes(n)){S.medals[k].push(n);fresh.push([k,n])}}));
     if(!fresh.length||tourOn)return;
+    owlFace('love');
     const top=fresh[fresh.length-1],what=top[0]==='tasks'?'за дела':'за чтение';
     const txt=fresh.length===1?`Новая медаль ${what}: ${cnt(top[1],'день','дня','дней')} подряд! Она в библиотеке.`:`Новые медали: ${fresh.map(f=>f[1]).join(', ')} дней подряд! Они в библиотеке.`;
     if(view==='library')libSayNow=libSayNow?libSayNow+' '+txt:txt;else sayOverride=sayOverride?sayOverride+' '+txt:txt;
@@ -2240,11 +2261,172 @@ ${goalPart}
   }
   // the empty armchair explains where she is
   function libEmptyLine(st){
+    if(S.pause)return S.pause.kind==='trip'?'Кресло пустое. Сова в гостях у тётушки в еловом лесу.':'Кресло пустое. Сова в гостиной под пледом — рядом с тобой.';
     if(st.mood==='sleep')return 'Кресло пустое. Сова спит в гостиной.';
     if(S.sick)return 'Кресло пустое. Сова болеет — ей сейчас не до книг.';
     if(st.hz!=='green')return 'Кресло пустое. Сова в гостиной — думает о мышке.';
     if(st.mood==='sad'||st.mood==='sulky')return 'Кресло пустое. Сове грустно в гостиной — загляни к ней.';
     return 'Кресло пустое. Сова скоро придёт — она любит читать рядом с тобой.';
+  }
+
+  /* ---------- v59 (Sofia): the tree sheet — tick what hangs on the tree, choose how the garlands shine ---------- */
+  function openTree(){
+    S.xmas=S.xmas||{orn:[]};S.xmas.hide=S.xmas.hide||[];
+    const items=treeOwned().map(k=>[k,k==='lights'?TREE_LIGHTS:ORN[k]]).filter(x=>x[1]);
+    const on=k=>!S.xmas.hide.includes(k),mode=S.xmas.mode||'blink',lit=treeOn().some(k=>k==='lights'||k.startsWith('gar_'));
+    const rows=items.map(([k,o])=>`<li><button class="tree-row${on(k)?' on':''}" type="button" data-tr="${k}" aria-pressed="${on(k)}">
+      <span class="check" aria-hidden="true">${ic('i-check')}</span>${k==='lights'?'<span class="tree-ico lights" aria-hidden="true"></span>':`<svg class="tree-ico" aria-hidden="true"><use href="#f-${k}"/></svg>`}<span>${esc(o.name)}</span></button></li>`).join('');
+    const more=Object.keys(ORN).filter(k=>!S.xmas.orn.includes(k)).length;
+    $('treeSheet').innerHTML=`<div class="sheet tree-sheet" role="dialog" aria-modal="true" aria-label="Ёлка"><div class="ed-top"><span></span><span class="grab"></span><button class="primary ed-save" type="button" data-tr="close">Готово</button></div>
+      <h3>Ёлка</h3><p class="gmeta">Отметь, что висит на ёлке. Снятое лежит в коробке — повесишь, когда захочешь.</p>
+      <ul class="tree-list">${rows}</ul>
+      ${lit?`<p class="gmeta tree-h">Огоньки</p><div class="seg" role="group" aria-label="Как горят огоньки">${GMODES.map(([m,l])=>`<button class="segb${m===mode?' on':''}" type="button" data-gm="${m}" aria-pressed="${m===mode}">${l}</button>`).join('')}</div>`:''}
+      ${more?`<button class="secondary" type="button" data-tr="shop">Ещё игрушки — у Марса</button>`:''}</div>`;
+    sheetShow($('treeSheet'));document.body.style.overflow='hidden';
+  }
+  function closeTree(){sheetHide($('treeSheet'));document.body.style.overflow=''}
+  $('treeSheet').addEventListener('click',e=>{
+    if(e.target===$('treeSheet'))return closeTree();
+    const m=e.target.closest('[data-gm]');
+    if(m){S.xmas.mode=m.dataset.gm;save();render();$('hallSay').textContent=m.dataset.gm==='off'?'Отдохните, огоньки.':pick(['Красота!','Ух-ху, как сверкает!','Так уютнее.']);return openTree()}
+    const b=e.target.closest('[data-tr]');if(!b)return;const k=b.dataset.tr;
+    if(k==='close')return closeTree();
+    if(k==='shop'){closeTree();return go('shop')}
+    const h=S.xmas.hide,i=h.indexOf(k);if(i<0)h.push(k);else h.splice(i,1);save();render();openTree();
+  });
+
+  /* ---------- v59: «Пуховые дни» — a pause while Sofia is ill or out of strength ----------
+     Legend: when someone in an owl's home falls ill, the owls fluff up their down, wrap everyone in blankets, and the chores wait.
+     While S.pause = {since, from (day key), until (day key or null)}: hunger, illness, the lantern, the fire, wilting and goal deadlines
+     stand still (02-time, 07-goals, 22-library); no letters; today's tasks go back to their lists. A task done anyway still brings leaves.
+     The end — «Мне лучше» or the chosen day: deadlines of open goals move on by the days of the pause, the owl throws off the blanket. */
+  // two kinds (Ilya, 4.12): sick — «Пуховые дни», the owl stays and keeps Sofia company; trip — «Отпуск», the owl packs a suitcase
+  // and flies to visit her aunt in the fir forest, sends postcards, comes back when Sofia does
+  const PAUSE_KIND={sick:{name:'Пуховые дни',ask:'Болею или нет сил',len:[['Пока не станет лучше',0],['Три дня',3],['Неделю',7]],
+      legend:'Когда совам холодно или нездоровится, они распушают перья — под ними тепло, как под пуховым одеялом. Так совы пережидают трудные дни: тихо, тепло и без дел. Поэтому такие дни зовутся пуховыми.',
+      what:['Я не проголодаюсь и не заболею','Фонарик и камин не погаснут','Ростки не завянут, сроки целей подвинутся','Писем не будет — только тишина и чай']},
+    trip:{name:'Отпуск',ask:'Уезжаю',len:[['Пока не вернусь',0],['Неделю',7],['Две недели',14]],
+      legend:'Когда ты уезжаешь, я тоже собираю чемодан и лечу в гости к тётушке в еловый лес. Пока нас нет, дом спит и ждёт.',
+      what:['Я не проголодаюсь — тётушка накормит','Фонарик и камин не погаснут','Ростки не завянут, сроки целей подвинутся','Вместо писем — открытки из леса']}};
+  const pauseKind=()=>S.pause&&S.pause.kind||'sick';
+  const TRIP_CARDS=['Привет из елового леса! Тётушка печёт пироги с брусникой. Скучаю. Твоя сова.',
+    'Тут столько снега, что я провалилась в сугроб по самые ушки. Отдыхай хорошо!','Ходили с тётушкой смотреть на звёзды. Одна была похожа на твой фонарик.',
+    'Белка-соседка передаёт привет. Я ей рассказала про Марса — она не верит, что коты бывают в шляпах.','Сплю на ветке и вижу сны про наш дом. Скоро увидимся!'];
+  const PAUSE_LINES=['Я рядом. Пей чай с мёдом.','Укройся потеплее. Дела подождут.','Ты важнее любых дел.','Спи побольше — во сне всё заживает.',
+    'Я грею тебе местечко на пледе.','Хочешь, просто посидим тихо?','Совы, когда болеют, много спят. Тебе тоже можно.','Попей тёплого. Я подержу кружку.',
+    'Я распушила перья — так теплее. Прижмись.','Пух греет лучше любого свитера. Проверено совами.','Когда я была совёнком, мама грела меня под крылом. Теперь я грею тебя.'];
+  let pauseN=0;
+  const pauseLine=()=>{if(pauseKind()==='trip')return tripLine();
+    if(S.pause.fresh){S.pause.fresh=false;return 'Устраиваемся поудобнее. Пуховые дни начались!'}return PAUSE_LINES[pauseN++%PAUSE_LINES.length]};
+  const tripLine=()=>{const u=S.pause.until;return `Совы нет: она в гостях у тётушки в еловом лесу. ${u?`Вернётся ${fmtDay(dayKey(keyToTime(u)+D))}.`:'Вернётся вместе с тобой.'}`};
+  const pauseDays=()=>S.pause?Math.max(1,Math.round((keyToTime(today())-keyToTime(S.pause.from))/D)+1):0;
+  function pauseDay(tk){if(!S.pause)return;S.pause.fresh=false;S.rest=S.rest||{};S.rest[tk]=1;
+    // on a trip, a postcard every third day
+    const n=Math.round((keyToTime(tk)-keyToTime(S.pause.from))/D);
+    if(S.pause.kind==='trip'&&n>0&&n%3===2&&!S.letters.some(l=>l.kind==='card'&&l.day===tk)){S.letters.push({id:uid(),kind:'card',day:tk,read:false,n:S.pause.cards=(S.pause.cards||0)+1})}}
+  function pauseStart(days,kind){
+    const t=now(),tk=today();
+    S.pause={kind:kind||'sick',since:t,from:tk,until:days?dayKey(t+(days-1)*D):null,fresh:true};
+    S.rest=S.rest||{};S.rest[tk]=1;
+    // today's tasks go quietly back to their lists; unread letters are retired — nothing should call her now
+    S.tasks.forEach(x=>{if(x.planned===tk&&!x.done){x.planned=null;unseeToday(x)}});
+    S.letters=S.letters.filter(l=>l.read||l.kind==='mars');
+    closeCareSafe();save();render();
+    if(roomVisible()&&S.pause.kind==='sick')owlAct('yawn',1600);
+  }
+  let owlArriveLater=false;
+  // the trip begins with the owl taking her suitcase and flying off; only then the pause starts (the room is empty)
+  function tripStart(days){
+    if(!roomVisible()||calm())return pauseStart(days,'trip');
+    $('say').textContent=pick(['Чемодан собран! Лечу к тётушке. Хорошей поездки!','Беру шарф и чемодан. До встречи, отдыхай!']);
+    owlAct('depart',2600);setTimeout(()=>pauseStart(days,'trip'),2500);
+  }
+  function pauseEnd(auto){
+    if(!S.pause)return;const days=Math.max(1,Math.round((now()-S.pause.since)/D));
+    // goals do not lose the days of the pause: their deadlines (and the tasks' due dates) move on
+    S.goals.filter(g=>!g.doneAt).forEach(g=>{
+      if(g.due)g.due=dayKey(keyToTime(g.due)+days*D);if(g.created)g.created+=days*D;
+      goalTasks(g).forEach(x=>{if(!x.done&&x.due)x.due=dayKey(keyToTime(x.due)+days*D)})});
+    // the fire and the lantern wake up where they were
+    if(S.lib&&S.lib.streak&&S.lib.fireDay&&S.lib.fireDay>=dayKey(keyToTime(S.pause.from)-D))S.lib.fireDay=dayKey(now()-D);
+    S.rest=S.rest||{};S.rest[today()]=1;
+    const trip=S.pause.kind==='trip';
+    S.pause=null;S.afterPause=today();S.dueMoved=today(); // the first day back is light: nothing moves into today by itself
+    S.letters=S.letters.filter(l=>l.kind!=='card'||!l.read);save();
+    // no task right away (Ilya, 4.12): the owl is glad, and Sofia decides when to take something up
+    sayOverride=trip?pick(['Я вернулась! Тётушка передаёт привет и шишку. Как съездила?','Ух-ху, я дома! Соскучилась. Как ты?'])
+      :auto?'Пуховые дни кончились. Как ты? Если нужно ещё отдохнуть — нажми на меня.':'Вот и славно! Выбери одно маленькое дело, когда захочешь. Я рядом.';
+    render();
+    if(trip){if(roomVisible())owlAct('arrive',2200);else owlArriveLater=true}
+    else if(roomVisible()){owlAct('stretch',1800);setTimeout(cheer,900)}
+  }
+  let pauseAsk=null;
+  function openPause(kind){
+    const el=$('pauseSheet');pauseAsk=kind||null;const k=PAUSE_KIND[kind];
+    const top=`<div class="ed-top"><span></span><span class="grab"></span><button class="secondary ed-save" type="button" data-ps="close">Не сейчас</button></div>`;
+    const body=!k?`<h3>Пауза</h3><p class="gmeta">Что у нас случилось?</p>
+      <div class="pause-kinds"><button type="button" data-pk="sick"><svg aria-hidden="true"><use href="#i-plaid"/></svg><b>Болею или нет сил</b><span>Пуховые дни: сова рядом, под пледом</span></button>
+      <button type="button" data-pk="trip"><svg aria-hidden="true"><use href="#i-suitcase"/></svg><b>Уезжаю</b><span>Отпуск: сова улетает в гости</span></button></div>`
+      :`<h3>${k.name}</h3><p class="pause-legend">${k.legend}</p><ul class="pause-what">${k.what.map(w=>`<li>${w}</li>`).join('')}</ul>
+      <p class="gmeta">${kind==='trip'?'Надолго уезжаешь?':'Сколько отдыхаем?'}</p>
+      <div class="pause-len">${k.len.map(([l,d])=>`<button class="${d?'secondary':'primary'}" type="button" data-ps="${d}">${l}</button>`).join('')}</div>`;
+    el.innerHTML=`<div class="sheet pause-sheet" role="dialog" aria-modal="true" aria-label="${k?k.name:'Пауза'}">${top}${body}</div>`;
+    sheetShow(el);document.body.style.overflow='hidden';
+  }
+  function closePause(){sheetHide($('pauseSheet'));document.body.style.overflow=''}
+  $('pauseSheet').addEventListener('click',e=>{
+    if(e.target===$('pauseSheet'))return closePause();
+    const pk=e.target.closest('[data-pk]');if(pk)return openPause(pk.dataset.pk);
+    const b=e.target.closest('[data-ps]');if(!b)return;const k=b.dataset.ps,kind=pauseAsk;
+    closePause();if(k==='close')return;
+    if(view!=='home')go('home');if(pane)showPane(0);window.scrollTo({top:0,behavior:'smooth'});
+    setTimeout(()=>kind==='trip'?tripStart(+k):pauseStart(+k,'sick'),400);
+  });
+  // «Мне лучше»: the owl is glad and asks whether Sofia is ready — the pause ends only on «Да, потихоньку»
+  function pauseBetter(){
+    if(!S.pause)return;if(S.pause.kind==='trip')return pauseEnd(false);
+    S.pause.ask=true;sayOverride=pick(['Ура, тебе лучше! Я так рада!','Ух-ху! Тебе лучше? Как же я рада!']);render();owlFace('love');
+  }
+  function pauseStay(){if(!S.pause)return;S.pause.ask=false;sayOverride=pick(['Конечно. Отдыхай, дела подождут. Я рядом.','Хорошо, ещё поваляемся под пледом.']);render()}
+  // the card under the room while the pause lasts
+  function pauseCard(){
+    const u=S.pause.until,trip=pauseKind()==='trip';
+    return trip?`<div class="pause-card trip"><b>Отпуск</b><span>${u?`До ${fmtDay(u)}. `:''}Сова в гостях у тётушки, дом спит: фонарик ждёт, сроки стоят. Хорошей поездки!</span>
+      <button class="secondary" type="button" data-act="pauseEnd">Я вернулась</button></div>`
+      :S.pause.ask?`<div class="pause-card"><b>Тебе лучше!</b><span>Готова потихоньку вернуться к делам?</span>
+      <div class="pause-ask"><button class="primary" type="button" data-act="pauseEnd">Да, потихоньку</button><button class="secondary" type="button" data-act="pauseStay">Ещё отдохну</button></div></div>`
+      :`<div class="pause-card"><b>Пуховые дни</b><span>${u?`До ${fmtDay(u)}. `:''}Сова не голодает, фонарик ждёт, сроки стоят. Отдыхай и поправляйся.</span>
+      <button class="secondary" type="button" data-act="pauseBetter">Мне лучше</button></div>`;
+  }
+  // a postcard from the trip: read in the chat, no leaves
+  function Pc1(){$('chatSub').textContent='открытка из елового леса';const l=letter('card'),n=(l&&l.n||1)-1;
+    say(TRIP_CARDS[n%TRIP_CARDS.length]);later(()=>finishBtn('Скучаю!'),700)}
+
+  /* ---------- v59: the jar of fireflies — a quiet piggy bank of things done ----------
+     S.jar = [{id (the task), title, at}], newest last, up to JAR_MAX. A task done → a firefly; undone the same day → it flies away.
+     The jar shows up to JAR_SHOW fireflies; tapping it, the owl remembers what one of them was for. First start: filled from tasks already done. */
+  const JAR_MAX=1000,JAR_SHOW=26;
+  let jarTap=0,jarNew=false;
+  function jarInit(){if(S.jar)return;if(S.onboarded&&!tourOn)sayOverride='Смотри: на полочке банка светлячков! Каждое сделанное дело — светлячок. Нажми на неё.';S.jar=S.tasks.filter(x=>x.done&&x.doneAt).sort((a,b)=>a.doneAt-b.doneAt).map(x=>({id:x.id,title:x.title,at:x.doneAt}))}
+  function jarAdd(x){jarInit();S.jar.push({id:x.id,title:x.title,at:now()});if(S.jar.length>JAR_MAX)S.jar.splice(0,S.jar.length-JAR_MAX);jarNew=true}
+  function jarDrop(x){jarInit();for(let i=S.jar.length-1;i>=0;i--)if(S.jar[i].id===x.id&&dayKey(S.jar[i].at)===today()){S.jar.splice(i,1);return}}
+  // fixed places inside the glass, so the jar looks the same each time; the newest ones are on top
+  function jarSpot(i){const r=(i*7919)%1000/1000,q=(i*104729)%1000/1000,row=Math.floor(i/5);return [312+r*24,124-Math.min(30,row*6)-q*5]}
+  function renderJar(){
+    jarInit();const n=S.jar.length,show=Math.min(JAR_SHOW,n);
+    let h='';for(let i=0;i<show;i++){const [x,y]=jarSpot(i);h+=`<circle class="fly" style="--d:${(-(i*0.53)%4).toFixed(2)}s;--s:${(3+(i%5)*.6).toFixed(1)}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.7"/>`}
+    $('jarFlies').innerHTML=h;
+    $('jar').setAttribute('aria-label',n?`Банка светлячков: ${cnt(n,'светлячок','светлячка','светлячков')} — столько дел сделано`:'Пустая банка для светлячков');
+    $('scene').dataset.jar=n?'1':'0';
+    if(jarNew){jarNew=false;const j=$('jar');j.classList.remove('new');void j.getBoundingClientRect();j.classList.add('new');setTimeout(()=>j.classList.remove('new'),1600)}
+  }
+  function jarTalk(){
+    jarInit();const n=S.jar.length;
+    if(!n)return 'Это банка для светлячков. Сделаешь дело — прилетит первый.';
+    if(jarTap++%4===0)return `В банке ${cnt(n,'светлячок','светлячка','светлячков')}. Каждый — сделанное дело. Нажми ещё — расскажу, за что.`;
+    const pickI=n<=3?Math.floor(Math.random()*n):n-1-Math.floor(Math.random()*Math.min(n,60)),f=S.jar[pickI];
+    const d=new Date(f.at).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+    return pick([`Этот светлячок — за «${short(f.title,30)}». Это было ${d}.`,`Вот этот прилетел ${d}: «${short(f.title,30)}». Помнишь?`,`«${short(f.title,30)}» — ${d}. Ты молодец.`]);
   }
 
   /* ---------- Sofia's build only: backup copy and a gentle reminder. Uses the DEMO hooks, which are empty in her build ---------- */
@@ -2348,14 +2530,9 @@ ${JSON.stringify(backupPack())}`}
 
   load();
   S.goals=S.goals||[];S.pantry=S.pantry||{};S.evenings=S.evenings||[];if(!S.lastFed)S.lastFed=Date.now()+(S.offset||0);if(S.sick===undefined)S.sick=null;
-  // v23: garden beds became a pot on the windowsill — old plants turn into indoor ones, unsold harvest into feathers
-  S.goals.forEach(g=>{if(PLANT_OLD[g.plant])g.plant=PLANT_OLD[g.plant]});
   if(typeof S.books==='number')delete S.books; // v55: the shop's book catalogue is gone; her own books live in the library
-  [['geranium','mandarin'],['amaryllis','mango']].forEach(([a,b])=>{const q=S.pantry['seed_'+a];if(q){S.pantry['seed_'+b]=(S.pantry['seed_'+b]||0)+q;delete S.pantry['seed_'+a]}});
-  if(S.pantry.crop){S.feathers+=5*S.pantry.crop;delete S.pantry.crop}
-  migrateGoals(S); // v27: a goal's stages became real tasks, every goal has a deadline
   if(DEMO.boot)DEMO.boot();
-  migrateGoals(S);
+  S.goals.forEach(g=>{if(!g.due)g.due=dayKey((g.created||Date.now())+84*D)}); // every goal has a deadline (also in a restored copy)
   render();
   showPane(0); // the owl is the middle screen: without this the room would open on the shop
   if(!S.toured)setTimeout(startTour,700);

@@ -107,7 +107,6 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .st{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;background:var(--paper);color:var(--paper-ink);border:1px solid var(--line);border-radius:16px;padding:9px 10px;min-width:0}
 .st small{display:block;font-size:12px;font-weight:800;color:var(--paper-muted);letter-spacing:.03em}
 .st b{display:block;font-family:var(--display);font-size:16px;font-weight:700;line-height:1.2;white-space:nowrap}
-.mood-dot{display:block;width:22px;height:22px;border-radius:50%;margin:3px;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
 #walletChip.pulse{animation:pulse .6s ease}
 .gain{position:absolute;right:16px;font-family:var(--display);font-weight:700;color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:3px 10px;animation:rise 1.4s ease forwards;pointer-events:none;top:auto;bottom:120px}
 .munch{position:absolute;width:42px;height:42px;pointer-events:none;z-index:3;animation:munch 1.1s ease-in forwards}
@@ -214,6 +213,20 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .peek .pk-acts button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;min-height:36px;padding:0 14px;font:inherit;font-weight:800;font-size:14px}
 .peek .pk-acts button.pk-main{background:var(--accent);border-color:var(--accent);color:#3A2410}
 
+
+/* v59: the jar of fireflies on the wall shelf */
+.jar{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.jar .fly{fill:#F4FF9E;filter:drop-shadow(0 0 2px #E9FF7A);animation:fly var(--s) ease-in-out infinite alternate;animation-delay:var(--d);transform-box:fill-box}
+.jar .jar-glow{opacity:calc(.35 + var(--eve) * .55);transition:opacity .6s}
+.scene[data-jar="0"] .jar .jar-glow{opacity:0}
+.scene[data-night="1"] .jar .fly{fill:#F8FFB8;filter:drop-shadow(0 0 3px #E9FF7A)}
+.jar.new .jar-glow{animation:jarNew 1.6s ease}
+.jar.new .fly:last-child{animation:flyIn 1.4s ease-out}
+@keyframes fly{0%{transform:translate(0,0);opacity:.55}50%{opacity:1}100%{transform:translate(2.5px,-3px);opacity:.75}}
+@keyframes flyIn{0%{transform:translate(-40px,-50px);opacity:0}30%{opacity:1}100%{transform:none}}
+@keyframes jarNew{0%,100%{opacity:.35}35%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.jar .fly{animation:none}}
+
 /* Mars's shop (the left screen of the room), the streak lantern, the bookshelf */
 .today[hidden],.shopsec[hidden]{display:none}
 .shopsec{display:flex;flex-direction:column;gap:10px}
@@ -287,13 +300,11 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .scene[data-shelf="1"] .room .decor-shelf{display:inline}
 @keyframes mBreath{50%{transform:scale(1.012,1.022)}}
 @keyframes mTilt{0%,38%,62%,100%{transform:rotate(0)}45%,55%{transform:rotate(-3.5deg)}}
-@keyframes mNod{0%,100%{transform:rotate(5deg) translateY(2px)}50%{transform:rotate(7deg) translateY(4px)}}
 @keyframes mTail{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg)}}
 @keyframes mBlink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
 @keyframes mPurr{50%{transform:rotate(3deg) translateY(1.5px)}}
 @keyframes mShrug{30%{transform:rotate(-5deg)}70%{transform:rotate(4deg)}}
 @keyframes mHeart{0%{opacity:0;transform:translateY(8px)}25%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
-@keyframes mZ{0%,100%{opacity:.35}50%{opacity:1}}
 @keyframes flickBig{0%,100%{transform:scale(1.25,1.3) rotate(-2deg)}50%{transform:scale(1.15,1.42) rotate(2deg)}}
 @keyframes spark{0%,100%{opacity:.2;transform:scale(.5)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
 @keyframes litUp{0%{opacity:0}40%{opacity:1}}
@@ -341,7 +352,7 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .owl-svg .belly{transform-box:view-box;transform-origin:110px 158px}
 .owl-svg .beak,.owl-svg .beak-open{transform-box:view-box;transform-origin:110px 108px}
 .owl-svg .puff{transform-box:view-box;transform-origin:110px 124px;transform:scale(.8);opacity:0;transition:opacity .35s ease,transform .55s cubic-bezier(.3,1.7,.5,1)}
-.owl-svg .happy-eye,.owl-svg .blush,.owl-svg .tear,.owl-svg .brow,.owl-svg .brow-sad,.owl-svg .anger,.owl-svg .ruffle,.owl-svg .sleep-eye,.owl-svg .zzz,.owl-svg .beg,.owl-svg .beak-open,.owl-svg .scarf,.owl-svg .fever,.owl-svg .sick-gear,.owl-svg .fume{opacity:0;transition:opacity .45s ease}
+.owl-svg .happy-eye,.owl-svg .joy,.owl-svg .j-star,.owl-svg .j-heart,.owl-svg .blush,.owl-svg .tear,.owl-svg .brow,.owl-svg .brow-sad,.owl-svg .anger,.owl-svg .ruffle,.owl-svg .sleep-eye,.owl-svg .zzz,.owl-svg .beg,.owl-svg .beak-open,.owl-svg .scarf,.owl-svg .fever,.owl-svg .sick-gear,.owl-svg .fume{opacity:0;transition:opacity .45s ease}
 .owl-svg .beak,.owl-svg .pupil-g,.owl-svg .eyes-open,.owl-svg .eye{transition:opacity .3s ease}
 .owl-svg .anger,.owl-svg .zzz text,.owl-svg .fume circle{transform-box:fill-box;transform-origin:50% 50%}
 .scene[data-scarf="1"] .owl-svg .scarf{opacity:1}
@@ -351,8 +362,11 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .scene[data-mood="ok"] .pupil{animation:look 9s ease-in-out infinite}
 
 /* happy */
+/* v59: happy — open eyes with cheeks (the sparkle is only for a moment of joy, Ilya 4.12: always on, it looked teary); every ~11 s she squints with pleasure for a moment */
 .scene[data-mood="happy"] .eyes-open{opacity:0}
-.scene[data-mood="happy"] .happy-eye,.scene[data-mood="happy"] .blush{opacity:1}
+.scene[data-mood="happy"] .blush,.scene[data-mood="happy"] .joy{opacity:1}
+.scene[data-mood="happy"] .joy{animation:squintJoy 11s ease-in-out infinite}
+.scene[data-mood="happy"] .happy-eye{animation:squint 11s ease-in-out infinite}
 .scene[data-mood="happy"] .bob{animation:hop 1.8s ease-in-out infinite}
 .scene[data-mood="happy"] .head,.scene[data-mood="happy"] .head-b{animation:headHappy 3.6s ease-in-out infinite}
 .scene[data-mood="happy"] .wing-l{animation:flapL 1.8s ease-in-out infinite}
@@ -517,10 +531,6 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .room .confetti{opacity:0;transition:opacity .5s}
 .scene[data-all="1"] .room .confetti{opacity:1}
 .scene[data-mood="sulky"] .room .cloud{opacity:1}
-.scene[data-mood="sad"] .mood-dot,.scene[data-mood="hungry"] .mood-dot{background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
-.scene[data-mood="sulky"] .mood-dot{background:var(--danger);box-shadow:0 0 0 4px color-mix(in srgb,var(--danger) 25%,transparent)}
-.scene[data-mood="sleep"] .mood-dot{background:var(--calm);box-shadow:0 0 0 4px color-mix(in srgb,var(--calm) 25%,transparent)}
-.scene[data-mood="angry"] .mood-dot,.scene[data-mood="sick"] .mood-dot{background:var(--danger);box-shadow:0 0 0 4px color-mix(in srgb,var(--danger) 25%,transparent)}
 .decor-yarn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lantern .halo,.lantern .eve{pointer-events:none}
 .decor-yarn .yarn-ball{transform-box:fill-box;transform-origin:center}
@@ -619,6 +629,32 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .room .snowfall circle{animation:snowFall var(--s,8s) linear var(--d,0s) infinite}
 @keyframes snowFall{0%{transform:translate(0,-30px)}50%{transform:translate(6px,85px)}100%{transform:translate(-2px,200px)}}
 @media (prefers-reduced-motion:reduce){.room .snowfall circle{animation:none}}
+
+
+/* v59: moments of joy. spark — a task done or a purchase: sparkles pop in open eyes. love — the whole day done, a goal reached,
+   a book finished, a medal: hearts. Both win over the mood for a moment (pupils, lids and closed eyes step aside). */
+.owl-svg .j-star,.owl-svg .j-heart{transform-box:fill-box;transform-origin:50% 50%}
+.scene.spark .eyes-open,.scene.love .eyes-open{animation:hideBrief 2.4s ease}
+.scene.spark .joy,.scene.love .joy{animation:showBrief 2.4s ease}
+.scene.spark .happy-eye,.scene.love .happy-eye,.scene.spark .sleep-eye,.scene.love .sleep-eye,.scene.spark .brow-sad,.scene.love .brow-sad,.scene.spark .tear,.scene.love .tear{animation:gone 2.4s}
+.scene.spark .blush,.scene.love .blush{animation:showBrief 2.4s ease}
+.scene.spark .j-star{opacity:1;animation:starPop .8s ease-in-out 3}
+.scene.spark .j-heart{opacity:0}
+.scene.love .eyes-open,.scene.love .joy,.scene.love .blush{animation-duration:3.2s}
+.scene.love .j-star{opacity:0}
+.scene.love .j-heart{opacity:1;animation:heartBeat .8s ease-in-out 4}
+/* fed — just eaten: calm, content open eyes with cheeks, no sparkle */
+.scene.fed .eyes-open{animation:hideBrief 2.6s ease}
+.scene.fed .joy,.scene.fed .blush{animation:showBrief 2.6s ease}
+.scene.fed .j-star,.scene.fed .j-heart{opacity:0}
+.scene.fed .happy-eye,.scene.fed .brow-sad,.scene.fed .tear{animation:gone 2.6s}
+/* closed ^^ eyes: tickle, a pat, the yarn, eating — the open joyful eyes step aside */
+.scene.tickle .joy,.scene.heal .joy,.scene.tangle .joy,.scene.poke .joy,.scene.eat .joy{animation:gone 2.4s}
+.scene[data-mood="happy"].tickle .happy-eye,.scene[data-mood="happy"].heal .happy-eye,.scene[data-mood="happy"].poke .happy-eye,.scene[data-mood="happy"].tangle .happy-eye{animation:showBrief 2.2s ease}
+@keyframes squint{0%,86%{opacity:0}88%,96%{opacity:1}98%,100%{opacity:0}}
+@keyframes squintJoy{0%,86%{opacity:1}88%,96%{opacity:0}98%,100%{opacity:1}}
+@keyframes starPop{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.25) rotate(45deg)}}
+@keyframes heartBeat{0%,100%{transform:scale(1)}30%{transform:scale(1.3)}60%{transform:scale(.95)}}
 
 /* Today card and task rows, swipes */
 .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 4px}
@@ -766,17 +802,14 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 @keyframes doorShine{0%,100%{opacity:0}50%{opacity:1}}
 .xscene{flex-shrink:0}
 .xscene .bubble{margin-top:12px;cursor:default}
-.back .back-owl{margin-left:auto;padding:6px 14px}
 .hall-door{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hall-door .door-glow{animation:doorShine 2.6s ease-in-out infinite}
 .hall-night{display:none}
 .xscene[data-night="1"] .hall-night{display:inline}
-.hall-note{margin-top:-4px}
 /* the fireplace: out — cold logs; ember — a red glow; lit — flames; .blaze — a flare after a log; .throw — the log flies in */
 .lib-scene .hearth,.lib-scene .woodpile,.lib-scene .lib-owl,.lib-scene .portrait,.lib-scene .spine{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.lib-scene .flames,.lib-scene .embers,.lib-scene .fire-glow,.lib-scene .ready-log{display:none}
-.lib-scene[data-fire="lit"] .flames,.lib-scene[data-fire="lit"] .fire-glow,.lib-scene[data-fire="ember"] .embers,.lib-scene[data-fire="ember"] .fire-glow,.lib-scene[data-ready="1"] .ready-log,.lib-scene.throw .ready-log{display:inline}
-.lib-scene[data-fire="ember"] .fire-glow{opacity:.35}
+.lib-scene .flames,.lib-scene .embers,.lib-scene .ready-log{display:none}
+.lib-scene[data-fire="lit"] .flames,.lib-scene[data-fire="ember"] .embers,.lib-scene[data-ready="1"] .ready-log,.lib-scene.throw .ready-log{display:inline}
 .lib-scene .flames path{transform-box:fill-box;transform-origin:50% 100%;animation:flick 1.4s ease-in-out infinite alternate}
 .lib-scene .flames path:nth-child(2){animation-duration:1.1s;animation-delay:-.4s}
 .lib-scene .flames path:nth-child(3){animation-duration:1.25s;animation-delay:-.8s}
@@ -787,13 +820,11 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .lib-scene .ready-log{transform-box:fill-box;transform-origin:center}
 .lib-scene.throw .ready-log{animation:throwLog .56s cubic-bezier(.4,0,.7,1) forwards}
 .lib-scene.blaze .flames{transform-box:fill-box;transform-origin:50% 100%;animation:blaze 1.3s ease-out}
-.lib-scene.blaze .fire-glow{animation:blazeGlow 1.3s ease-out}
 @keyframes flick{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(.94,1.06) skewX(2deg)}100%{transform:scale(1.04,.93) skewX(-2deg)}}
 @keyframes glow{from{opacity:.45}to{opacity:1}}
 @keyframes readyPulse{0%,100%{opacity:1}50%{opacity:.75}}
 @keyframes throwLog{0%{transform:none;opacity:1}60%{transform:translate(-30px,-16px) rotate(-30deg);opacity:1}100%{transform:translate(-40px,-2px) rotate(-50deg) scale(.7);opacity:0}}
 @keyframes blaze{0%{transform:scale(1)}25%{transform:scale(1.35,1.5)}100%{transform:scale(1)}}
-@keyframes blazeGlow{0%{opacity:1}25%{opacity:1;transform:scale(1.2)}100%{opacity:1}}
 /* the rocking chair rocks; at night the owl dozes over her book */
 .lib-scene .rocker{transform-box:fill-box;transform-origin:50% 100%;animation:rock 4.2s ease-in-out infinite}
 @keyframes rock{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
@@ -901,7 +932,6 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 @keyframes throwArc{0%{transform:none;opacity:1}45%{transform:translate(-18px,-46px) rotate(-60deg)}85%{transform:translate(-34px,-12px) rotate(-130deg) scale(.8);opacity:1}100%{transform:translate(-36px,-6px) rotate(-150deg) scale(.6);opacity:0}}
 .lib-scene .tap-hint{display:none}
 .lib-scene .tap-hint{display:none!important} /* v58: the norm log flies in by itself — no hint needed */
-@keyframes hintBob{0%,100%{transform:none}50%{transform:translateY(4px)}}
 .lib-scene .rl-ring{transform-box:fill-box;transform-origin:center;animation:ringPulse 1.4s ease-out infinite}
 @keyframes ringPulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.4);opacity:0}}
 .lib-scene.ready-new .ready-log{animation:logDrop .9s cubic-bezier(.3,1.5,.5,1) both}
@@ -930,6 +960,105 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .ajar-halo,.ajar-spill{animation:ajarBreath 3.2s ease-in-out infinite}
 @keyframes ajarBreath{0%,100%{opacity:.75}50%{opacity:1}}
 .scene[data-away="1"] #owlSvg,.scene[data-away="1"] .yarn-tangle{display:none}
+
+
+/* v59: the tree's lights. Garlands are bought (data-orn), the small lights come with the tree; Sofia can take any off.
+   How they shine — data-gmode on the hall: blink (default), chase (a running light), steady, off. */
+.hall-scene .xmas-lights,.hall-scene .xg{display:none}
+.hall-scene[data-orn~="lights"] .xmas-lights,.hall-scene[data-orn~="gar_warm"] .xg-warm,.hall-scene[data-orn~="gar_multi"] .xg-multi{display:inline}
+.hall-scene .xg .gb{animation:twinkle 1.6s ease-in-out infinite alternate;animation-delay:calc(var(--i) * -.37s)}
+.hall-scene[data-gmode="chase"] .xmas .bulb,.hall-scene[data-gmode="chase"] .xg .gb{animation:chase 2.4s linear infinite;animation-delay:calc(var(--i,0) * .12s)}
+.hall-scene[data-gmode="chase"] .xmas .bulb:nth-of-type(3n){animation-delay:-.8s}.hall-scene[data-gmode="chase"] .xmas .bulb:nth-of-type(3n+1){animation-delay:-1.6s}
+.hall-scene[data-gmode="steady"] .xmas .bulb,.hall-scene[data-gmode="steady"] .xg .gb{animation:none;opacity:1}
+.hall-scene[data-gmode="off"] .xmas .bulb,.hall-scene[data-gmode="off"] .xg .gb{animation:none;opacity:.45;filter:saturate(.35) brightness(.8)}
+.hall-scene[data-gmode="off"] .xmas .gh,.hall-scene[data-gmode="off"] .xg .gg{display:none}
+@keyframes chase{0%,100%{opacity:.3}8%,16%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.hall-scene .xmas .bulb,.hall-scene .xg .gb{animation:none!important}}
+/* the tree sheet */
+.tree-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tree-row{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-weight:700;text-align:left}
+.tree-row .check{width:28px;height:28px}
+.tree-row .check svg{width:16px;height:16px;opacity:0}
+.tree-row.on .check{background:var(--ok);border-color:var(--ok)}
+.tree-row.on .check svg{opacity:1;color:#fff}
+.tree-row:not(.on){color:var(--muted)}
+.tree-row:not(.on) .tree-ico{opacity:.45;filter:grayscale(.6)}
+.tree-ico{width:34px;height:34px;flex:none}
+.tree-ico.lights{border-radius:50%;background:radial-gradient(circle at 30% 40%,#FFD27A 0 3px,transparent 4px),radial-gradient(circle at 65% 30%,#FFB98A 0 3px,transparent 4px),radial-gradient(circle at 55% 70%,#F7C6D0 0 3px,transparent 4px),radial-gradient(circle,#2F5E44 0 16px,transparent 17px)}
+.tree-h{margin-top:4px}
+.tree-sheet .seg .segb{padding:8px 4px;font-size:13px}
+
+/* v59: «Пуховые дни» — the owl wrapped in a checked blanket, a mug of tea steaming beside her, Mars's sign on the counter */
+.owl-svg .pause-plaid{opacity:0;transform:translateY(-34px);transition:opacity .5s ease,transform .9s cubic-bezier(.3,1.3,.5,1)}
+.scene[data-pause="1"] .owl-svg .pause-plaid{opacity:1;transform:none}
+.scene[data-pause="1"] .owl-svg .wing{opacity:0;transition:opacity .4s ease}
+.pause-tea,.pause-sign{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s ease,visibility .6s}
+.scene[data-pause="1"] .pause-tea,.scene[data-pause="1"] .pause-sign{opacity:1;visibility:visible}
+.scene[data-pause="1"] .decor-yarn,.scene[data-pause="1"] .yarn-tangle{display:none}
+.pause-tea .steam path{animation:steam 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.pause-tea .steam path:nth-child(2){animation-delay:-1.6s}
+@keyframes steam{0%{opacity:0;transform:translateY(4px) scaleY(.8)}30%{opacity:.8}100%{opacity:0;transform:translateY(-10px) scaleY(1.1)}}
+/* cozy: content eyes with cheeks (no sparkle), slow breathing, the head leans into the blanket */
+.scene[data-mood="cozy"] .eyes-open{opacity:0}
+.scene[data-mood="cozy"] .joy,.scene[data-mood="cozy"] .blush{opacity:1}
+.scene[data-mood="cozy"] .bob{animation:cozyBreath 5.5s ease-in-out infinite}
+.scene[data-mood="cozy"] .head,.scene[data-mood="cozy"] .head-b{animation:cozyHead 9s ease-in-out infinite}
+.scene[data-mood="cozy"] .joy{animation:squintJoy 9s ease-in-out infinite}
+.scene[data-mood="cozy"] .happy-eye{animation:squint 9s ease-in-out infinite}
+@keyframes cozyBreath{0%,100%{transform:none}50%{transform:translateY(-2px) scale(1.012)}}
+@keyframes cozyHead{0%,100%{transform:rotate(0)}40%,60%{transform:rotate(-6deg)}}
+/* the start: a yawn, the blanket falls on her shoulders; the end: she stretches and throws it off */
+.scene.yawn .beak-open{animation:showBrief 1.6s ease}
+.scene.yawn .beak{animation:hideBrief 1.6s ease}
+.scene.yawn .joy,.scene.yawn .eyes-open{animation:hideBrief 1.6s ease}
+.scene.yawn .happy-eye{animation:showBrief 1.6s ease}
+.scene.yawn .react{animation:yawnBody 1.6s ease-in-out}
+.scene.stretch .react{animation:stretchBody 1.8s ease-in-out}
+.scene.stretch .wing-l{animation:flapL .45s ease-in-out 3}
+.scene.stretch .wing-r{animation:flapR .45s ease-in-out 3}
+@keyframes yawnBody{0%,100%{transform:none}40%{transform:translateY(-6px) scaleY(1.04)}}
+@keyframes stretchBody{0%,100%{transform:none}35%{transform:translateY(-10px) scaleY(1.06)}65%{transform:translateY(2px) scaleY(.97)}}
+@media (prefers-reduced-motion:reduce){.pause-tea .steam path,.scene[data-mood="cozy"] .bob,.scene[data-mood="cozy"] .head{animation:none}}
+/* the sheet and the card under the room */
+.pause-legend{font-family:Lora,serif;font-style:italic;line-height:1.45;margin:0}
+.pause-what{margin:0;padding-left:20px;line-height:1.6;font-weight:600}
+.pause-len{display:flex;flex-direction:column;gap:8px}
+.pause-card{display:flex;flex-direction:column;gap:6px;padding:14px 16px;margin-bottom:12px;border-radius:18px;border:1.5px dashed #B65A46;background:color-mix(in srgb,#B65A46 8%,var(--surface))}
+.pause-card b{font-family:Lora,serif;font-size:18px;color:var(--ink)}
+.pause-card span{color:var(--muted);font-weight:600;line-height:1.4}
+.pause-card button{align-self:flex-start;margin-top:4px}
+.care-feed .care-pause svg{width:22px;height:22px}
+
+/* v59: «Отпуск» — the owl flies off with her suitcase; the room stays empty (a feather on the rug); she comes back the same way */
+.owl-svg .suitcase{opacity:0;transform-box:view-box;transform-origin:180px 150px}
+.scene[data-pause="trip"] #owlSvg{visibility:hidden}
+.scene[data-pause="trip"] .pause-sign{opacity:1;visibility:visible}
+.pause-sign .ps-trip,.scene[data-pause="trip"] .pause-sign .ps-sick{display:none}
+.scene[data-pause="trip"] .pause-sign .ps-trip{display:inline}
+.trip-feather{opacity:0;visibility:hidden;transition:opacity .8s ease 1s}
+.scene[data-pause="trip"] .trip-feather{opacity:1;visibility:visible}
+.scene.depart .suitcase,.scene.arrive .suitcase{opacity:1}
+.scene.depart .wing-r,.scene.arrive .wing-r{animation:none;transform:rotate(-18deg)}
+.scene.depart .wing-l{animation:flapL .3s ease-in-out 8}
+.scene.depart .owl{animation:flyOff 2.6s cubic-bezier(.5,0,.7,.4) forwards}
+.scene.arrive .wing-l{animation:flapL .3s ease-in-out 6}
+.scene.arrive .owl{animation:flyIn 2.2s cubic-bezier(.2,.7,.3,1)}
+.scene.arrive .suitcase{animation:suitDrop 2.2s ease forwards}
+@keyframes flyOff{0%{transform:none;opacity:1}25%{transform:translateY(6px) scaleY(.94)}40%{transform:translateY(-14px)}100%{transform:translate(70px,-330px) scale(.55) rotate(12deg);opacity:0}}
+@keyframes flyIn{0%{transform:translate(-70px,-330px) scale(.55) rotate(-12deg);opacity:0}15%{opacity:1}75%{transform:translateY(-8px)}88%{transform:translateY(4px) scaleY(.95)}100%{transform:none}}
+@keyframes suitDrop{0%,80%{opacity:1}100%{opacity:0}}
+.pause-kinds{display:flex;flex-direction:column;gap:10px}
+.pause-kinds button{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:12px 14px;border:1.5px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink)}
+.pause-kinds svg{grid-row:1/3;width:38px;height:38px}
+.pause-kinds b{font-size:16px}
+.pause-kinds span{color:var(--muted);font-weight:600;font-size:14px}
+.pause-card.trip{border-color:#B9822F;background:color-mix(in srgb,#B9822F 8%,var(--surface))}
+/* she leaves and comes back glad: open happy eyes with a sparkle, no sad brows or tear */
+.scene.depart .eyes-open,.scene.arrive .eyes-open,.scene.depart .brow-sad,.scene.arrive .brow-sad,.scene.depart .tear,.scene.arrive .tear,.scene.depart .happy-eye,.scene.arrive .happy-eye{animation:gone 2.6s}
+.scene.depart .joy,.scene.arrive .joy,.scene.depart .blush,.scene.arrive .blush{opacity:1;animation:none}
+.scene.depart .lid,.scene.arrive .lid{animation:gone 2.6s}
+.pause-ask{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.pause-ask button{margin-top:0}
 
 /* v58: these lived in 99-demo.css by mistake and never reached Sofia's build — the week picture, smooth talk, «Показать все» */
 /* v36: «неделя в картинках» in the weekly review */
