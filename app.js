@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='79adcc01',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='770707b7',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -129,7 +129,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     // repeating tasks show up in today on their own
     if(!closed()&&!S.pause)S.tasks.forEach(x=>{if(x.repeat&&!x.planned&&repeatsOn(x,tk))x.planned=tk});
     if(!S.onboarded)return;
-    if(S.pause){S.tasks.forEach(x=>{if(x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});return} // no letters, no illness, no moved tasks — only her own reminders
+    if(S.pause){pauseEvening(t,tk);S.tasks.forEach(x=>{if(x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});return} // no letters, no illness, no moved tasks — only her own reminders
     // health: the second evening in a row with nothing done — the owl falls ill
     if(!S.gone&&!tourOn){
       const m=S.missStreak||0;
@@ -446,7 +446,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const out=sec('Срок прошёл',g.past)+sec('Срок сегодня',g.today)+sec('Срок завтра',g.tomorrow)+sec('На этой неделе',g.week)+sec('Позже',g.later)+sec('Без срока',g.none);
     $('calBody').innerHTML=out||'<div class="empty">Дел пока нет. Добавь первое кнопкой «+».</div>';
   }
-  const LETTER_NAME={morning:['Письмо от совы','Поговорим про сегодня'],evening:['Вечернее письмо','Как прошёл день и что завтра'],week:['Письмо: обзор недели','Оглянемся на неделю'],mars:['Записка от Марса','Про старый дом и один ключ'],card:['Открытка от совы','Из елового леса']};
+  const LETTER_NAME={morning:['Письмо от совы','Поговорим про сегодня'],evening:['Вечернее письмо','Как прошёл день и что завтра'],week:['Письмо: обзор недели','Оглянемся на неделю'],mars:['Записка от Марса','Про старый дом и один ключ'],card:['Открытка от совы','Из елового леса'],pread:['Вечер у камина','Один вопрос: читала сегодня?']};
   function renderMail(t){
     const lt=unreadLetters();
     $('letterBox').innerHTML=lt.length?lt.map(l=>`<div class="letter"><svg aria-hidden="true"><use href="#i-env"/></svg><div><b>${LETTER_NAME[l.kind][0]}</b><p>${LETTER_NAME[l.kind][1]}</p></div>
@@ -1136,7 +1136,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
    document.addEventListener('pointerup',()=>{es=null},{passive:true})}
 
   /* ---------- conversations (mirror the «Сценарии» sheet) ---------- */
-  const TALKS={card:{title:'Открытка',reward:0},morning:{title:'Утренний разговор',reward:3},evening:{title:'Вечерний разговор',reward:3},week:{title:'Обзор недели',reward:15},intro:{title:'Знакомство',reward:12},chat:{title:'Разговор с совой',reward:0},goal:{title:'Новая цель',reward:0},harvest:{title:'Цель достигнута',reward:20},goalcheck:{title:'Разговор о цели',reward:0},mars:{title:'Записка от Марса',reward:0}};
+  const TALKS={card:{title:'Открытка',reward:0},pread:{title:'Вечер у камина',reward:0},morning:{title:'Утренний разговор',reward:3},evening:{title:'Вечерний разговор',reward:3},week:{title:'Обзор недели',reward:15},intro:{title:'Знакомство',reward:12},chat:{title:'Разговор с совой',reward:0},goal:{title:'Новая цель',reward:0},harvest:{title:'Цель достигнута',reward:20},goalcheck:{title:'Разговор о цели',reward:0},mars:{title:'Записка от Марса',reward:0}};
   let T=null;
   const box=()=>$('answers');
   /* v37: smooth talk (Илья: the screen jumped on every answer). The answers panel keeps its height while it is empty,
@@ -1204,9 +1204,9 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const x=S.tasks.find(y=>y.id===it.key);if(x)x.planned=pd}
   function openTalk(kind,goal){
     if(!letter(kind)&&kind==='morning'){S.letters.push({id:uid(),kind,day:today(),read:false})}
-    T={kind,goal,free:(kind==='week'&&!letter('week'))||kind==='card'};$('chatTitle').textContent=TALKS[kind].title;$('chatSub').textContent=kind==='intro'?'сова рассказывает, как тут всё устроено':(S.owlName||'');
+    T={kind,goal,free:(kind==='week'&&!letter('week'))||kind==='card'||kind==='pread'};$('chatTitle').textContent=TALKS[kind].title;$('chatSub').textContent=kind==='intro'?'сова рассказывает, как тут всё устроено':(S.owlName||'');
     $('msgs').innerHTML='';boxReset();sheetShow($('chat'));document.body.style.overflow='hidden';
-    kind==='morning'?U1():kind==='evening'?V1():kind==='week'?N1():kind==='goal'?G1():kind==='harvest'?H1():kind==='goalcheck'?K1():kind==='mars'?Mr1():kind==='card'?Pc1():C1();
+    kind==='morning'?U1():kind==='evening'?V1():kind==='week'?N1():kind==='goal'?G1():kind==='harvest'?H1():kind==='goalcheck'?K1():kind==='mars'?Mr1():kind==='card'?Pc1():kind==='pread'?Pr1():C1();
   }
   function closeTalk(finished){
     if(!T)return;
@@ -1566,6 +1566,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   function Vread(next){const L=S.lib,n=L.norm,p=readToday(),rd=libBooks('reading');
     const days=()=>cnt(L.streak,'день','дня','дней');
     const fireOffer=()=>{if(fireState()==='lit')return next();
+      if(S.pause&&L.ready!==today()){say('Камин тихо тлеет и ждёт: в пуховые дни он не гаснет.');return later(next,600)}
       if(L.ready===today()){say('Бросим полено в огонь прямо сейчас?');
         return buttons([['Бросить',()=>{L.ready=null;fireFor(today());say(`Пш-ш! Камин горит ${days()} подряд.`);later(next,600)}],['Брошу сама в библиотеке',next]])}
       if((L.logs||0)>0&&L.streak){say(`Сегодня до нормы не дошли, камин тлеет. Подбросить полено из поленницы? Там ${L.logs}.`);
@@ -2242,7 +2243,8 @@ ${goalPart}
      a note lies on the floor, the round door glows. Sofia finds her by the fire; after that she comes home with Sofia.
      When Sofia does something in the library, a fed and calm owl comes in. Hungry, sad, sick or sulky — she stays home,
      she needs care there, so the library owl is always calm and no mood has to be carried over. At night she sleeps at home. */
-  const owlCalm=st=>st.hz==='green'&&!S.sick&&['ok','happy'].includes(st.mood);
+  // v59.4 (Sofia): on «Пуховые дни» reading by the fire is rest too — she may go there in her plaid
+  const owlCalm=st=>(S.pause&&S.pause.kind==='sick')||(st.hz==='green'&&!S.sick&&['ok','happy'].includes(st.mood));
   // about one evening in four or five, never two days running
   const owlDayRaw=t=>{const d=new Date(t);let x=Math.round(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/D)*7919+13;x^=x>>>16;x=Math.imul(x,0x7feb352d);x^=x>>>15;x=Math.imul(x,0x846ca68b);x^=x>>>16;return (x>>>0)%5<2};
   const owlAwayDay=t=>owlDayRaw(t)&&!owlDayRaw(t-D);
@@ -2270,7 +2272,7 @@ ${goalPart}
   }
   // the empty armchair explains where she is
   function libEmptyLine(st){
-    if(S.pause)return S.pause.kind==='trip'?'Кресло пустое. Сова в гостях у тётушки в еловом лесу.':'Кресло пустое. Сова в гостиной под пледом — рядом с тобой.';
+    if(S.pause&&S.pause.kind==='trip')return 'Кресло пустое. Сова в гостях у тётушки в еловом лесу.';
     if(st.mood==='sleep')return 'Кресло пустое. Сова спит в гостиной.';
     if(S.sick)return 'Кресло пустое. Сова болеет — ей сейчас не до книг.';
     if(st.hz!=='green')return 'Кресло пустое. Сова в гостиной — думает о мышке.';
@@ -2329,7 +2331,7 @@ ${goalPart}
     if(S.pause.fresh){S.pause.fresh=false;return 'Устраиваемся поудобнее. Пуховые дни начались!'}return PAUSE_LINES[pauseN++%PAUSE_LINES.length]};
   const tripLine=()=>{const u=S.pause.until;return `Совы нет: она в гостях у тётушки в еловом лесу. ${u?`Вернётся ${fmtDay(dayKey(keyToTime(u)+D))}.`:'Вернётся вместе с тобой.'}`};
   const pauseDays=()=>S.pause?Math.max(1,Math.round((keyToTime(today())-keyToTime(S.pause.from))/D)+1):0;
-  function pauseDay(tk){if(!S.pause)return;S.pause.fresh=false;S.rest=S.rest||{};S.rest[tk]=1;
+  function pauseDay(tk){if(!S.pause)return;S.pause.fresh=false;S.rest=S.rest||{};S.rest[tk]=1;S.letters=S.letters.filter(l=>l.kind!=='pread'||l.day===tk);
     // on a trip, a postcard every third day
     const n=Math.round((keyToTime(tk)-keyToTime(S.pause.from))/D);
     if(S.pause.kind==='trip'&&n>0&&n%3===2&&!S.letters.some(l=>l.kind==='card'&&l.day===tk)){S.letters.push({id:uid(),kind:'card',day:tk,read:false,n:S.pause.cards=(S.pause.cards||0)+1})}}
@@ -2361,7 +2363,7 @@ ${goalPart}
     S.rest=S.rest||{};S.rest[today()]=1;
     const trip=S.pause.kind==='trip';
     S.pause=null;S.afterPause=today();S.dueMoved=today(); // the first day back is light: nothing moves into today by itself
-    S.letters=S.letters.filter(l=>l.kind!=='card'||!l.read);save();
+    S.letters=S.letters.filter(l=>(l.kind!=='card'||!l.read)&&l.kind!=='pread');save();
     // no task right away (Ilya, 4.12): the owl is glad, and Sofia decides when to take something up
     sayOverride=trip?pick(['Я вернулась! Тётушка передаёт привет и шишку. Как съездила?','Ух-ху, я дома! Соскучилась. Как ты?'])
       :auto?'Пуховые дни кончились. Как ты? Если нужно ещё отдохнуть — нажми на меня.':'Вот и славно! Выбери одно маленькое дело, когда захочешь. Я рядом.';
@@ -2407,6 +2409,13 @@ ${goalPart}
       :`<div class="pause-card"><b>Пуховые дни</b><span>${u?`До ${fmtDay(u)}. `:''}Сова не голодает, фонарик ждёт, сроки стоят. Отдыхай и поправляйся.</span>
       <button class="secondary" type="button" data-act="pauseBetter">Мне лучше</button></div>`;
   }
+  // v59.4 (Sofia): on «Пуховые дни», from 20:00 — a quiet letter with one question, «Читала сегодня?» (if she reads at all)
+  function pauseEvening(t,tk){
+    if(!S.pause||S.pause.kind!=='sick'||hourOf(t)<EVE||hourOf(t)>=CLOSE||!libOn()||!libBooks('reading').length)return; // only when there is a book to ask about
+    if(!S.letters.some(l=>l.kind==='pread'&&l.day===tk))S.letters.push({id:uid(),kind:'pread',day:tk,read:false});
+  }
+  function Pr1(){$('chatSub').textContent='тихий вечер у камина';say(pick(['Как ты сегодня? Я спрошу только одно.','Тихий вечер. Только один вопрос.']));
+    later(()=>Vread(()=>{say(pick(['Спасибо. Спи сладко и поправляйся.','Вот и хорошо. Укрывайся потеплее, спокойной ночи.']));later(()=>finishBtn('Спокойной ночи'),600)}),700)}
   // a postcard from the trip: read in the chat, no leaves
   function Pc1(){$('chatSub').textContent='открытка из елового леса';const l=letter('card'),n=(l&&l.n||1)-1;
     say(TRIP_CARDS[n%TRIP_CARDS.length]);later(()=>finishBtn('Скучаю!'),700)}

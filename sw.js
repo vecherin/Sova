@@ -1,7 +1,7 @@
 // The owl works offline: everything is cached on install; after that the cache answers.
 // v59: a new version comes only as a whole — a new sw.js caches all its files at once and takes over on the next launch.
 // (Before, each file was refreshed in the background one by one, and a launch could mix an old styles.css with a new page.)
-const CACHE='sova-v59-d99dc25d';
+const CACHE='sova-v59-6b231cd2';
 const FILES=["./", "index.html", "styles.css", "app.js", "fonts.css", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "fonts/caveat-cyrillic-600-normal.woff2", "fonts/caveat-cyrillic-700-normal.woff2", "fonts/caveat-latin-600-normal.woff2", "fonts/caveat-latin-700-normal.woff2", "fonts/lora-cyrillic-600-normal.woff2", "fonts/lora-cyrillic-700-normal.woff2", "fonts/lora-latin-600-normal.woff2", "fonts/lora-latin-700-normal.woff2", "fonts/nunito-cyrillic-400-normal.woff2", "fonts/nunito-cyrillic-600-normal.woff2", "fonts/nunito-cyrillic-700-normal.woff2", "fonts/nunito-cyrillic-800-normal.woff2", "fonts/nunito-latin-400-normal.woff2", "fonts/nunito-latin-600-normal.woff2", "fonts/nunito-latin-700-normal.woff2", "fonts/nunito-latin-800-normal.woff2"];
 // v59.2: the files are fetched past the browser's HTTP cache (GitHub Pages lets it keep them 10 minutes) —
 // otherwise a new version could be cached with the old app.js and stay so until the next one
