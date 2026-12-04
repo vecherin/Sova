@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='770707b7',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='c597866d',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -224,6 +224,8 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   const PREVIEW={}; // texts for the demo mood preview
   function phrase(st){
     const next=st.items.find(x=>!x.done);
+    // v59.5 (Ilya): asleep, she says nothing by herself — only when Sofia taps her (owlPoke has the sleepy answers)
+    if(st.mood==='sleep'&&!tourOn)return S.pause&&S.pause.kind==='sick'?'Хр-р… (сова спит под пледом)':'Хр-р… (сова сладко спит, спрятав клюв в перья)'; // like Mars: «(Марс спит на прилавке)»
     if(S.pause&&!tourOn)return pauseLine();
     if(st.mood==='sick')return pick(['Апчхи… Я заболела. Мне нужно лекарство из лавки.','Мне плохо… Лекарство продаётся в лавке.']);
     if(st.mood==='angry')return pick(['Я голодная и злая! Покорми меня, пожалуйста.','Ух! Я так проголодалась, что уже злюсь.']);
