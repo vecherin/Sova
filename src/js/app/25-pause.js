@@ -23,7 +23,7 @@
     if(S.pause.fresh){S.pause.fresh=false;return 'Устраиваемся поудобнее. Пуховые дни начались!'}return PAUSE_LINES[pauseN++%PAUSE_LINES.length]};
   const tripLine=()=>{const u=S.pause.until;return `Совы нет: она в гостях у тётушки в еловом лесу. ${u?`Вернётся ${fmtDay(dayKey(keyToTime(u)+D))}.`:'Вернётся вместе с тобой.'}`};
   const pauseDays=()=>S.pause?Math.max(1,Math.round((keyToTime(today())-keyToTime(S.pause.from))/D)+1):0;
-  function pauseDay(tk){if(!S.pause)return;S.pause.fresh=false;S.rest=S.rest||{};S.rest[tk]=1;
+  function pauseDay(tk){if(!S.pause)return;S.pause.fresh=false;S.rest=S.rest||{};S.rest[tk]=1;S.letters=S.letters.filter(l=>l.kind!=='pread'||l.day===tk);
     // on a trip, a postcard every third day
     const n=Math.round((keyToTime(tk)-keyToTime(S.pause.from))/D);
     if(S.pause.kind==='trip'&&n>0&&n%3===2&&!S.letters.some(l=>l.kind==='card'&&l.day===tk)){S.letters.push({id:uid(),kind:'card',day:tk,read:false,n:S.pause.cards=(S.pause.cards||0)+1})}}
@@ -55,7 +55,7 @@
     S.rest=S.rest||{};S.rest[today()]=1;
     const trip=S.pause.kind==='trip';
     S.pause=null;S.afterPause=today();S.dueMoved=today(); // the first day back is light: nothing moves into today by itself
-    S.letters=S.letters.filter(l=>l.kind!=='card'||!l.read);save();
+    S.letters=S.letters.filter(l=>(l.kind!=='card'||!l.read)&&l.kind!=='pread');save();
     // no task right away (Ilya, 4.12): the owl is glad, and Sofia decides when to take something up
     sayOverride=trip?pick(['Я вернулась! Тётушка передаёт привет и шишку. Как съездила?','Ух-ху, я дома! Соскучилась. Как ты?'])
       :auto?'Пуховые дни кончились. Как ты? Если нужно ещё отдохнуть — нажми на меня.':'Вот и славно! Выбери одно маленькое дело, когда захочешь. Я рядом.';
@@ -101,6 +101,13 @@
       :`<div class="pause-card"><b>Пуховые дни</b><span>${u?`До ${fmtDay(u)}. `:''}Сова не голодает, фонарик ждёт, сроки стоят. Отдыхай и поправляйся.</span>
       <button class="secondary" type="button" data-act="pauseBetter">Мне лучше</button></div>`;
   }
+  // v59.4 (Sofia): on «Пуховые дни», from 20:00 — a quiet letter with one question, «Читала сегодня?» (if she reads at all)
+  function pauseEvening(t,tk){
+    if(!S.pause||S.pause.kind!=='sick'||hourOf(t)<EVE||hourOf(t)>=CLOSE||!libOn()||!libBooks('reading').length)return; // only when there is a book to ask about
+    if(!S.letters.some(l=>l.kind==='pread'&&l.day===tk))S.letters.push({id:uid(),kind:'pread',day:tk,read:false});
+  }
+  function Pr1(){$('chatSub').textContent='тихий вечер у камина';say(pick(['Как ты сегодня? Я спрошу только одно.','Тихий вечер. Только один вопрос.']));
+    later(()=>Vread(()=>{say(pick(['Спасибо. Спи сладко и поправляйся.','Вот и хорошо. Укрывайся потеплее, спокойной ночи.']));later(()=>finishBtn('Спокойной ночи'),600)}),700)}
   // a postcard from the trip: read in the chat, no leaves
   function Pc1(){$('chatSub').textContent='открытка из елового леса';const l=letter('card'),n=(l&&l.n||1)-1;
     say(TRIP_CARDS[n%TRIP_CARDS.length]);later(()=>finishBtn('Скучаю!'),700)}

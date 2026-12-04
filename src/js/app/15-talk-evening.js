@@ -63,6 +63,7 @@
   function Vread(next){const L=S.lib,n=L.norm,p=readToday(),rd=libBooks('reading');
     const days=()=>cnt(L.streak,'день','дня','дней');
     const fireOffer=()=>{if(fireState()==='lit')return next();
+      if(S.pause&&L.ready!==today()){say('Камин тихо тлеет и ждёт: в пуховые дни он не гаснет.');return later(next,600)}
       if(L.ready===today()){say('Бросим полено в огонь прямо сейчас?');
         return buttons([['Бросить',()=>{L.ready=null;fireFor(today());say(`Пш-ш! Камин горит ${days()} подряд.`);later(next,600)}],['Брошу сама в библиотеке',next]])}
       if((L.logs||0)>0&&L.streak){say(`Сегодня до нормы не дошли, камин тлеет. Подбросить полено из поленницы? Там ${L.logs}.`);

@@ -1,5 +1,5 @@
   /* ---------- conversations (mirror the «Сценарии» sheet) ---------- */
-  const TALKS={card:{title:'Открытка',reward:0},morning:{title:'Утренний разговор',reward:3},evening:{title:'Вечерний разговор',reward:3},week:{title:'Обзор недели',reward:15},intro:{title:'Знакомство',reward:12},chat:{title:'Разговор с совой',reward:0},goal:{title:'Новая цель',reward:0},harvest:{title:'Цель достигнута',reward:20},goalcheck:{title:'Разговор о цели',reward:0},mars:{title:'Записка от Марса',reward:0}};
+  const TALKS={card:{title:'Открытка',reward:0},pread:{title:'Вечер у камина',reward:0},morning:{title:'Утренний разговор',reward:3},evening:{title:'Вечерний разговор',reward:3},week:{title:'Обзор недели',reward:15},intro:{title:'Знакомство',reward:12},chat:{title:'Разговор с совой',reward:0},goal:{title:'Новая цель',reward:0},harvest:{title:'Цель достигнута',reward:20},goalcheck:{title:'Разговор о цели',reward:0},mars:{title:'Записка от Марса',reward:0}};
   let T=null;
   const box=()=>$('answers');
   /* v37: smooth talk (Илья: the screen jumped on every answer). The answers panel keeps its height while it is empty,
@@ -67,9 +67,9 @@
     const x=S.tasks.find(y=>y.id===it.key);if(x)x.planned=pd}
   function openTalk(kind,goal){
     if(!letter(kind)&&kind==='morning'){S.letters.push({id:uid(),kind,day:today(),read:false})}
-    T={kind,goal,free:(kind==='week'&&!letter('week'))||kind==='card'};$('chatTitle').textContent=TALKS[kind].title;$('chatSub').textContent=kind==='intro'?'сова рассказывает, как тут всё устроено':(S.owlName||'');
+    T={kind,goal,free:(kind==='week'&&!letter('week'))||kind==='card'||kind==='pread'};$('chatTitle').textContent=TALKS[kind].title;$('chatSub').textContent=kind==='intro'?'сова рассказывает, как тут всё устроено':(S.owlName||'');
     $('msgs').innerHTML='';boxReset();sheetShow($('chat'));document.body.style.overflow='hidden';
-    kind==='morning'?U1():kind==='evening'?V1():kind==='week'?N1():kind==='goal'?G1():kind==='harvest'?H1():kind==='goalcheck'?K1():kind==='mars'?Mr1():kind==='card'?Pc1():C1();
+    kind==='morning'?U1():kind==='evening'?V1():kind==='week'?N1():kind==='goal'?G1():kind==='harvest'?H1():kind==='goalcheck'?K1():kind==='mars'?Mr1():kind==='card'?Pc1():kind==='pread'?Pr1():C1();
   }
   function closeTalk(finished){
     if(!T)return;

@@ -111,6 +111,7 @@ python3 tests/compare.py runs/base runs/new      # 0 отличий = повед
 - **v59.1 (4.12):** «Пауза» — внизу «Списков» (`#pauseBtn`, `data-act="pauseOpen"`), на сове её нет; сова один раз подсказывает, где пауза (`S.pauseHint`); шаг про паузу в знакомстве. Новые рисунки (`.joy`, `.pause-plaid`, `.suitcase`, `.pause-tea`, `.trip-feather`, `.pause-sign`) скрыты атрибутами в разметке — при смешанном первом запуске со старым styles.css ничего лишнего не видно. Service worker: только из своего кэша, новая версия приходит целиком с новым sw.js (`updateViaCache:'none'`); раньше файлы обновлялись по одному и первый запуск мог смешать версии.
 - **v59.2 (4.12):** банка показывает только сегодняшних светлячков (ночью улетают в лес; `S.jar` хранит всю историю), нажатие открывает банку крупно (`#jarSheet`, `drawJarBig`): светлячки летают, нажатие на светлячка — за какое дело и во сколько. Service worker при установке берёт файлы мимо HTTP-кэша (`cache:'reload'`): в v59.1 новая версия могла закэшироваться со старым app.js (Pages держит файлы 10 минут) — у Софии не появилась «Пауза» в «Списках».
 - **v59.3 (4.12):** бирка настроения на паузе — «Отдыхает» (было «Отдыхает с тобой», вылезало за бирку); на паузе сова при нажатии, фонарик и пустое «Сегодня» не говорят о делах и целях; дневник — у записей значок карандаша и подсказка «Нажми на запись — допишешь или поправишь», поле правки по размеру записи, курсор в конце.
+- **v59.4 (4.12, пожелания Софии для «Пуховых дней»):** сова может уходить читать к камину и приходить в библиотеку (`owlCalm` пропускает болезнь-паузу); с 20:00 тихое письмо «Вечер у камина» (`pread`, `Pr1`) — только «Читала сегодня?», если есть книга «Читаю сейчас»; «Не читала» серию не прерывает — на паузе камин не гаснет, полено из поленницы не предлагается. Сценарий тестов `pauseread`.
 
 =====FILE: build.py
 """Build the Sova app from src/.
@@ -1781,7 +1782,7 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
     // repeating tasks show up in today on their own
     if(!closed()&&!S.pause)S.tasks.forEach(x=>{if(x.repeat&&!x.planned&&repeatsOn(x,tk))x.planned=tk});
     if(!S.onboarded)return;
-    if(S.pause){S.tasks.forEach(x=>{if(x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});return} // no letters, no illness, no moved tasks — only her own reminders
+    if(S.pause){pauseEvening(t,tk);S.tasks.forEach(x=>{if(x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});return} // no letters, no illness, no moved tasks — only her own reminders
     // health: the second evening in a row with nothing done — the owl falls ill
     if(!S.gone&&!tourOn){
       const m=S.missStreak||0;
@@ -2104,7 +2105,7 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
     const out=sec('Срок прошёл',g.past)+sec('Срок сегодня',g.today)+sec('Срок завтра',g.tomorrow)+sec('На этой неделе',g.week)+sec('Позже',g.later)+sec('Без срока',g.none);
     $('calBody').innerHTML=out||'<div class="empty">Дел пока нет. Добавь первое кнопкой «+».</div>';
   }
-  const LETTER_NAME={morning:['Письмо от совы','Поговорим про сегодня'],evening:['Вечернее письмо','Как прошёл день и что завтра'],week:['Письмо: обзор недели','Оглянемся на неделю'],mars:['Записка от Марса','Про старый дом и один ключ'],card:['Открытка от совы','Из елового леса']};
+  const LETTER_NAME={morning:['Письмо от совы','Поговорим про сегодня'],evening:['Вечернее письмо','Как прошёл день и что завтра'],week:['Письмо: обзор недели','Оглянемся на неделю'],mars:['Записка от Марса','Про старый дом и один ключ'],card:['Открытка от совы','Из елового леса'],pread:['Вечер у камина','Один вопрос: читала сегодня?']};
   function renderMail(t){
     const lt=unreadLetters();
     $('letterBox').innerHTML=lt.length?lt.map(l=>`<div class="letter"><svg aria-hidden="true"><use href="#i-env"/></svg><div><b>${LETTER_NAME[l.kind][0]}</b><p>${LETTER_NAME[l.kind][1]}</p></div>
@@ -2806,7 +2807,7 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 
 =====FILE: src/js/app/11-talk-engine.js
   /* ---------- conversations (mirror the «Сценарии» sheet) ---------- */
-  const TALKS={card:{title:'Открытка',reward:0},morning:{title:'Утренний разговор',reward:3},evening:{title:'Вечерний разговор',reward:3},week:{title:'Обзор недели',reward:15},intro:{title:'Знакомство',reward:12},chat:{title:'Разговор с совой',reward:0},goal:{title:'Новая цель',reward:0},harvest:{title:'Цель достигнута',reward:20},goalcheck:{title:'Разговор о цели',reward:0},mars:{title:'Записка от Марса',reward:0}};
+  const TALKS={card:{title:'Открытка',reward:0},pread:{title:'Вечер у камина',reward:0},morning:{title:'Утренний разговор',reward:3},evening:{title:'Вечерний разговор',reward:3},week:{title:'Обзор недели',reward:15},intro:{title:'Знакомство',reward:12},chat:{title:'Разговор с совой',reward:0},goal:{title:'Новая цель',reward:0},harvest:{title:'Цель достигнута',reward:20},goalcheck:{title:'Разговор о цели',reward:0},mars:{title:'Записка от Марса',reward:0}};
   let T=null;
   const box=()=>$('answers');
   /* v37: smooth talk (Илья: the screen jumped on every answer). The answers panel keeps its height while it is empty,
@@ -2874,9 +2875,9 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
     const x=S.tasks.find(y=>y.id===it.key);if(x)x.planned=pd}
   function openTalk(kind,goal){
     if(!letter(kind)&&kind==='morning'){S.letters.push({id:uid(),kind,day:today(),read:false})}
-    T={kind,goal,free:(kind==='week'&&!letter('week'))||kind==='card'};$('chatTitle').textContent=TALKS[kind].title;$('chatSub').textContent=kind==='intro'?'сова рассказывает, как тут всё устроено':(S.owlName||'');
+    T={kind,goal,free:(kind==='week'&&!letter('week'))||kind==='card'||kind==='pread'};$('chatTitle').textContent=TALKS[kind].title;$('chatSub').textContent=kind==='intro'?'сова рассказывает, как тут всё устроено':(S.owlName||'');
     $('msgs').innerHTML='';boxReset();sheetShow($('chat'));document.body.style.overflow='hidden';
-    kind==='morning'?U1():kind==='evening'?V1():kind==='week'?N1():kind==='goal'?G1():kind==='harvest'?H1():kind==='goalcheck'?K1():kind==='mars'?Mr1():kind==='card'?Pc1():C1();
+    kind==='morning'?U1():kind==='evening'?V1():kind==='week'?N1():kind==='goal'?G1():kind==='harvest'?H1():kind==='goalcheck'?K1():kind==='mars'?Mr1():kind==='card'?Pc1():kind==='pread'?Pr1():C1();
   }
   function closeTalk(finished){
     if(!T)return;
@@ -3244,6 +3245,7 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
   function Vread(next){const L=S.lib,n=L.norm,p=readToday(),rd=libBooks('reading');
     const days=()=>cnt(L.streak,'день','дня','дней');
     const fireOffer=()=>{if(fireState()==='lit')return next();
+      if(S.pause&&L.ready!==today()){say('Камин тихо тлеет и ждёт: в пуховые дни он не гаснет.');return later(next,600)}
       if(L.ready===today()){say('Бросим полено в огонь прямо сейчас?');
         return buttons([['Бросить',()=>{L.ready=null;fireFor(today());say(`Пш-ш! Камин горит ${days()} подряд.`);later(next,600)}],['Брошу сама в библиотеке',next]])}
       if((L.logs||0)>0&&L.streak){say(`Сегодня до нормы не дошли, камин тлеет. Подбросить полено из поленницы? Там ${L.logs}.`);
@@ -4020,7 +4022,8 @@ ${goalPart}
      a note lies on the floor, the round door glows. Sofia finds her by the fire; after that she comes home with Sofia.
      When Sofia does something in the library, a fed and calm owl comes in. Hungry, sad, sick or sulky — she stays home,
      she needs care there, so the library owl is always calm and no mood has to be carried over. At night she sleeps at home. */
-  const owlCalm=st=>st.hz==='green'&&!S.sick&&['ok','happy'].includes(st.mood);
+  // v59.4 (Sofia): on «Пуховые дни» reading by the fire is rest too — she may go there in her plaid
+  const owlCalm=st=>(S.pause&&S.pause.kind==='sick')||(st.hz==='green'&&!S.sick&&['ok','happy'].includes(st.mood));
   // about one evening in four or five, never two days running
   const owlDayRaw=t=>{const d=new Date(t);let x=Math.round(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/D)*7919+13;x^=x>>>16;x=Math.imul(x,0x7feb352d);x^=x>>>15;x=Math.imul(x,0x846ca68b);x^=x>>>16;return (x>>>0)%5<2};
   const owlAwayDay=t=>owlDayRaw(t)&&!owlDayRaw(t-D);
@@ -4048,7 +4051,7 @@ ${goalPart}
   }
   // the empty armchair explains where she is
   function libEmptyLine(st){
-    if(S.pause)return S.pause.kind==='trip'?'Кресло пустое. Сова в гостях у тётушки в еловом лесу.':'Кресло пустое. Сова в гостиной под пледом — рядом с тобой.';
+    if(S.pause&&S.pause.kind==='trip')return 'Кресло пустое. Сова в гостях у тётушки в еловом лесу.';
     if(st.mood==='sleep')return 'Кресло пустое. Сова спит в гостиной.';
     if(S.sick)return 'Кресло пустое. Сова болеет — ей сейчас не до книг.';
     if(st.hz!=='green')return 'Кресло пустое. Сова в гостиной — думает о мышке.';
@@ -4110,7 +4113,7 @@ ${goalPart}
     if(S.pause.fresh){S.pause.fresh=false;return 'Устраиваемся поудобнее. Пуховые дни начались!'}return PAUSE_LINES[pauseN++%PAUSE_LINES.length]};
   const tripLine=()=>{const u=S.pause.until;return `Совы нет: она в гостях у тётушки в еловом лесу. ${u?`Вернётся ${fmtDay(dayKey(keyToTime(u)+D))}.`:'Вернётся вместе с тобой.'}`};
   const pauseDays=()=>S.pause?Math.max(1,Math.round((keyToTime(today())-keyToTime(S.pause.from))/D)+1):0;
-  function pauseDay(tk){if(!S.pause)return;S.pause.fresh=false;S.rest=S.rest||{};S.rest[tk]=1;
+  function pauseDay(tk){if(!S.pause)return;S.pause.fresh=false;S.rest=S.rest||{};S.rest[tk]=1;S.letters=S.letters.filter(l=>l.kind!=='pread'||l.day===tk);
     // on a trip, a postcard every third day
     const n=Math.round((keyToTime(tk)-keyToTime(S.pause.from))/D);
     if(S.pause.kind==='trip'&&n>0&&n%3===2&&!S.letters.some(l=>l.kind==='card'&&l.day===tk)){S.letters.push({id:uid(),kind:'card',day:tk,read:false,n:S.pause.cards=(S.pause.cards||0)+1})}}
@@ -4142,7 +4145,7 @@ ${goalPart}
     S.rest=S.rest||{};S.rest[today()]=1;
     const trip=S.pause.kind==='trip';
     S.pause=null;S.afterPause=today();S.dueMoved=today(); // the first day back is light: nothing moves into today by itself
-    S.letters=S.letters.filter(l=>l.kind!=='card'||!l.read);save();
+    S.letters=S.letters.filter(l=>(l.kind!=='card'||!l.read)&&l.kind!=='pread');save();
     // no task right away (Ilya, 4.12): the owl is glad, and Sofia decides when to take something up
     sayOverride=trip?pick(['Я вернулась! Тётушка передаёт привет и шишку. Как съездила?','Ух-ху, я дома! Соскучилась. Как ты?'])
       :auto?'Пуховые дни кончились. Как ты? Если нужно ещё отдохнуть — нажми на меня.':'Вот и славно! Выбери одно маленькое дело, когда захочешь. Я рядом.';
@@ -4188,6 +4191,13 @@ ${goalPart}
       :`<div class="pause-card"><b>Пуховые дни</b><span>${u?`До ${fmtDay(u)}. `:''}Сова не голодает, фонарик ждёт, сроки стоят. Отдыхай и поправляйся.</span>
       <button class="secondary" type="button" data-act="pauseBetter">Мне лучше</button></div>`;
   }
+  // v59.4 (Sofia): on «Пуховые дни», from 20:00 — a quiet letter with one question, «Читала сегодня?» (if she reads at all)
+  function pauseEvening(t,tk){
+    if(!S.pause||S.pause.kind!=='sick'||hourOf(t)<EVE||hourOf(t)>=CLOSE||!libOn()||!libBooks('reading').length)return; // only when there is a book to ask about
+    if(!S.letters.some(l=>l.kind==='pread'&&l.day===tk))S.letters.push({id:uid(),kind:'pread',day:tk,read:false});
+  }
+  function Pr1(){$('chatSub').textContent='тихий вечер у камина';say(pick(['Как ты сегодня? Я спрошу только одно.','Тихий вечер. Только один вопрос.']));
+    later(()=>Vread(()=>{say(pick(['Спасибо. Спи сладко и поправляйся.','Вот и хорошо. Укрывайся потеплее, спокойной ночи.']));later(()=>finishBtn('Спокойной ночи'),600)}),700)}
   // a postcard from the trip: read in the chat, no leaves
   function Pc1(){$('chatSub').textContent='открытка из елового леса';const l=letter('card'),n=(l&&l.n||1)-1;
     say(TRIP_CARDS[n%TRIP_CARDS.length]);later(()=>finishBtn('Скучаю!'),700)}
@@ -6341,10 +6351,33 @@ async def sc_trip(r):
     await r.click('[data-act="pauseEnd"]'); await r.p.wait_for_timeout(900)
     r.log.append('back: %s' % await st())
 
+async def sc_pauseread(r):
+    # v59.4: «Пуховые дни» with a library — the owl may come to the fire; at 20:00 a quiet letter «Читала сегодня?»;
+    # not reading does not put the fire out
+    await r.p.clock.set_fixed_time(T0 + datetime.timedelta(hours=8))
+    await boot(r); await sample(r)
+    await r.click('.dk[data-view="mail"]'); await r.click('[data-act="openLetter"][data-kind="mars"]'); await r.p.wait_for_timeout(1800)
+    await r.drive(); await r.p.wait_for_timeout(500)
+    await r.js("()=>{const s=JSON.parse(localStorage.getItem(KEYNAME));s.lib.norm=10;s.lib.streak=4;s.lib.fireDay=s.day;s.lib.books=(s.lib.books||[]).concat([{id:'bk1',title:'Маленький принц',author:'',kind:'paper',pages:120,pos:30,status:'reading',added:Date.now()}]);localStorage.setItem(KEYNAME,JSON.stringify(s))}".replace('KEYNAME', repr(KEY)))
+    await r.p.reload(); await r.p.wait_for_timeout(900)
+    await r.click('.dk[data-view="lists"]'); await r.p.wait_for_timeout(300)
+    await r.click('#pauseBtn'); await r.p.wait_for_timeout(400); await r.click('[data-pk="sick"]'); await r.p.wait_for_timeout(400)
+    await r.click('[data-ps="0"]'); await r.p.wait_for_timeout(900)
+    st = lambda: r.js("()=>{const s=JSON.parse(localStorage.getItem(%r));return {fire:s.lib.streak,fireDay:s.lib.fireDay,letters:s.letters.filter(l=>!l.read).map(l=>l.kind).join(',')}}" % KEY)
+    await r.p.clock.set_fixed_time(T0 + datetime.timedelta(days=1, hours=10, minutes=30))
+    await r.p.reload(); await r.p.wait_for_timeout(1200)
+    r.log.append('next evening: %s' % await st())
+    await r.click('.dk[data-view="mail"]'); await r.p.wait_for_timeout(300); await r.snap('pread-mail', full=False)
+    await r.click('[data-act="openLetter"][data-kind="pread"]'); await r.p.wait_for_timeout(2500); await r.snap('pread-chat', full=False)
+    await r.drive(); await r.p.wait_for_timeout(500)
+    await r.p.clock.set_fixed_time(T0 + datetime.timedelta(days=3, hours=1))
+    await r.p.reload(); await r.p.wait_for_timeout(1200)
+    r.log.append('two days on: %s' % await st())
+
 SCENARIOS = [('tour', sc_tour, 'light'), ('rooms', sc_rooms, 'light'), ('morning', sc_morning, 'light'),
              ('tasks', sc_tasks, 'light'), ('evening', sc_evening, 'light'), ('days', sc_days, 'light'),
              ('hunger', sc_hunger, 'light'), ('week', sc_week, 'light'), ('goals', sc_goals, 'light'), ('extras', sc_extras, 'light'),
-             ('dark', sc_dark, 'dark'), ('rest', sc_rest, 'light'), ('closex', sc_closex, 'light'), ('coach', sc_coach, 'light'), ('duemove', sc_duemove, 'light'), ('inbox', sc_inbox, 'light'), ('tree', sc_tree, 'light'), ('pause', sc_pause, 'light'), ('trip', sc_trip, 'light'), ('library', sc_library, 'light'), ('moods', sc_moods, 'light')]
+             ('dark', sc_dark, 'dark'), ('rest', sc_rest, 'light'), ('closex', sc_closex, 'light'), ('coach', sc_coach, 'light'), ('duemove', sc_duemove, 'light'), ('inbox', sc_inbox, 'light'), ('tree', sc_tree, 'light'), ('pause', sc_pause, 'light'), ('trip', sc_trip, 'light'), ('pauseread', sc_pauseread, 'light'), ('library', sc_library, 'light'), ('moods', sc_moods, 'light')]
 
 async def main():
     only = sys.argv[3].split(',') if len(sys.argv) > 3 else None

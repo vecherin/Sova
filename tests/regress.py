@@ -620,10 +620,33 @@ async def sc_trip(r):
     await r.click('[data-act="pauseEnd"]'); await r.p.wait_for_timeout(900)
     r.log.append('back: %s' % await st())
 
+async def sc_pauseread(r):
+    # v59.4: «Пуховые дни» with a library — the owl may come to the fire; at 20:00 a quiet letter «Читала сегодня?»;
+    # not reading does not put the fire out
+    await r.p.clock.set_fixed_time(T0 + datetime.timedelta(hours=8))
+    await boot(r); await sample(r)
+    await r.click('.dk[data-view="mail"]'); await r.click('[data-act="openLetter"][data-kind="mars"]'); await r.p.wait_for_timeout(1800)
+    await r.drive(); await r.p.wait_for_timeout(500)
+    await r.js("()=>{const s=JSON.parse(localStorage.getItem(KEYNAME));s.lib.norm=10;s.lib.streak=4;s.lib.fireDay=s.day;s.lib.books=(s.lib.books||[]).concat([{id:'bk1',title:'Маленький принц',author:'',kind:'paper',pages:120,pos:30,status:'reading',added:Date.now()}]);localStorage.setItem(KEYNAME,JSON.stringify(s))}".replace('KEYNAME', repr(KEY)))
+    await r.p.reload(); await r.p.wait_for_timeout(900)
+    await r.click('.dk[data-view="lists"]'); await r.p.wait_for_timeout(300)
+    await r.click('#pauseBtn'); await r.p.wait_for_timeout(400); await r.click('[data-pk="sick"]'); await r.p.wait_for_timeout(400)
+    await r.click('[data-ps="0"]'); await r.p.wait_for_timeout(900)
+    st = lambda: r.js("()=>{const s=JSON.parse(localStorage.getItem(%r));return {fire:s.lib.streak,fireDay:s.lib.fireDay,letters:s.letters.filter(l=>!l.read).map(l=>l.kind).join(',')}}" % KEY)
+    await r.p.clock.set_fixed_time(T0 + datetime.timedelta(days=1, hours=10, minutes=30))
+    await r.p.reload(); await r.p.wait_for_timeout(1200)
+    r.log.append('next evening: %s' % await st())
+    await r.click('.dk[data-view="mail"]'); await r.p.wait_for_timeout(300); await r.snap('pread-mail', full=False)
+    await r.click('[data-act="openLetter"][data-kind="pread"]'); await r.p.wait_for_timeout(2500); await r.snap('pread-chat', full=False)
+    await r.drive(); await r.p.wait_for_timeout(500)
+    await r.p.clock.set_fixed_time(T0 + datetime.timedelta(days=3, hours=1))
+    await r.p.reload(); await r.p.wait_for_timeout(1200)
+    r.log.append('two days on: %s' % await st())
+
 SCENARIOS = [('tour', sc_tour, 'light'), ('rooms', sc_rooms, 'light'), ('morning', sc_morning, 'light'),
              ('tasks', sc_tasks, 'light'), ('evening', sc_evening, 'light'), ('days', sc_days, 'light'),
              ('hunger', sc_hunger, 'light'), ('week', sc_week, 'light'), ('goals', sc_goals, 'light'), ('extras', sc_extras, 'light'),
-             ('dark', sc_dark, 'dark'), ('rest', sc_rest, 'light'), ('closex', sc_closex, 'light'), ('coach', sc_coach, 'light'), ('duemove', sc_duemove, 'light'), ('inbox', sc_inbox, 'light'), ('tree', sc_tree, 'light'), ('pause', sc_pause, 'light'), ('trip', sc_trip, 'light'), ('library', sc_library, 'light'), ('moods', sc_moods, 'light')]
+             ('dark', sc_dark, 'dark'), ('rest', sc_rest, 'light'), ('closex', sc_closex, 'light'), ('coach', sc_coach, 'light'), ('duemove', sc_duemove, 'light'), ('inbox', sc_inbox, 'light'), ('tree', sc_tree, 'light'), ('pause', sc_pause, 'light'), ('trip', sc_trip, 'light'), ('pauseread', sc_pauseread, 'light'), ('library', sc_library, 'light'), ('moods', sc_moods, 'light')]
 
 async def main():
     only = sys.argv[3].split(',') if len(sys.argv) > 3 else None
