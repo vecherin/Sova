@@ -47,7 +47,7 @@
       careFeedOpen=true;return renderCare()}
     if(k==='shop'){closeCare();return go('shop')}
     if(k==='pause'){closeCare();return openPause()}
-    if(k==='better'){closeCare();return pauseEnd(false)}
+    if(k==='better'){closeCare();return pauseBetter()}
     feedWith(k)});
   $('hudHunger').addEventListener('click',e=>{e.stopPropagation();openCare(true)});
   document.addEventListener('click',e=>{if($('care').hidden)return;if(e.target.closest('#care')||e.target.closest('#owlSvg')||e.target.closest('#hudHunger'))return;closeCare()},true);
@@ -59,6 +59,8 @@
     const a=b.dataset.act,id=b.dataset.id,x=id?S.tasks.find(y=>y.id===id):null;
     if(a==='go')return go(b.dataset.view,b.dataset.list);
     if(a==='pauseEnd')return pauseEnd(false);
+    if(a==='pauseBetter')return pauseBetter();
+    if(a==='pauseStay')return pauseStay();
     if(a==='jar'){sayOverride=jarTalk();return render()}
     if(a==='new')return openEditor(null);
     if(a==='edit')return openEditor(id);

@@ -65,5 +65,7 @@
 .pause-card.trip{border-color:#B9822F;background:color-mix(in srgb,#B9822F 8%,var(--surface))}
 /* she leaves and comes back glad: open happy eyes with a sparkle, no sad brows or tear */
 .scene.depart .eyes-open,.scene.arrive .eyes-open,.scene.depart .brow-sad,.scene.arrive .brow-sad,.scene.depart .tear,.scene.arrive .tear,.scene.depart .happy-eye,.scene.arrive .happy-eye{animation:gone 2.6s}
-.scene.depart .joy,.scene.arrive .joy,.scene.depart .j-star,.scene.arrive .j-star,.scene.depart .blush,.scene.arrive .blush{opacity:1;animation:none}
+.scene.depart .joy,.scene.arrive .joy,.scene.depart .blush,.scene.arrive .blush{opacity:1;animation:none}
 .scene.depart .lid,.scene.arrive .lid{animation:gone 2.6s}
+.pause-ask{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.pause-ask button{margin-top:0}

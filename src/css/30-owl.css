@@ -29,9 +29,9 @@
 .scene[data-mood="ok"] .pupil{animation:look 9s ease-in-out infinite}
 
 /* happy */
-/* v59: happy — open eyes with cheeks and a sparkle; every ~11 s she squints with pleasure for a moment */
+/* v59: happy — open eyes with cheeks (the sparkle is only for a moment of joy, Ilya 4.12: always on, it looked teary); every ~11 s she squints with pleasure for a moment */
 .scene[data-mood="happy"] .eyes-open{opacity:0}
-.scene[data-mood="happy"] .blush,.scene[data-mood="happy"] .joy,.scene[data-mood="happy"] .j-star{opacity:1}
+.scene[data-mood="happy"] .blush,.scene[data-mood="happy"] .joy{opacity:1}
 .scene[data-mood="happy"] .joy{animation:squintJoy 11s ease-in-out infinite}
 .scene[data-mood="happy"] .happy-eye{animation:squint 11s ease-in-out infinite}
 .scene[data-mood="happy"] .bob{animation:hop 1.8s ease-in-out infinite}
@@ -320,5 +320,5 @@
 .scene[data-mood="happy"].tickle .happy-eye,.scene[data-mood="happy"].heal .happy-eye,.scene[data-mood="happy"].poke .happy-eye,.scene[data-mood="happy"].tangle .happy-eye{animation:showBrief 2.2s ease}
 @keyframes squint{0%,86%{opacity:0}88%,96%{opacity:1}98%,100%{opacity:0}}
 @keyframes squintJoy{0%,86%{opacity:1}88%,96%{opacity:0}98%,100%{opacity:1}}
-@keyframes starPop{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.45) rotate(45deg)}}
+@keyframes starPop{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.25) rotate(45deg)}}
 @keyframes heartBeat{0%,100%{transform:scale(1)}30%{transform:scale(1.3)}60%{transform:scale(.95)}}

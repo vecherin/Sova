@@ -55,8 +55,9 @@
     const trip=S.pause.kind==='trip';
     S.pause=null;S.afterPause=today();S.dueMoved=today(); // the first day back is light: nothing moves into today by itself
     S.letters=S.letters.filter(l=>l.kind!=='card'||!l.read);save();
-    sayOverride=trip?pick(['Я вернулась! Тётушка передаёт привет и шишку. Начнём с одного маленького дела?','Ух-ху, я дома! Соскучилась. Начнём с одного маленького дела?'])
-      :auto?'Пуховые дни кончились. С возвращением! Начнём с одного маленького дела?':'Ух, выспалась! С возвращением. Начнём с одного маленького дела?';
+    // no task right away (Ilya, 4.12): the owl is glad, and Sofia decides when to take something up
+    sayOverride=trip?pick(['Я вернулась! Тётушка передаёт привет и шишку. Как съездила?','Ух-ху, я дома! Соскучилась. Как ты?'])
+      :auto?'Пуховые дни кончились. Как ты? Если нужно ещё отдохнуть — нажми на меня.':'Вот и славно! Выбери одно маленькое дело, когда захочешь. Я рядом.';
     render();
     if(trip){if(roomVisible())owlAct('arrive',2200);else owlArriveLater=true}
     else if(roomVisible()){owlAct('stretch',1800);setTimeout(cheer,900)}
@@ -83,13 +84,21 @@
     if(view!=='home')go('home');if(pane)showPane(0);window.scrollTo({top:0,behavior:'smooth'});
     setTimeout(()=>kind==='trip'?tripStart(+k):pauseStart(+k,'sick'),400);
   });
+  // «Мне лучше»: the owl is glad and asks whether Sofia is ready — the pause ends only on «Да, потихоньку»
+  function pauseBetter(){
+    if(!S.pause)return;if(S.pause.kind==='trip')return pauseEnd(false);
+    S.pause.ask=true;sayOverride=pick(['Ура, тебе лучше! Я так рада!','Ух-ху! Тебе лучше? Как же я рада!']);render();owlFace('love');
+  }
+  function pauseStay(){if(!S.pause)return;S.pause.ask=false;sayOverride=pick(['Конечно. Отдыхай, дела подождут. Я рядом.','Хорошо, ещё поваляемся под пледом.']);render()}
   // the card under the room while the pause lasts
   function pauseCard(){
     const u=S.pause.until,trip=pauseKind()==='trip';
     return trip?`<div class="pause-card trip"><b>Отпуск</b><span>${u?`До ${fmtDay(u)}. `:''}Сова в гостях у тётушки, дом спит: фонарик ждёт, сроки стоят. Хорошей поездки!</span>
       <button class="secondary" type="button" data-act="pauseEnd">Я вернулась</button></div>`
+      :S.pause.ask?`<div class="pause-card"><b>Тебе лучше!</b><span>Готова потихоньку вернуться к делам?</span>
+      <div class="pause-ask"><button class="primary" type="button" data-act="pauseEnd">Да, потихоньку</button><button class="secondary" type="button" data-act="pauseStay">Ещё отдохну</button></div></div>`
       :`<div class="pause-card"><b>Пуховые дни</b><span>${u?`До ${fmtDay(u)}. `:''}Сова не голодает, фонарик ждёт, сроки стоят. Отдыхай и поправляйся.</span>
-      <button class="secondary" type="button" data-act="pauseEnd">Мне лучше</button></div>`;
+      <button class="secondary" type="button" data-act="pauseBetter">Мне лучше</button></div>`;
   }
   // a postcard from the trip: read in the chat, no leaves
   function Pc1(){$('chatSub').textContent='открытка из елового леса';const l=letter('card'),n=(l&&l.n||1)-1;
