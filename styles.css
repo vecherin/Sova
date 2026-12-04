@@ -801,11 +801,15 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .diary-new .primary{align-self:flex-end}
 .dday{margin-top:18px}
 .dday h3{font-family:Lora,Georgia,serif;font-size:16px;margin:0 4px 8px}
-.dentry{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 16px;font:inherit;font-weight:600;color:var(--ink);line-height:1.45;white-space:pre-wrap}
+.dentry{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;padding:12px 16px;font:inherit;font-weight:600;color:var(--ink);line-height:1.45;white-space:pre-wrap}
 .lgroup li+li .dentry{border-top:1px solid var(--line)}
 .dedit{padding:12px}
 .dedit .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
 .link.danger{color:var(--danger)}
+
+.dentry span{flex:1}
+.dentry .dpen{flex:none;width:18px;height:18px;margin-top:2px;color:var(--muted);opacity:.7}
+.dhint{margin:10px 4px 0}
 
 /* ---------- v55: the round door, the hall, the library ---------- */
 .room .hobbit-door{display:none;cursor:pointer;-webkit-tap-highlight-color:transparent}

@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='733bfb72',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='79adcc01',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -199,7 +199,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(S.sick)mood='sick';else if(hz==='red')mood='hungry';else if(cl||h<6)mood='sleep';else if(level>=2)mood='sulky';else if(level===1)mood='sad'; /* v51: at night she sleeps even when sad — only illness or real hunger keep her up */else if(allDone||done>0)mood='happy';
     return {t,h,hz,items,morningLate,weekLate,waitLvl,emptyLvl,failed,miss,partial,allDone,mood,idle:waitLvl>0};
   }
-  const MOOD={trip:'в гостях',cozy:'отдыхает с тобой',ok:'спокойна',happy:'счастлива',sad:'грустит',hungry:'хочет есть',angry:'злится',sulky:'нахохлилась',sick:'болеет',sleep:'спит'};
+  const MOOD={trip:'в гостях',cozy:'отдыхает',ok:'спокойна',happy:'счастлива',sad:'грустит',hungry:'хочет есть',angry:'злится',sulky:'нахохлилась',sick:'болеет',sleep:'спит'};
   /* v32: mood and hunger tags — the same shape: icon, word, five pips */
   const MOOD_LV={trip:5,cozy:5,happy:5,ok:4,sleep:4,hungry:3,sad:2,sulky:2,angry:1,sick:1};
   const FACE={ // little owl faces for the mood tag, drawn with the tag's colour
@@ -314,6 +314,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   let lanternN=0,lanternTip=0,lanternWas='';
   function lanternTalk(){
     const st=lanternState(),n=S.streak,days=cnt(n,'день','дня','дней'),left=dayPending().length,done=doneToday();
+    if(S.pause&&!tourOn)return S.pause.kind==='trip'?'Фонарик ждёт нас. Пока мы в отъезде, он не погаснет.':'Фонарик тихо светит. В пуховые дни он не гаснет.';
     if(st!==lanternWas){lanternWas=st;lanternN=0}
     if(lanternN++)return LANTERN_TIPS[lanternTip++%LANTERN_TIPS.length];
     if(st==='full')return `Всё сделано! Мой фонарик горит золотом уже ${days}. Спасибо!`;
@@ -428,6 +429,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     }else if(items.length){
       h=`<ul class="list">${items.sort((a,b)=>a.done-b.done).map(x=>taskRow(x,t,{showList:true,soft:true,swipe:!x.done})).join('')}</ul>`;
       if(!S.swiped)h+=`<p class="swipe-hint">Смахни дело вправо — сделано, влево — на завтра.</p>`;
+    }else if(S.pause&&!tourOn){h='';
     }else{
       h=letter('morning')?`<div class="empty">День пока пустой. Сова оставила письмо, давай вместе выберем дела.<button class="primary" type="button" data-act="openLetter" data-kind="morning">Открыть письмо</button></div>`
         :`<div class="empty">День пока пустой. Выбери в календаре, что сделать сегодня.<button class="secondary" type="button" data-act="go" data-view="calendar">Открыть календарь</button></div>`;
@@ -1102,6 +1104,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   const TICKLE=['Ой, щекотно! Хи-хи-хи!','Ух-ху-ху! Перестань, щекотно!','Хи-хи! Я же плюшевая, мне щекотно.'];
   function pokeLine(){
     const st=status(),mood=preview||st.mood,items=st.items,next=items.find(x=>!x.done),left=items.filter(x=>!x.done).length;
+    if(S.pause&&!tourOn)return pauseLine(); // v59.2: on a pause the owl only keeps her company, no talk of tasks
     const ctx=[];
     if(st.hz==='yellow'&&mood!=='sleep')ctx.push(pick(['Хочу кушать…','Хочу кушать. Может, рыбку?']));
     if(mood==='sulky')ctx.push(pick(['Хм. Я всё ещё дуюсь. Сделай одно дело, и я оттаю.','Я нахохлилась… Сделай что-нибудь, и перестану.']));
@@ -1831,9 +1834,9 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(!es.length){$('diaryList').innerHTML='<div class="empty">Пока пусто. Вечером я спрошу, что было важного за день, — и запись появится здесь.</div>';return}
     const days=[];es.forEach(e=>{const g=days.find(d=>d.day===e.day);g?g.items.push(e):days.push({day:e.day,items:[e]})});
     $('diaryList').innerHTML=days.map(d=>`<section class="dday"><h3>${diaryDay(d.day)}</h3><ul class="lgroup">${d.items.map(e=>diaryEdit===e.id
-      ?`<li class="dedit"><textarea id="diaryEditIn" rows="3" aria-label="Запись">${esc(e.text)}</textarea><div class="actions"><button class="primary" type="button" data-act="diarySave">Сохранить</button><button class="secondary" type="button" data-act="diaryCancel">Отмена</button><button class="link danger" type="button" data-act="diaryDel">Удалить</button></div></li>`
-      :`<li><button class="dentry" type="button" data-act="diaryEdit" data-id="${e.id}">${esc(e.text)}</button></li>`).join('')}</ul></section>`).join('');
-    if(diaryEdit){const i=$('diaryEditIn');if(i)setTimeout(()=>i.focus(),30)}
+      ?`<li class="dedit"><textarea id="diaryEditIn" rows="${Math.max(4,Math.min(14,Math.ceil(e.text.length/34)+e.text.split('\n').length+1))}" aria-label="Запись — допиши или поправь">${esc(e.text)}</textarea><div class="actions"><button class="primary" type="button" data-act="diarySave">Сохранить</button><button class="secondary" type="button" data-act="diaryCancel">Отмена</button><button class="link danger" type="button" data-act="diaryDel">Удалить</button></div></li>`
+      :`<li><button class="dentry" type="button" data-act="diaryEdit" data-id="${e.id}" aria-label="Править запись: ${esc(short(e.text,40))}"><span>${esc(e.text)}</span><svg class="dpen" aria-hidden="true"><use href="#i-pen"/></svg></button></li>`).join('')}</ul></section>`).join('');
+    if(diaryEdit){const i=$('diaryEditIn');if(i)setTimeout(()=>{i.focus();i.setSelectionRange(i.value.length,i.value.length)},30)}
   }
   $('diaryForm').addEventListener('submit',e=>{e.preventDefault();const v=$('diaryIn').value.trim();if(!v)return;diaryAdd(v);$('diaryIn').value='';renderDiary()});
   $('v-diary').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
