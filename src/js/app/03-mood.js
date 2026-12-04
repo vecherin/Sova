@@ -47,6 +47,8 @@
   const PREVIEW={}; // texts for the demo mood preview
   function phrase(st){
     const next=st.items.find(x=>!x.done);
+    // v59.5 (Ilya): asleep, she says nothing by herself — only when Sofia taps her (owlPoke has the sleepy answers)
+    if(st.mood==='sleep'&&!tourOn)return S.pause&&S.pause.kind==='sick'?'Хр-р… (сова спит под пледом)':'Хр-р… (сова сладко спит, спрятав клюв в перья)'; // like Mars: «(Марс спит на прилавке)»
     if(S.pause&&!tourOn)return pauseLine();
     if(st.mood==='sick')return pick(['Апчхи… Я заболела. Мне нужно лекарство из лавки.','Мне плохо… Лекарство продаётся в лавке.']);
     if(st.mood==='angry')return pick(['Я голодная и злая! Покорми меня, пожалуйста.','Ух! Я так проголодалась, что уже злюсь.']);
