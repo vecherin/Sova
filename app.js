@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='c597866d',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='e02f6a98',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -2015,7 +2015,8 @@ ${goalPart}
     if(b.status!=='done'&&((b.kind==='paper'&&val>=b.pages)||(b.kind!=='paper'&&val>=100)))said.push(finishBook(b));
     return said.concat(normCheck()).join(' ');
   }
-  function finishBook(b){owlFace('love');b.status='done';b.doneAt=now();b.pos=b.kind==='paper'?b.pages:100;gain(BOOK_DONE);
+  function finishBook(b){owlFace('love');S.lib.finale={title:b.title}; // v59.6: shown in the library — the fire flares, the book flies to the shelf
+    b.status='done';b.doneAt=now();b.pos=b.kind==='paper'?b.pages:100;gain(BOOK_DONE);
     return `«${short(b.title,28)}» дочитана! +${lv(BOOK_DONE)}. Ставлю на полку прочитанных.`}
   // the medals: one for each step of a streak, for tasks (the lantern) and for reading (the fire)
   function medalCheck(){
@@ -2058,6 +2059,7 @@ ${goalPart}
       :`<div class="bc-shelf old">${OLD[(i-L.shelves)%2]}<span class="bc-old">Полка у Марса · ${lv(LIBSHELF.price)}</span></div>`).join('');
     $('libWho').textContent=here?S.owlName||'Сова':'Библиотека';
     if(L.blaze===today())setTimeout(libBlazeShow,250);
+    else if(L.finale)setTimeout(libFinaleShow,350);
     const lp=$('libPager');document.querySelectorAll('#libDots .rdot').forEach((d,i)=>d.classList.toggle('on',i===libPane));
     $('libSay').textContent=libSayNow||(here?libLine(st,over):libEmptyLine(st));libSayNow=null;
     // today
@@ -2216,6 +2218,14 @@ ${goalPart}
       return peekSay(`Подбросить полено из поленницы? Там ${L.logs}.`,'',[['Подбросить',pileThrow,true],['Не надо']])}
     libSayNow=L.norm?`Камин разгорится, когда прочитаешь ${pg(Math.max(0,L.norm-readToday()))}.`:'Задай норму на день — и камин будет гореть в дни чтения.';render();
   }
+  // v59.6 (Ilya, Sofia): a book finished — the fire pane, a flare of the fire and sparks, the closed book flies onto the wall shelf
+  const FIN_LINES=['Ух-ху! Последняя страница! Как тебе концовка?','«%» — прочитано! Горжусь тобой.','Ещё одна история теперь живёт в тебе.','Поставлю её на почётное место.','Эту книгу я буду помнить вместе с тобой.'];
+  function libFinaleShow(){const L=S.lib,sc=$('libScene');if(!L.finale||view!=='library')return;const t=L.finale.title;L.finale=null;save();
+    libShow(0,true);
+    $('libSay').textContent=pick(FIN_LINES).replace('%',short(t,26));
+    if(calm())return;
+    sc.classList.remove('finale','blaze');void sc.offsetWidth;sc.classList.add('finale','blaze');
+    setTimeout(()=>sc.classList.remove('blaze'),1500);setTimeout(()=>sc.classList.remove('finale'),3800)}
   // the log that flew in by itself: shown the first time she sees the library after the norm — the fire pane, the log drops,
   // flies into the fire, a flash and sparks
   function libBlazeShow(){const L=S.lib,sc=$('libScene');if(L.blaze!==today()||view!=='library')return;L.blaze=null;save();libShow(0,true);if(calm()){sc.dataset.fire='lit';return}

@@ -1005,6 +1005,18 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .tree-h{margin-top:4px}
 .tree-sheet .seg .segb{padding:8px 4px;font-size:13px}
 
+/* v59.6: a book finished — .finale on #libScene (3.4 s): the fire flares (.blaze runs with it), the book flies onto the wall shelf */
+.lib-scene .fin-book,.lib-scene .fin-glint{opacity:0}
+.lib-scene .fin-book{transform-box:view-box;transform:translate(242px,186px)}
+.lib-scene.finale .fin-book{animation:finFly 2.4s cubic-bezier(.45,.05,.35,1) .5s both}
+.lib-scene.finale .fin-glint{animation:finGlint 1.1s ease-out 2.6s both;transform-box:fill-box;transform-origin:center}
+@keyframes finFly{0%{opacity:0;transform:translate(242px,186px) scale(.6)}12%{opacity:1;transform:translate(242px,174px) scale(1.15)}
+  50%{opacity:1;transform:translate(206px,58px) scale(1.05) rotate(-160deg)}85%{opacity:1;transform:translate(176px,72px) scale(.55) rotate(-330deg)}100%{opacity:0;transform:translate(173px,76px) scale(.4) rotate(-360deg)}}
+@keyframes finGlint{0%{opacity:0;transform:scale(.4)}40%{opacity:1;transform:scale(1.2) rotate(20deg)}100%{opacity:0;transform:scale(.8) rotate(45deg)}}
+@media (prefers-reduced-motion:reduce){.lib-scene.finale .fin-book,.lib-scene.finale .fin-glint{animation:none}}
+.lib-scene.finale .flames{display:inline}
+.lib-scene.finale .firelight{opacity:1}
+
 /* v59: «Пуховые дни» — the owl wrapped in a checked blanket, a mug of tea steaming beside her, Mars's sign on the counter */
 .owl-svg .pause-plaid{opacity:0;transform:translateY(-34px);transition:opacity .5s ease,transform .9s cubic-bezier(.3,1.3,.5,1)}
 .scene[data-pause="1"] .owl-svg .pause-plaid{opacity:1;transform:none}
