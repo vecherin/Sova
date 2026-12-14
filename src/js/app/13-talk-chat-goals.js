@@ -28,7 +28,7 @@
   function Cfact(){say(FACTS[factN++%FACTS.length]);later(()=>buttons([['Ещё!',Cfact],['Хватит',more]]),400)}
   function Cgoals(){const gs=activeGoals();
     if(!gs.length){say('Целей пока нет. Цель — это несколько дел к одному сроку. Придумаем?');return buttons([['Давай',()=>openTalk('goal')],['Потом',more]])}
-    say(gs.map(g=>{const ts=goalTasks(g),w=wiltOf(g);return `«${g.title}»: сделано ${ts.filter(x=>x.done).length} из ${ts.length}${w?(w===2?', растение чахнет':', растение подвяло'):''}`}).join('\n'));
+    say(gs.map(g=>{const ts=goalSteps(g),w=wiltOf(g);return `«${g.title}»: сделано ${ts.filter(stepDone).length} из ${ts.length}${w?(w===2?', растение чахнет':', растение подвяло'):''}`}).join('\n'));
     const nx=nextGoalStep();
     if(!nx)return more();
     later(()=>{say(`Следующее дело — «${nx[1].title}». Возьмём ${closed()?'на завтра':'на сегодня'}?`);buttons([['Да',()=>{stepToToday(nx[0],nx[1]);say('Добавила. Росток ждёт!');more()}],['Не сейчас',more]])},600)}
@@ -68,28 +68,44 @@
       return buttons([['Да, справлюсь',G6],['Дай больше времени',()=>{T.g.due=dayKey(keyToTime(T.g.due)+30*D);say(`Хорошо, срок — ${fmtDay(T.g.due)}. Так спокойнее.`);later(G6,700)}]])}
     say(n>=wk||Math.round(wk/n)<2?'Примерно по делу в неделю. Спокойный темп.':`Примерно по делу в ${cnt(Math.round(wk/n),'неделю','недели','недель')}. Можно не спешить.`);later(G6,700)}
   function G6(){
+    const linked=[...new Set(T.g.tasks)].map(id=>S.tasks.find(x=>x.id===id)).filter(x=>x&&!x.repeat&&!x.goal);
+    const fresh=T.g.fresh.map(newTask);
+    const missing=[...linked,...fresh].filter(x=>!x.due);
+    const dates=new Map();
+    function ask(i){
+      if(i>=missing.length)return saveGoal();
+      const task=missing[i];say(`К какой дате выполнить «${task.title}»?`);
+      box().innerHTML=`<form class="inline"><input type="date" aria-label="Срок дела" required><button type="submit">Готово</button></form>
+        <button type="button" class="link">К сроку цели · ${fmtDay(T.g.due)}</button>`;
+      const accept=v=>{if(!v||dates.has(task.id))return;dates.set(task.id,v);me(fmtDay(v));clearBox();ask(i+1)};
+      box().querySelector('form').onsubmit=e=>{e.preventDefault();accept(box().querySelector('input').value)};
+      box().querySelector('.link').onclick=()=>accept(T.g.due);
+    }
+    ask(0);
+    function saveGoal(){
     const g={id:uid(),title:T.g.title,why:T.g.why||null,doneWhen:T.g.doneWhen||null,due:T.g.due,created:now(),doneAt:null,plant:null};S.goals.push(g);T.goal=g;
-    T.g.tasks.forEach(id=>{const x=S.tasks.find(y=>y.id===id);if(x)x.goal=g.id});T.g.fresh.forEach(t=>S.tasks.push(Object.assign(newTask(t),{goal:g.id})));save();
-    say(`Цель «${g.title}» есть: ${cnt(goalTasks(g).length,'дело','дела','дел')} до ${fmtDay(g.due)}.`);later(G7,700)}
+    for(const x of [...linked,...fresh]){x.goal=g.id;x.goalDueRequired=true;if(!x.due)x.due=dates.get(x.id)}
+    S.tasks.push(...fresh);save();
+    say(`Цель «${g.title}» есть: ${cnt(goalTasks(g).length,'дело','дела','дел')} до ${fmtDay(g.due)}.`);later(G7,700)}}
   function G7(){const g=T.goal,ks=seedKinds();
     if(sillGoals().length>=POTS){say('На подоконнике три цели. Эту можно посадить вместо другой — в её карточке. А дела можно делать уже сейчас.');return later(G8,700)}
     if(!ks.length){say('Чтобы цель росла на подоконнике, нужно семечко. Его продаёт Марс в лавке. Заглянем?');
       return buttons([['В лавку',()=>{closeTalk(false);marsSay='Семечко для цели? Прошу, выбирайте, сударыня.';go('shop')}],['Потом',G8]])}
     if(ks.length===1){plantGoal(g,ks[0]);say(`Посадила! ${PLANTS[g.plant]} уже в горшке.`);return later(G8,700)}
     say('Какое семечко посадим?');buttons(ks.map(k=>[PLANTS[k],()=>{plantGoal(g,k);say(`Посадила! ${PLANTS[k]} уже в горшке.`);later(G8,600)}]))}
-  function G8(){const g=T.goal,x=goalTasks(g).find(y=>!y.done&&y.planned!==planDay());
+  function G8(){const g=T.goal,x=goalTasks(g).find(y=>!y.done&&!y.repeat&&y.planned!==planDay());
     if(!x)return G9();
     say(`Первое дело — «${x.title}». Возьмём его ${closed()?'на завтра':'на сегодня'}?`);buttons([['Да',()=>{stepToToday(g,x);G9()}],['Не сейчас',G9]])}
   function G9(){say(T.goal.plant?'Росток растёт, когда ты делаешь дела этой цели. Отстанем от срока — подвянет. Сделаешь все — за окном загорится звезда.':'Каждое сделанное дело приближает цель. Все сделаешь — загорится звезда за окном.');finishBtn('Готово')}
   // Цель достигнута (Ж1–Ж2)
   function H1(){const g=T.goal;say(`Все дела сделаны${g.plant?', '+(BLOOM[g.plant]||'росток вырос'):''}! Цель «${g.title}» достигнута. Как ты себя чувствуешь?`);
     const h=()=>H2();buttons([['Горжусь собой',h],['Рада, что получилось',h],['Хочу новую цель',h],['Своё…',()=>textInput('Как ты себя чувствуешь',h)]])}
-  function H2(){owlFace('love');const g=T.goal,bonus=5*goalTasks(g).length+(SEEDS[g.plant]&&SEEDS[g.plant].hard?HARD_BONUS:0);g.doneAt=now();gain(bonus);S.wins.push({day:today(),text:'Цель: '+g.title});save();
+  function H2(){owlFace('love');const g=T.goal,bonus=5*goalSteps(g).length+(SEEDS[g.plant]&&SEEDS[g.plant].hard?HARD_BONUS:0);g.doneAt=now();gain(bonus);S.wins.push({day:today(),text:'Цель: '+g.title});save();
     say('Я запомнила. За окном зажглась звезда — она там навсегда.');finishBtn(`Посмотреть · +${lv(20+bonus)}`)}
   // Разговор о цели (К1–К3), раз в месяц или по желанию
   function K1(){const g=T.goal;say(`«${g.title}». Эта цель всё ещё твоя?`);
     buttons([['Да, иду дальше',K2],['Разобрать подробнее',()=>{closeTalk(false);coachGo(g.id)}],['Уже неважна',K3]])} // v49: the deep talk in the chat replaces «поменять дела или срок» — the coach does exactly that
-  function K2(){const g=T.goal,s=goalTasks(g).find(y=>!y.done&&y.planned!==planDay());
+  function K2(){const g=T.goal,s=goalTasks(g).find(y=>!y.done&&!y.repeat&&y.planned!==planDay());
     if(!s){say(goalDone(g)?'Все дела сделаны — пора зажигать звезду! Нажми на горшок у окна.':'Все дела цели уже в плане. Так держать!');return finishBtnNo('Хорошо')}
     say(`Следующее дело — «${s.title}». Возьмём ${closed()?'на завтра':'на сегодня'}?`);
     buttons([['Да',()=>{stepToToday(g,s);say('Добавила. Росток ждёт!');finishBtnNo('Закрыть')}],['Не сейчас',()=>{say('Хорошо. Цель подождёт.');finishBtnNo('Закрыть')}]])}
@@ -97,4 +113,3 @@
     buttons([['Убрать',()=>{dropGoal(g);save();say('Убрала. Её дела остались в списках.');finishBtnNo('Закрыть')}],['Оставить',()=>{say('Оставим. Может, ещё прорастёт.');finishBtnNo('Закрыть')}]])}
   const finishBtnNo=label=>{box().innerHTML=`<button class="primary" type="button">${esc(label)}</button>`;box().querySelector('button').onclick=()=>closeTalk(false)};
   function Cbye(){say(pick(['Пока! Я рядом.','Ух-ху, до встречи!']));finishBtn('Закрыть')}
-

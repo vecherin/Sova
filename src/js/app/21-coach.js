@@ -44,8 +44,8 @@
     const en=Object.entries(S.energy||{}).filter(([k])=>keyToTime(k)>=t-14*D),low=en.filter(([,e])=>e==='low').length;
     const diary=(S.diary||[]).filter(e=>keyToTime(e.day)>=t-21*D).sort((a,b)=>a.day.localeCompare(b.day)).map(e=>`• ${kd(e.day)}: ${e.text}`).join('\n');
     let goalPart;
-    if(g0){const ts=goalTasks(g0),d=ts.filter(x=>x.done).length;
-      goalPart=`Разберём цель «${g0.title}». Срок — ${g0.due?kd(g0.due):'не задан'}, сделано ${d} из ${ts.length}.${g0.why?`\nЗачем: ${g0.why}`:''}${g0.doneWhen?`\nКак пойму: ${g0.doneWhen}`:''}\nДела цели:\n${ts.map(x=>`${x.done?'✓':'○'} ${x.title}${x.due&&!x.done?` (срок ${kd(x.due)})`:''}`).join('\n')||'пока нет'}`}
+    if(g0){const ts=goalSteps(g0),d=ts.filter(stepDone).length;
+      goalPart=`Разберём цель «${g0.title}». Срок — ${g0.due?kd(g0.due):'не задан'}, сделано ${d} из ${ts.length}.${g0.why?`\nЗачем: ${g0.why}`:''}${g0.doneWhen?`\nКак пойму: ${g0.doneWhen}`:''}\nДела цели:\n${ts.map(x=>`${stepDone(x)?'✓':'○'} ${x.title}${counted(x)?' · '+hitLabel(x):''}${x.due&&!stepDone(x)?` (срок ${kd(x.due)})`:''}`).join('\n')||'пока нет'}`}
     else goalPart=`Хочу поставить новую цель.${live.length?`\nЦели, что уже есть: ${live.map(g=>`«${g.title}»`).join(', ')}.`:''}`;
     return `🦉 Из совы · ${kd(today())}
 
@@ -85,7 +85,7 @@ ${goalPart}
     else body=`<h3>${same?'Дополнить цель':'Новая цель'}</h3><p class="goal-title"><b>${esc(planDraft.title)}</b></p>
       ${planDraft.why?`<p class="gmeta"><b>Зачем:</b> ${esc(planDraft.why)}</p>`:''}${planDraft.doneWhen?`<p class="gmeta"><b>Как пойму:</b> ${esc(planDraft.doneWhen)}</p>`:''}
       <p class="gmeta"><b>Срок:</b> ${planDraft.due?fmtDay(planDraft.due):same&&same.due?fmtDay(same.due)+' (как был)':'через три месяца'}</p>
-      <ul class="lgroup">${planDraft.tasks.map(x=>`<li class="gstep"><span class="gtitle"><span>${esc(x)}</span></span></li>`).join('')}</ul>
+      <ul class="lgroup">${planDraft.tasks.map((x,i)=>`<li><label class="gdue"><span>${esc(x)}</span><input type="date" aria-label="Срок дела ${i+1}" data-plan-date="${i}" required></label></li>`).join('')}</ul><small class="gmeta">Для каждого нового дела укажи срок.</small>
       <div class="actions"><button class="primary" type="button" data-p="add">${same?'Добавить дела в цель':'Добавить цель'}</button><button class="secondary" type="button" data-p="again">Вставить другой</button></div>`;
     el.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="План"><div class="ed-top"><span></span><span class="grab"></span><button class="primary ed-save" type="button" data-p="close">Готово</button></div>${body}</div>`;
     sheetShow(el);document.body.style.overflow='hidden';
@@ -99,12 +99,13 @@ ${goalPart}
     if(a==='read'){const p=parsePlan($('planIn').value);if(!p){$('planErr').hidden=false;return}planDraft=p;return openPlanSheet()}
     if(a==='again'){planDraft=null;return openPlanSheet()}
     if(a==='add'){const p=planDraft,same=S.goals.find(g=>!g.doneAt&&g.title.trim().toLowerCase()===p.title.trim().toLowerCase());
+      const dates=[...$('planSheet').querySelectorAll('[data-plan-date]')];
+      const missing=dates.find(i=>!i.value);if(missing){missing.reportValidity();return}
       let g=same;if(!g){g={id:uid(),title:p.title,why:p.why||null,doneWhen:p.doneWhen||null,due:p.due||dayKey(now()+91*D),created:now(),doneAt:null,plant:null};S.goals.push(g)}
       else{if(p.due)g.due=p.due;if(p.why&&!g.why)g.why=p.why;if(p.doneWhen&&!g.doneWhen)g.doneWhen=p.doneWhen}
       const have=goalTasks(g).map(x=>x.title.trim().toLowerCase());let n=0;
-      p.tasks.forEach(tt=>{if(have.includes(tt.trim().toLowerCase()))return;S.tasks.push({id:uid(),title:tt,list:'goals',due:null,reminder:null,reminded:false,repeat:false,steps:[],planned:null,done:false,doneAt:null,created:now(),goal:g.id});n++});
+      p.tasks.forEach((tt,i)=>{if(have.includes(tt.trim().toLowerCase()))return;have.push(tt.trim().toLowerCase());S.tasks.push({id:uid(),title:tt,list:'goals',due:dates[i].value,goalDueRequired:true,reminder:null,reminded:false,repeat:false,steps:[],planned:null,done:false,doneAt:null,created:now(),goal:g.id});n++});
       closePlanSheet();save();
       sayOverride=same?`Добавила в «${short(g.title,24)}» ${cnt(n,'дело','дела','дел')}.`:`Цель «${short(g.title,24)}» есть: ${cnt(n,'дело','дела','дел')}. ${canPlant(g)?'Посадим её на подоконник?':'Семечко для неё — у Марса.'}`;
       view='home';render();showPane(1,true);setTimeout(()=>openGoal(g.id),350);return}
   });
-

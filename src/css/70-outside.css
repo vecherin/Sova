@@ -58,3 +58,25 @@
 @media (prefers-reduced-motion:reduce){.pot .droop{animation:none}}
 .glinks{display:flex;flex-wrap:wrap;gap:6px 18px;align-self:flex-start}
 
+/* Goal tasks share the existing deadline picker with the task editor. */
+.gstep .goal-task{flex:1;min-width:0;overflow-wrap:anywhere}
+.gstep .goal-task .gtitle{width:100%;min-height:30px;justify-content:center}
+.gstep .task-due{display:flex;align-items:center;gap:5px;text-align:left;font-size:13px;min-height:32px}
+.gstep .task-due .mi{width:14px;height:14px;flex:none}
+#gAdd{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+#gAdd .gdue span{min-width:80px}
+#gAdd .gdue input{max-width:100%}
+
+.goal-meter{display:block;width:100%;height:8px;accent-color:var(--ok);border:0;border-radius:8px;overflow:hidden}
+.goal-meter::-webkit-progress-bar{background:var(--line)}
+.goal-meter::-webkit-progress-value{background:var(--ok)}
+.goal-hits{display:block;color:var(--muted);font-size:14px;font-weight:700}
+.gstep .box[aria-pressed=true]{background:var(--ok);border-color:var(--ok)}
+.gstep .box[aria-pressed=true] svg{opacity:1}
+.gstep .box:disabled,.check:disabled{opacity:.42}
+.series-field input,.gdue input[data-plan-date]{min-width:0;max-width:100%}
+.series-field span{min-width:105px}
+#edTarget{width:9em}
+.goal-error{color:var(--danger-ink);font-weight:800}
+.gstep .gtag{max-width:28%;white-space:normal;text-align:center}
+#gAdd .secondary{min-height:44px}

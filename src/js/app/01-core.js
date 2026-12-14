@@ -42,7 +42,7 @@
     try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===7){S=s;return}}catch(e){}
     S=fresh();
   }
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
   const now=()=>Date.now()+S.offset;
   const today=()=>dayKey(now());
   const closed=()=>hourOf(now())>=CLOSE;
@@ -65,9 +65,20 @@
   const snowRaw=t=>{const d=new Date(t);let x=d.getFullYear()*400+d.getMonth()*32+d.getDate();x=Math.imul(x^(x>>>16),0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return ((x^(x>>>16))>>>0)%100<45};
   const snowDay=t=>{if(seasonOf(t)!=='winter')return false;let dry=0,r=false;for(let i=40;i>=0;i--){r=snowRaw(t-i*864e5)||dry>=3;dry=r?0:dry+1}return r};
   const shiftDay=k=>{const s=S.shift;if(!s)return null;const n=s.on+s.off,i=((Math.round((keyToTime(k)-keyToTime(s.start))/D)%n)+n)%n;return i<s.on?'work':'off'};
-  const repeatsOn=(x,k)=>!!x.repeat&&(x.shift?shiftDay(k)===x.shift:(!x.days||!x.days.length||x.days.includes(new Date(keyToTime(k)).getDay())));
+  const repeatPaused=x=>!!x.repeat&&x.repeatPaused===true;
+  // The recurring template stays intact. Only planned local dates earn credit.
+  // done is today's occurrence; stepDone is the lasting state of a goal step.
+  const counted=x=>!!(x.goal&&x.repeat&&Number.isSafeInteger(x.goalTarget)&&x.goalTarget>0&&x.due);
+  const hits=x=>Array.isArray(x.goalDays)?[...new Set(x.goalDays)]:[];
+  const legacyRepeat=x=>!!(x.goal&&x.repeat&&!counted(x));
+  const finished=x=>counted(x)&&hits(x).length>=x.goalTarget;
+  const stepDone=x=>x.repeat?finished(x):!!x.done;
+  const amount=x=>counted(x)?Math.min(1,hits(x).length/x.goalTarget):Number(stepDone(x));
+  const hitLabel=x=>`${hits(x).length} из ${x.goalTarget}`;
+  const canCheck=x=>!counted(x)||(!S.goals.find(g=>g.id===x.goal)?.doneAt&&(
+    x.done?hits(x).includes(today()):!closed()&&!S.pause&&!finished(x)&&x.planned===today()&&repeatsOn(x,today())&&!hits(x).includes(today())));
+  const repeatsOn=(x,k)=>!!x.repeat&&!repeatPaused(x)&&!finished(x)&&(x.shift?(x.shiftShared?workCalendarUI.sharedDay(k):x.shiftSchedule?workCalendarUI.state(x.shiftSchedule,k):shiftDay(k))===x.shift:(!x.days||!x.days.length||x.days.includes(new Date(keyToTime(k)).getDay())));
   function repeatLabel(x){if(x.shift)return x.shift==='work'?'рабочие дни по графику':'выходные по графику';const d=x.days&&x.days.length?[...x.days].sort((a,b)=>WEEK_ORDER.indexOf(a)-WEEK_ORDER.indexOf(b)):null;
     if(!d||d.length===7)return 'каждый день';const k=d.join();if(k==='1,2,3,4,5')return 'по будням';if(k==='6,0')return 'по выходным';return d.map(i=>WD[i]).join(', ')}
   const letter=kind=>S.letters.find(l=>l.kind===kind&&!l.read);
   const unreadLetters=()=>S.letters.filter(l=>!l.read);
-

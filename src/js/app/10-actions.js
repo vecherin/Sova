@@ -1,14 +1,21 @@
   /* ---------- actions ---------- */
   function toggleDone(x,row){
+    if(counted(x)){
+      if(!canCheck(x))return render();
+      const k=today(),days=hits(x);
+      x.goalDays=x.done?days.filter(d=>d!==k):days.concat(k);
+    }
     x.done=!x.done;x.doneAt=x.done?now():null;
     if(x.done)jarAdd(x);else jarDrop(x);
     const g=x.goal&&S.goals.find(y=>y.id===x.goal);
     if(x.done){if(!x.planned)x.planned=today();gain(4);
       if((S.missStreak||0)>0){S.missStreak=0;sayOverride=pick(['Ты вернулась! Я больше не дуюсь.','Ух-ху! Я оттаяла. Так держать!'])}
-      else if(g)sayOverride=goalDone(g)?`«${short(g.title,22)}»: все дела сделаны! Загляни к окну.`:g.plant?`Ух-ху! Росток «${short(g.title,26)}» подрос.`:`Ух-ху! Цель «${short(g.title,24)}» стала ближе.`;
+      else if(counted(x)&&!finished(x))sayOverride=`${hitLabel(x)} · ${short(x.title,26)}. Ещё немного ближе к цели!`;
+      else if(g&&!legacyRepeat(x))sayOverride=goalDone(g)?`«${short(g.title,22)}»: все дела сделаны! Загляни к окну.`:g.plant?`Ух-ху! Росток «${short(g.title,26)}» подрос.`:`Ух-ху! Цель «${short(g.title,24)}» стала ближе.`;
       if(row)row.classList.add('done','leaving');
       const all=view==='home'&&status().allDone;
       save();owlReact(all);setTimeout(render,750);return}
+    if(repeatPaused(x)||(counted(x)&&!repeatsOn(x,today())))x.planned=null;
     gain(-4);render();
   }
   // swipe a today row: right — done, left — tomorrow
@@ -155,4 +162,3 @@
    document.addEventListener('pointerdown',e=>{es=(view!=='home'&&e.clientX<28&&!document.querySelector('.sheet.open, #chat:not([hidden])'))?{x:e.clientX,y:e.clientY}:null},{passive:true});
    document.addEventListener('pointermove',e=>{if(!es)return;const dx=e.clientX-es.x,dy=Math.abs(e.clientY-es.y);if(dy>40){es=null;return}if(dx>70){es=null;go('home')}},{passive:true});
    document.addEventListener('pointerup',()=>{es=null},{passive:true})}
-

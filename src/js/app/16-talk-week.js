@@ -5,7 +5,7 @@
     buttons([['Да, давай',N2],['Позже',()=>{S.week.postponed++;S.week.due=now()+2*H;const l=letter('week');if(l)l.read=true;closeTalk(false)}],['Завтра',()=>{S.week.postponed++;S.week.due=now()+D;const l=letter('week');if(l)l.read=true;closeTalk(false)}]])}
   /* v32: the review is about two things only — what worked (the owl praises) and what got stuck
      (overdue tasks, wilting goals). Steps of every task and the monthly «still yours?» are gone (Илья: too tiring). */
-  function weekGoalWins(){const from=now()-7*D;return activeGoals().map(g=>({g,n:goalTasks(g).filter(x=>x.done&&x.doneAt>=from).length})).filter(o=>o.n).sort((a,b)=>b.n-a.n)}
+  function weekGoalWins(){const from=now()-7*D;return activeGoals().map(g=>({g,n:goalSteps(g).filter(x=>stepDone(x)&&x.doneAt>=from).length})).filter(o=>o.n).sort((a,b)=>b.n-a.n)}
   /* v36: «неделя в картинках» — seven days as little weathers (evening mood, or morning energy if the evening was skipped)
      and how many tasks were done. No axes, no percentages, no «worse than last week» (Илья: a soft picture, not a curve). */
   const WEATHER={
@@ -81,7 +81,7 @@
     say(`Росток «${short(g.title,30)}» ${wiltWord(g,w)}: ${why}.`);
     const b=[];
     if(x)b.push([closed()?'Возьму дело завтра':'Возьму дело сегодня',()=>{x.planned=closed()?tom:pd;if(x.due&&dayDiff(x.due,t)<0)x.due=x.planned;say(pick(['Ух-ху! Росток уже ждёт.','Отлично, он оживёт.']));later(next,600)}]);
-    b.push(['Сдвинуть срок на месяц',()=>{const base=Math.max(t,keyToTime(g.due||today()));g.due=dayKey(base+30*D);goalTasks(g).forEach(y=>{if(!y.done&&y.due&&dayDiff(y.due,t)<0)y.due=null});say('Сдвинула. Спешить не будем.');later(next,600)}]);
+    b.push(['Сдвинуть срок на месяц',()=>{const base=Math.max(t,keyToTime(g.due||today()));g.due=dayKey(base+30*D);goalTasks(g).forEach(y=>{if(!y.done&&!y.repeat&&y.due&&dayDiff(y.due,t)<0)y.due=y.goalDueRequired?dayKey(keyToTime(y.due)+30*D):null});say('Сдвинула. Спешить не будем.');later(next,600)}]);
     b.push(['Цель уже неважна',()=>{dropGoal(g);say('Убрала. Её дела остались в списках. Цели меняются, и это нормально.');later(next,900)}]);
     buttons(b)}
   function N8(){const inbox=S.tasks.filter(x=>x.list==='inbox'&&!x.done&&!x.planned);if(!inbox.length)return N12();
@@ -97,4 +97,3 @@
   }
   function N12(){say('Как тебе эта неделя в целом?');scale(n=>{S.week.score.push(n);N13()})}
   function N13(){say(pick(['Неделя разобрана! Спасибо, что нашла на это время.','Готово. Новую неделю начинаем с чистого листа.']));finishBtn(T.free?'Завершить':'Завершить · +15 листьев')}
-

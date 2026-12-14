@@ -43,7 +43,7 @@
     else U7g();
   }
   function U7g(){const pd=planDay();
-    const g=S.today.energy!=='low'&&sillGoals().find(g=>wiltOf(g)&&!goalTasks(g).some(x=>!x.done&&x.planned===pd)),x=g&&goalTasks(g).find(y=>!y.done&&y.planned!==pd);
+    const g=S.today.energy!=='low'&&sillGoals().find(g=>wiltOf(g)&&!goalTasks(g).some(x=>!x.done&&x.planned===pd)),x=g&&goalTasks(g).find(y=>!y.done&&!y.repeat&&y.planned!==pd);
     if(!x)return U9();
     say(`Росток «${short(g.title,24)}» ${wiltOf(g)===2?'чахнет':'подвял'}. Возьмём для него «${x.title}»?`);
     buttons([['Да',()=>{x.planned=pd;say('Ух-ху! Росток ждёт.');later(U9,600)}],['Не сегодня',U9]])
@@ -60,4 +60,3 @@
     say(pick(['Хорошо, отдыхай. Отдых — тоже забота о себе.','Договорились: сегодня выходной. Отдыхай!']));
     later(()=>{say('Я буду ждать завтра. Одно маленькое дело — и мне будет чем перекусить.');finishBtn('Завершить · +3 листа')},800)}
   function U9(){say(S.today.minimal?'Одно дело — тоже полноценный день. Я рядом.':pick(['План готов. Я в тебя верю!','Отлично, я рядом весь день. Ух-ху!','Договорились. Удачного дня!']));finishBtn('Завершить · +3 листа')}
-

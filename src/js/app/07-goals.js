@@ -25,19 +25,25 @@
   const short=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
   const seedKinds=()=>Object.keys(SEEDS).filter(k=>stock('seed_'+k));
   // a plant grows from done tasks only: steps would fill its five stages too fast (Илья, 17 ноября)
-  function goalProg(g){const ts=goalTasks(g);return ts.length?ts.filter(x=>x.done).length/ts.length:0}
-  const goalDone=g=>{const ts=goalTasks(g);return ts.length>0&&ts.every(x=>x.done)};
-  function stageOf(g){if(goalDone(g))return 4;const p=goalProg(g);return p<=0?0:1+Math.min(2,Math.floor(3*p))}
+  const goalSteps=g=>goalTasks(g).filter(x=>!legacyRepeat(x));
+  function goalProg(g){const ts=goalSteps(g);return ts.length?ts.reduce((n,x)=>n+amount(x),0)/ts.length:0}
+  const goalDone=g=>{const ts=goalSteps(g);return ts.length>0&&ts.every(stepDone)};
+  function stageOf(g){
+    if(goalDone(g))return 4;
+    const p=goalProg(g);
+    if(goalSteps(g).some(counted))return Math.min(3,Math.floor(4*p));
+    return p<=0?0:1+Math.min(2,Math.floor(3*p))
+  }
   // 0 — fine, 1 — droops (a task is overdue or the goal is behind its pace), 2 — wilts (badly behind or past the deadline)
   function wiltOf(g){
-    if(!g||g.doneAt||!g.plant||potDemo||goalDone(g)||S.pause)return 0;const t=now(),ts=goalTasks(g);
-    const late=ts.filter(x=>!x.done&&x.due&&dayDiff(x.due,t)<0),worst=late.reduce((m,x)=>Math.max(m,-dayDiff(x.due,t)),0);
+    if(!g||g.doneAt||!g.plant||potDemo||goalDone(g)||S.pause)return 0;const t=now(),ts=goalSteps(g);
+    const late=ts.filter(x=>!stepDone(x)&&!repeatPaused(x)&&x.due&&dayDiff(x.due,t)<0),worst=late.reduce((m,x)=>Math.max(m,-dayDiff(x.due,t)),0);
     let behind=0;if(g.due){const total=keyToTime(g.due)-g.created,el=t-g.created;if(total>0)behind=Math.min(1,el/total)-goalProg(g)}
     if((g.due&&dayDiff(g.due,t)<0)||behind>.5||worst>=3)return 2;
     return late.length||behind>.25?1:0;
   }
   const wiltWord=(g,l)=>l===2?'чахнет':g.plant==='geranium'?'подвяла':g.plant==='avocado'||g.plant==='mango'?'подвяло':'подвял';
-  const lateTask=g=>goalTasks(g).filter(x=>!x.done&&x.due&&dayDiff(x.due,now())<0).sort((a,b)=>a.due.localeCompare(b.due))[0]||goalTasks(g).find(x=>!x.done);
+  const lateTask=g=>goalTasks(g).filter(x=>!x.done&&!x.repeat&&x.due&&dayDiff(x.due,now())<0).sort((a,b)=>a.due.localeCompare(b.due))[0]||goalTasks(g).find(x=>!x.done&&!x.repeat);
   const fmtDay=k=>new Date(keyToTime(k)).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
   const dueLeft=k=>{const d=dayDiff(k,now());return d<0?'срок прошёл':d===0?'срок сегодня':d<14?'осталось '+cnt(d,'день','дня','дней'):'осталось '+cnt(Math.round(d/7),'неделя','недели','недель')};
   // a plant at one of five stages; the origin is the middle of the soil, up is negative
@@ -135,7 +141,7 @@
   // under the window: every goal — growing on the sill, waiting for a place, reached
   function renderGoalsSec(){
     const t=now(),gs=activeGoals(),stars=S.goals.filter(g=>g.doneAt).length;
-    const row=g=>{const ts=goalTasks(g),d=ts.filter(x=>x.done).length,wl=wiltOf(g),st=stageOf(g);
+    const row=g=>{const ts=goalSteps(g),d=ts.filter(stepDone).length,wl=wiltOf(g),st=stageOf(g);
       return `<li><button class="grow" type="button" data-act="goal" data-id="${g.id}"><svg class="gi${g.plant?'':' gseed'}" viewBox="-22 -22 44 44" aria-hidden="true"${g.plant?` style="background:${FRUIT_BG[g.plant]||'var(--paper)'}"`:''}>${g.plant?`<g${wl?` filter="url(#wilt${wl})"`:''}>${fruitSVG(g.plant)}</g>`:'<use href="#f-seed" x="-17" y="-17" width="34" height="34"/>'}</svg>
         <span class="gt"><b>${esc(g.title)}</b><small>${d} из ${cnt(ts.length,'дела','дел','дел')} · ${g.due?(dayDiff(g.due,t)<0?'срок прошёл':'до '+fmtDay(g.due)):''}</small>${!g.plant?`<small class="gw">${sillGoals().length>=POTS?'Ждёт места на подоконнике':'Ждёт семечка'}</small>`:wl?`<small class="gw">${wl===2?'Растение чахнет':'Растение подвяло'}</small>`:''}</span>${ic('i-chev','chev')}</button></li>`};
     $('goalsList').innerHTML=gs.length?gs.map(row).join(''):'<li class="empty">Целей пока нет. Цель — несколько дел к одному сроку, ради чего-то большого.</li>';
@@ -180,16 +186,18 @@
   $('roomDots').addEventListener('click',e=>{const b=e.target.closest('.rdot');if(b)showPane(+b.dataset.pane,true)});
   addEventListener('resize',()=>{if(view==='home')showPane(pane)});
   // the next task of a goal on the sill that is not in a plan yet (late ones first)
-  const nextGoalStep=()=>sillGoals().map(g=>[g,goalTasks(g).filter(x=>!x.done&&!x.planned).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'))[0]]).find(p=>p[1]);
-  function stepToToday(g,x){x.planned=planDay()}
+  const nextGoalStep=()=>sillGoals().map(g=>[g,goalTasks(g).filter(x=>!x.done&&!x.planned&&!x.repeat).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'))[0]]).find(p=>p[1]);
+  function stepToToday(g,x){if(!x.repeat)x.planned=planDay()}
   let openGoalId=null,goalDel=null,goalPick=null,goalSeed=false,goalSwap=false,goalDist=false,goalUnpot=false;
   function openGoal(id){
     const g=S.goals.find(x=>x.id===id);if(!g)return closeGoal();if(openGoalId!==id){goalPick=null;goalSeed=false;goalDel=null;goalSwap=false;goalDist=false;goalUnpot=false}openGoalId=id;
-    const st=stageOf(g),ts=goalTasks(g).sort((a,b)=>a.done-b.done||(a.due||'9').localeCompare(b.due||'9')),d=ts.filter(x=>x.done).length,wl=wiltOf(g),t=now(),lt=wl?lateTask(g):null;
-    const taskRowG=x=>`<li class="gstep ${x.done?'done':''}"><button class="box" type="button" data-g="done" data-v="${x.id}" aria-label="${x.done?'Вернуть':'Отметить'}: ${esc(x.title)}">${ic('i-check')}</button>
-      <button class="gtitle" type="button" data-g="edit" data-v="${x.id}"><span>${esc(x.title)}</span>${(x.steps.length||x.due)&&!x.done?`<small>${x.steps.length?`${ic('i-steps','mi')}${x.steps.filter(y=>y.done).length}/${x.steps.length} `:''}${x.due?`${ic('i-flag','mi')}${dueLabel(x.due,t).txt}`:''}</small>`:''}</button>
-      ${x.done?'':x.planned===planDay()?`<span class="gtag">в плане</span>`:`<button class="gtoday" type="button" data-g="today" data-v="${x.id}">${closed()?'На завтра':'В сегодня'}</button>`}</li>`;
-    const pickable=S.tasks.filter(x=>!x.done&&!x.goal&&!x.repeat);
+    const st=stageOf(g),ts=goalTasks(g).sort((a,b)=>Number(stepDone(a))-Number(stepDone(b))||(a.due||'9').localeCompare(b.due||'9')),d=ts.filter(stepDone).length,wl=wiltOf(g),t=now(),lt=wl?lateTask(g):null;
+    const taskRowG=x=>`<li class="gstep ${stepDone(x)?'done':''}"><button class="box" type="button" data-g="done" aria-pressed="${!!x.done}" ${canCheck(x)?'':'disabled'} data-v="${x.id}" aria-label="${x.done?'Вернуть':'Отметить'}: ${esc(x.title)}">${ic('i-check')}</button>
+      <div class="goal-task"><button class="gtitle" type="button" data-g="edit" data-v="${x.id}"><span>${esc(x.title)}</span>${x.steps.length&&!x.done?`<small>${x.steps.length?`${ic('i-steps','mi')}${x.steps.filter(y=>y.done).length}/${x.steps.length} `:''}</small>`:''}</button>
+        ${counted(x)?`<small class="goal-hits">${hitLabel(x)} · ${repeatLabel(x)}</small>`:legacyRepeat(x)?'<small class="goal-hits">Без лимита · не входит в прогресс</small>':''}
+        ${x.done&&!counted(x)?'':`<button class="link task-due"  type="button" data-g="due" data-v="${x.id}" aria-label="Срок дела «${esc(x.title)}»: ${x.due?dueLabel(x.due,t).txt:'не задан'}">${ic('i-flag','mi')}${counted(x)?(finished(x)?'до '+fmtDay(x.due):dayDiff(x.due,t)<0?'Срок прошёл · '+fmtDay(x.due):'до '+fmtDay(x.due)):x.due?dueLabel(x.due,t).txt:'Задать срок'}</button>`}</div>
+      ${x.repeat?`<span class="gtag">${finished(x)?'Готово':repeatPaused(x)?'На паузе':x.done?'Сегодня ✓':x.planned===today()?'Сегодня':'По графику'}</span>`:x.done?'':repeatPaused(x)?'<span class="gtag">На паузе</span>':x.planned===planDay()?`<span class="gtag">в плане</span>`:`<button class="gtoday" type="button" data-g="today" data-v="${x.id}">${closed()?'На завтра':'В сегодня'}</button>`}</li>`;
+    const pickable=S.tasks.filter(x=>!x.done&&!x.goal);
     const full=sillGoals().length>=POTS;
     const sill=g.plant?(goalUnpot?`<div class="gnote"><span>Убрать «${esc(short(g.title,24))}» с подоконника? Растение не сохранится. Чтобы посадить цель снова, понадобится новое семечко.</span><div class="actions"><button class="secondary" type="button" data-g="unpot">Да, убрать</button><button class="secondary" type="button" data-g="unpotno">Оставить</button></div></div>`:`<p class="gmeta water">Росток растёт, когда ты делаешь дела этой цели.</p>`)
       :!canPlant(g)?`<div class="gnote"><span>${full?'На подоконнике три цели. ':''}Чтобы цель росла на подоконнике, нужно семечко.</span><button class="secondary" type="button" data-g="shop">В лавку</button></div>`
@@ -205,11 +213,16 @@
       <label class="gdue">${ic('i-flag','mi')}<span>Срок: <b>${g.due?fmtDay(g.due):'не задан'}</b>${g.due?` · ${dueLeft(g.due)}`:''}</span><input type="date" id="gDue" value="${g.due||''}" aria-label="Срок цели"></label>
       ${wl&&lt?`<div class="gnote warn"><span>${wl===2?'Растение чахнет':'Растение подвяло'}: «${esc(short(lt.title,40))}» ${lt.due&&dayDiff(lt.due,t)<0?'ждёт с '+fmtDay(lt.due):'ждёт своей очереди'}.</span>${lt.planned===planDay()?'':`<button class="secondary" type="button" data-g="today" data-v="${lt.id}">${closed()?'На завтра':'В сегодня'}</button>`}</div>`:''}
       ${g.why?`<p class="gmeta"><b>Зачем:</b> ${esc(g.why)}</p>`:''}${g.doneWhen?`<p class="gmeta"><b>Как пойму:</b> ${esc(g.doneWhen)}</p>`:''}
-      <div class="sec-head"><h3>Дела</h3><span class="count">${d} из ${ts.length}</span></div>
+      <div class="sec-head"><h3>Дела</h3><span class="count">${d} из ${goalSteps(g).length}</span></div>
+      ${ts.some(counted)?`<progress class="goal-meter" max="1" value="${goalProg(g)}" aria-label="Прогресс цели"></progress>`:''}
       ${goalDist?`<p class="gmeta">Куда перенести каждое дело? Перенесённое уходит из цели.</p><ul class="lgroup">${ts.filter(x=>!x.done).map(distRow).join('')}</ul><button class="secondary" type="button" data-g="distno">Готово</button>`:`<ul class="lgroup">${ts.map(taskRowG).join('')}</ul>`}
-      ${goalDist?'':goalPick?`<div class="gpick"><p class="gmeta">Какие дела добавить в цель?</p><ul class="lgroup">${pickable.map(x=>`<li><button class="pick" type="button" data-g="pick" data-v="${x.id}" aria-pressed="${goalPick.includes(x.id)}"><span class="box">${ic('i-check')}</span><span>${esc(x.title)}</span><span class="src">${esc(listName(x.list))}</span></button></li>`).join('')}</ul>
-        <div class="actions"><button class="primary" type="button" data-g="pickdone" ${goalPick.length?'':'disabled'}>Добавить${goalPick.length?' · '+goalPick.length:''}</button><button class="secondary" type="button" data-g="pickno">Отмена</button></div></div>`
-       :`<form class="inline" id="gAdd"><input id="gAddIn" placeholder="Новое дело для цели" aria-label="Новое дело цели" autocomplete="off"><button type="submit">Добавить</button></form>
+      ${goalDist?'':goalPick?`<div class="gpick"><p class="gmeta">Какие дела добавить в цель?</p><ul class="lgroup">${pickable.map(x=>`<li><button class="pick" type="button" data-g="${x.repeat?'linkRepeat':'pick'}" data-v="${x.id}" aria-pressed="${goalPick.includes(x.id)}"><span class="box">${ic('i-check')}</span><span>${esc(x.title)}</span><span class="src">${x.repeat?repeatLabel(x):esc(listName(x.list))}</span></button></li>`).join('')}</ul>
+        ${goalPick.some(v=>!S.tasks.find(y=>y.id===v)?.due)?'<label class="gdue"><span>Срок для дел без даты</span><input type="date" id="pickDue" required></label>':''}
+        <div class="actions"><button class="primary" type="button" data-g="pickdone"  ${goalPick.length?'':'disabled'}>Добавить${goalPick.length?' · '+goalPick.length:''}</button><button class="secondary" type="button" data-g="pickno">Отмена</button></div></div>`
+       :`<form id="gAdd"><div class="inline"><input id="gAddIn" placeholder="Новое дело для цели" aria-label="Новое дело цели" autocomplete="off"><button type="submit">Добавить</button></div>
+        <label class="gdue">${ic('i-flag','mi')}<span>Срок дела</span><input type="date" id="gAddDue" aria-label="Срок нового дела" required></label>
+        <small class="gmeta" id="gDueHelp" role="status">Для дела в цели нужен срок.</small>
+        <button class="secondary" type="button" data-g="newRepeat">Добавить повторяющееся дело</button></form>
       <div class="glinks">${pickable.length?'<button class="link" type="button" data-g="pickstart">+ Взять дела из списков</button>':''}${ts.some(x=>!x.done)?'<button class="link" type="button" data-g="dist">Разложить дела по спискам</button>':''}</div>`}
       ${sill}
       ${st===4?'<button class="primary" type="button" data-g="harvest">Зажечь звезду</button>':'<button class="secondary" type="button" data-g="talk">Поговорить о цели</button><div class="glinks"><button class="link" type="button" data-g="paste">Вставить план</button></div>'}
@@ -217,22 +230,51 @@
       ${goalDel===g.id?`<div class="empty" style="text-align:left;align-items:flex-start">Удалить цель? Её дела останутся в списках.<div class="actions"><button class="secondary" type="button" data-g="del">Да, удалить</button><button class="secondary" type="button" data-g="keep">Оставить</button></div></div>`:'<button class="danger" type="button" data-g="askdel" style="align-self:flex-start">Удалить цель</button>'}
     </div>`;
     sheetShow($('goalSheet'));document.body.style.overflow='hidden';
-    if($('gAdd'))$('gAdd').onsubmit=e=>{e.preventDefault();const v=$('gAddIn').value.trim();if(!v)return;S.tasks.push({id:uid(),title:v,list:'goals',due:null,reminder:null,reminded:false,repeat:false,steps:[],planned:null,done:false,doneAt:null,created:now(),goal:g.id});save();openGoal(id);render();setTimeout(()=>{const i=$('gAddIn');if(i)i.focus()},30)};
+    if($('gAdd')){
+      $('gAddDue').oninvalid=()=>{$('gDueHelp').textContent='Укажи, к какой дате выполнить дело.'};
+      $('gAdd').onsubmit=e=>{
+        e.preventDefault();const title=$('gAddIn').value.trim(),due=$('gAddDue').value;
+        if(!title||!due)return $(!title?'gAddIn':'gAddDue').focus();
+        S.tasks.push({...newTask(title),goal:g.id,due,goalDueRequired:true});
+        save();openGoal(id);render();setTimeout(()=>$('gAddIn')?.focus(),30)
+      };
+    }
     $('goalSheet').querySelectorAll('select[data-dist]').forEach(sel=>sel.onchange=()=>{const y=S.tasks.find(z=>z.id===sel.dataset.dist);if(!y||!sel.value)return;y.list=sel.value;delete y.goal;save();openGoal(id);render()});
     $('gDue').onchange=e=>{if(e.target.value){g.due=e.target.value;save();openGoal(id);render()}};
   }
   function closeGoal(){sheetHide($('goalSheet'));document.body.style.overflow='';openGoalId=null;goalDel=null;goalPick=null;goalSeed=false;goalSwap=false;goalDist=false;goalUnpot=false}
-  function dropGoal(g){S.tasks.forEach(x=>{if(x.goal===g.id){delete x.goal;if(x.list==='goals')x.list='inbox'}});S.goals=S.goals.filter(x=>x!==g)}
+  function dropGoal(g){S.tasks.forEach(x=>{if(x.goal===g.id){
+    // Removing the pot must not restart a completed series.
+    if(finished(x))x.repeat=false;
+    delete x.goal;if(x.list==='goals')x.list='inbox'
+  }});S.goals=S.goals.filter(x=>x!==g)}
   $('goalSheet').addEventListener('click',e=>{
     if(e.target===$('goalSheet'))return closeGoal();
     if(e.target.closest('[data-g="close"]'))return closeGoal(); // v46: a way out on iPhone — the strip above the sheet hid under the clock
     const b=e.target.closest('[data-g]');if(!b||b.tagName==='LABEL')return;const g=S.goals.find(x=>x.id===openGoalId);if(!g)return;const a=b.dataset.g,x=S.tasks.find(y=>y.id===b.dataset.v);
     if(a==='done'&&x){toggleDone(x,null);return openGoal(g.id)}
-    else if(a==='edit'&&x){closeGoal();return openEditor(x.id)}
+    else if(a==='newRepeat'||(a==='linkRepeat'&&x?.repeat&&!x.goal)||((a==='edit'||a==='due')&&x)){
+      const scroll=$('goalSheet').querySelector('.sheet').scrollTop;
+      const draft=$('gAdd')?{title:$('gAddIn').value,due:$('gAddDue').value}:null;
+      closeGoal();
+      if(a==='newRepeat')openEditor(null,{title:draft?.title||'',due:draft?.due||null,goal:g.id,list:'goals',repeat:true});
+      else openEditor(x.id);
+      E.backToGoal={id:g.id,scroll,draft};
+      if(a==='newRepeat')E.fromGoal=true;
+      if(a==='linkRepeat'){E.linkFromPicker=true;E.pendingGoal=g.id}
+      if(a==='due')E.pop='due';
+      drawEditor();
+      return;
+    }
     else if(a==='today'&&x){stepToToday(g,x);sayOverride=closed()?'Добавила это дело на завтра.':'Добавила это дело на сегодня.'}
     else if(a==='pickstart')goalPick=[];else if(a==='pickno')goalPick=null;
     else if(a==='pick'){const v=b.dataset.v;goalPick=goalPick.includes(v)?goalPick.filter(y=>y!==v):goalPick.concat(v)}
-    else if(a==='pickdone'){goalPick.forEach(v=>{const y=S.tasks.find(z=>z.id===v);if(y)y.goal=g.id});goalPick=null}
+    else if(a==='pickdone'){
+      const picked=S.tasks.filter(y=>goalPick.includes(y.id)&&!y.goal&&!y.repeat&&!y.done);
+      const due=$('pickDue');
+      if(picked.some(y=>!y.due)&&!due?.value){due?.reportValidity();return}
+      picked.forEach(y=>{y.goal=g.id;y.goalDueRequired=true;if(!y.due)y.due=due.value});goalPick=null
+    }
     else if(a==='dist')goalDist=true;else if(a==='distno')goalDist=false;
     else if(a==='swapstart')goalSwap=true;else if(a==='swapno')goalSwap=false;
     else if(a==='swap'){const was=S.goals.find(y=>y.id===b.dataset.v);if(seedKinds().length>1){goalSwap=b.dataset.v;goalSeed=true}
@@ -242,7 +284,7 @@
     else if(a==='plant'){if(seedKinds().length>1)goalSeed=true;else if(plantGoal(g)){closeGoal();sayOverride=`Посадила! ${PLANTS[g.plant]} «${short(g.title,24)}» на подоконнике.`;save();render();return showPane(1,true)}}
     else if(a==='seed'){const swId=typeof goalSwap==='string'?goalSwap:null,was=swId&&S.goals.find(z=>z.id===swId);if(plantGoal(g,b.dataset.v,swId)){closeGoal();sayOverride=was?`Посадила ${PLANTS[g.plant].toLowerCase()} «${short(g.title,20)}» вместо «${short(was.title,16)}».`:`Посадила! ${PLANTS[g.plant]} «${short(g.title,24)}» на подоконнике.`;save();render();return showPane(1,true)}}
     else if(a==='shop'){closeGoal();marsSay='Семечко для цели? Прошу, выбирайте, сударыня.';return go('shop')}
-    else if(a==='harvest'){closeGoal();return openTalk('harvest',g)}
+    else if(a==='harvest'&&goalDone(g)){closeGoal();return openTalk('harvest',g)}
     else if(a==='talk'){closeGoal();return openTalk('goalcheck',g)}
     else if(a==='coach'){return coachGo(g.id)}
     else if(a==='paste'){closeGoal();planDraft=null;return openPlanSheet()}
@@ -257,4 +299,3 @@
     m.style.left=(r.left-sc.left+r.width*.5-21)+'px';m.style.top=(r.top-sc.top+r.height*.56-21)+'px';
     $('scene').appendChild(m);setTimeout(()=>m.remove(),1200);
   }
-

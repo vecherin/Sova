@@ -1,6 +1,7 @@
   let listMenu=false,showListDone=false,gatherSel=[];
   function renderList(t){
     const inbox=openList==='inbox',l=inbox?{id:'inbox',name:'Входящие'}:S.lists.find(x=>x.id===openList);if(!l){go('lists');return}
+    workCalendarUI.renderCard(l);
     {const mb=document.querySelector('#v-list [data-act="listMenu"]');if(mb)mb.hidden=inbox}
     $('listTitle').innerHTML=`<i class="ldot" style="background:${inbox?'var(--muted)':listColor(l.id)}" aria-hidden="true"></i>${esc(l.name)}`;
     const open=S.tasks.filter(x=>x.list===l.id&&!x.done).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
@@ -16,4 +17,3 @@
     const rf=$('renameForm');if(rf){const i=$('renameInput');i.focus();i.select();rf.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v)l.name=v;listMenu=false;render()}}
   }
   let confirmDel=null;
-

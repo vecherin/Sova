@@ -21,7 +21,7 @@
       }else S.missStreak=0;
       const skipped=!S.evenings.some(e=>e.day===prev&&!e.soft),tails=[];
       S.tasks.forEach(x=>{
-        if(x.repeat){if(x.planned!==tk&&x.planned!==dayKey(t+D)){x.planned=null;x.done=false;x.doneAt=null}return}
+        if(x.repeat){if(finished(x))return;if(x.planned!==tk&&x.planned!==dayKey(t+D)){x.planned=null;x.done=false;x.doneAt=null}return}
         if(!x.done&&x.planned&&x.planned!==tk&&x.planned!==dayKey(t+D)){S.missed.push({id:uid(),title:x.title});if(skipped&&x.planned===prev)tails.push(x.id);x.planned=null}
       });
       S.tails=gap===1&&tails.length?{day:tk,ids:tails}:null;
@@ -32,9 +32,13 @@
       if(S.pause){pauseDay(tk);if(S.pause.until&&tk>S.pause.until)pauseEnd(true)}
     }
     // repeating tasks show up in today on their own
-    if(!closed()&&!S.pause)S.tasks.forEach(x=>{if(x.repeat&&!x.planned&&repeatsOn(x,tk))x.planned=tk});
+    if(!closed()&&!S.pause)S.tasks.forEach(x=>{if(finished(x))return;
+      if(counted(x)&&hits(x).includes(tk)){x.done=true;x.planned=tk;return}
+      if(repeatPaused(x)&&!x.done)x.planned=null;
+      else if(x.repeat&&x.shiftShared&&x.planned===tk&&!x.done&&!repeatsOn(x,tk))x.planned=null;
+      else if(x.repeat&&!x.planned&&repeatsOn(x,tk))x.planned=tk});
     if(!S.onboarded)return;
-    if(S.pause){pauseEvening(t,tk);S.tasks.forEach(x=>{if(x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});return} // no letters, no illness, no moved tasks — only her own reminders
+    if(S.pause){pauseEvening(t,tk);S.tasks.forEach(x=>{if(!repeatPaused(x)&&x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});return} // no letters, no illness, no moved tasks — only her own reminders
     // health: the second evening in a row with nothing done — the owl falls ill
     if(!S.gone&&!tourOn){
       const m=S.missStreak||0;
@@ -57,7 +61,7 @@
     if(hourOf(t)>=EVE&&!S.letters.some(l=>l.kind==='evening'&&l.day===tk)){
       S.letters=S.letters.filter(l=>!(l.kind==='morning'&&!l.read));S.letters.push({id:uid(),kind:'evening',day:tk,read:false})}
     // reminders
-    S.tasks.forEach(x=>{if(x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});
+    S.tasks.forEach(x=>{if(!repeatPaused(x)&&x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});
   }
   const todayTasks=()=>S.tasks.filter(x=>x.planned===planDay());
   // a declared day off («Сегодня без дел» in the morning talk): the owl is not sad or ill, the lantern waits; hunger still runs (Ilya, 18.11)
@@ -79,4 +83,3 @@
   // a task leaves today by planning (the × or the star in its card): it was never really «today», so it does not stop the golden flame
   const unseeToday=x=>{if(S.today&&S.today.seen)S.today.seen=S.today.seen.filter(id=>id!==x.id)};
   const lanternState=()=>S.streakDay===today()?(S.today&&S.today.full?'full':'on'):S.streak?'wait':'off';
-
