@@ -1181,6 +1181,29 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 @media (prefers-reduced-motion:reduce){.pot .droop{animation:none}}
 .glinks{display:flex;flex-wrap:wrap;gap:6px 18px;align-self:flex-start}
 
+/* Goal tasks share the existing deadline picker with the task editor. */
+.gstep .goal-task{flex:1;min-width:0;overflow-wrap:anywhere}
+.gstep .goal-task .gtitle{width:100%;min-height:30px;justify-content:center}
+.gstep .task-due{display:flex;align-items:center;gap:5px;text-align:left;font-size:13px;min-height:32px}
+.gstep .task-due .mi{width:14px;height:14px;flex:none}
+#gAdd{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+#gAdd .gdue span{min-width:80px}
+#gAdd .gdue input{max-width:100%}
+
+.goal-meter{display:block;width:100%;height:8px;accent-color:var(--ok);border:0;border-radius:8px;overflow:hidden}
+.goal-meter::-webkit-progress-bar{background:var(--line)}
+.goal-meter::-webkit-progress-value{background:var(--ok)}
+.goal-hits{display:block;color:var(--muted);font-size:14px;font-weight:700}
+.gstep .box[aria-pressed=true]{background:var(--ok);border-color:var(--ok)}
+.gstep .box[aria-pressed=true] svg{opacity:1}
+.gstep .box:disabled,.check:disabled{opacity:.42}
+.series-field input,.gdue input[data-plan-date]{min-width:0;max-width:100%}
+.series-field span{min-width:105px}
+#edTarget{width:9em}
+.goal-error{color:var(--danger-ink);font-weight:800}
+.gstep .gtag{max-width:28%;white-space:normal;text-align:center}
+#gAdd .secondary{min-height:44px}
+
 /* Bottom sheets: task editor, feeding */
 .field{display:flex;flex-direction:column;gap:6px}
 .field label,.field .lbl{font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.04em}
@@ -1270,6 +1293,83 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 #planSheet textarea,#backupSheet textarea{width:100%;box-sizing:border-box;font:inherit;font-weight:600;font-size:15px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);resize:vertical}
 #planSheet h3,#backupSheet h3{margin:0;font-family:Lora,Georgia,serif;font-size:20px}
 #planSheet .goal-title{margin:0;font-size:18px}
+
+/* Work calendar. Dates are local calendar days. */
+#workSheet{z-index:75}
+#workSchedule{scroll-margin-bottom:calc(124px + env(safe-area-inset-bottom,0px))}
+.work-open{display:flex;flex-direction:column;align-items:stretch;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;gap:6px}
+.work-title,.work-key,.work-toggle,.work-month,.work-week{display:flex;align-items:center;justify-content:space-between}
+.work-title{font:700 17px var(--display)}
+.work-sub,.work-note,.work-key,.work-toggle{font-size:14px;color:var(--muted);font-weight:700}
+.work-title svg,.work-month svg,.work-date svg{width:18px;height:18px;flex:none}
+.work-week{margin:5px 0;gap:3px}
+.work-cell{flex:1;display:grid;place-items:center;gap:4px}
+.work-cell small,.work-grid small{font-weight:800;color:var(--muted);font-size:13px;text-align:center}
+.work-cell b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:15px}
+.work-cell:first-child small{color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px}
+.work-sheet .ed-top{display:flex!important;position:sticky;top:-18px;z-index:3;background:var(--bg);padding:5px 0}
+.work-sheet .ed-top .grab{position:absolute;left:50%;transform:translateX(-50%);width:28px}
+.work-sheet .ed-top button{font:800 16px var(--body);min-height:44px}
+.work-cancel,.work-month button,.work-toggle{background:none;border:0;padding:0;color:var(--accent-ink)}
+.work-sheet{gap:12px}
+.work-sheet p{line-height:1.4}
+.work-modes{display:grid;grid-template-columns:1fr 1fr 1.32fr;border-radius:15px;border:1px solid var(--line);background:var(--surface);padding:3px;gap:2px}
+.work-modes button{min-height:44px;font:800 15px var(--body);padding:6px 2px}
+.work-modes [data-mode=custom]:not(.on){color:var(--accent-ink);background:var(--bg)}
+.work-modes [data-mode=other]{grid-column:1/-1}
+.work-modes{grid-template-columns:1fr 1fr}
+.work-modes [data-mode=custom]{grid-column:1/-1;min-height:48px;border:2px solid var(--accent-ink);border-radius:12px}
+.work-date{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;min-height:48px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;font:700 16px var(--body);color:var(--ink)}
+#workError{color:var(--danger-ink)}
+.work-toggle{padding:4px;min-height:38px;gap:6px;font-size:15px}
+.work-toggle span{text-decoration:underline;text-underline-offset:3px}
+.work-toggle b{color:var(--ink)}
+#workCalendar{background:var(--surface);padding:7px 10px 12px;border:1px solid var(--line);border-radius:18px}
+.work-month b{font:700 17px var(--display)}
+.work-month b::first-letter{text-transform:uppercase}
+.work-month button{width:44px;height:44px;display:grid;place-items:center;color:var(--ink);border-radius:50%}
+.work-month button:active{background:var(--bg)}
+.work-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 2px;align-items:center}
+.work-grid small{padding:3px 0}
+.work-day{position:relative;min-width:0;height:clamp(36px,10.5vw,46px);display:grid;place-items:center;border:0;padding:0;background:transparent;border-radius:13px;font:700 16px var(--body);touch-action:manipulation}
+.work-day[aria-current]{box-shadow:inset 0 0 0 2px var(--accent)}
+.work-day[data-kind=before],.work-cell[data-kind=before]{opacity:.47}
+.work-day[data-kind=work],.work-cell[data-kind=work] b{color:var(--surface);background:var(--ink)}
+/* Explicit foreground and fill prevent native iOS button styling from hiding selection. */
+.work-day{-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;-webkit-text-fill-color:currentColor;color:var(--ink);-webkit-user-select:none;user-select:none;transition:none}
+.work-day[aria-pressed="true"],.work-compact .work-day[data-kind="work"]{background-color:var(--ink);color:var(--surface);-webkit-text-fill-color:var(--surface);font-weight:900;padding-top:5px}
+.work-day[aria-pressed="true"]::after,.work-compact .work-day[data-kind="work"]::after{content:"";position:absolute;right:6px;top:3px;width:6px;height:10px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(43deg);pointer-events:none}
+.work-saved{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:0 12px 12px}
+.work-saved .work-open{border:0;background:transparent;padding:12px 2px 6px}
+.work-edit{font:800 15px var(--body);color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px}
+.work-compact{border-top:1px solid var(--line);margin-top:4px}
+.work-compact .work-month{justify-content:center;gap:12px}
+.work-compact .work-month b{flex:1;text-align:center;font-size:16px;line-height:40px}
+.work-compact .work-grid{gap:3px}
+.work-compact .work-day{height:32px;font-size:15px;border-radius:10px}
+.work-compact .work-day[data-kind="work"]::after{width:5px;height:8px;top:2px;right:5px}
+.work-compact .work-key{padding-top:7px;margin:8px 0 0;font-size:13px}
+.work-key{margin:10px 3px 0;padding-top:10px;border-top:1px solid var(--line);flex-wrap:wrap;gap:4px}
+.work-key span{display:flex;align-items:center;gap:7px}
+.work-key span::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--ink)}
+@media(max-width:374px){
+  .work-modes button,.work-toggle{font-size:14px}
+  .work-sheet .ed-top .grab{display:none}
+  #workCalendar{padding-inline:6px}
+  .work-day{font-size:15px;border-radius:11px}
+  .work-day[aria-pressed=true]::after,.work-compact .work-day[data-kind="work"]::after{right:5px;top:2px;height:8px;width:5px}
+  .work-saved{padding-inline:7px}
+  .work-compact .work-month{gap:0}
+  .work-compact .work-day{height:30px;font-size:14px}
+  .work-key{font-size:13px}
+}
+
+.work-done{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800}
+.work-done .primary{min-height:44px}
+#workCalendar button[data-date]{position:relative;isolation:isolate;pointer-events:auto;cursor:pointer}
+
+.work-compact button[data-saved-date]{cursor:pointer}
+.work-compact button[data-saved-date]:focus-visible{outline:3px solid var(--accent);outline-offset:-2px}
 
 /* Conversations with the owl */
 .inline{display:flex;gap:8px}

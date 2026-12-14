@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='e02f6a98',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='df7ced7f',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -64,7 +64,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===7){S=s;return}}catch(e){}
     S=fresh();
   }
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
   const now=()=>Date.now()+S.offset;
   const today=()=>dayKey(now());
   const closed=()=>hourOf(now())>=CLOSE;
@@ -87,7 +87,19 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   const snowRaw=t=>{const d=new Date(t);let x=d.getFullYear()*400+d.getMonth()*32+d.getDate();x=Math.imul(x^(x>>>16),0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return ((x^(x>>>16))>>>0)%100<45};
   const snowDay=t=>{if(seasonOf(t)!=='winter')return false;let dry=0,r=false;for(let i=40;i>=0;i--){r=snowRaw(t-i*864e5)||dry>=3;dry=r?0:dry+1}return r};
   const shiftDay=k=>{const s=S.shift;if(!s)return null;const n=s.on+s.off,i=((Math.round((keyToTime(k)-keyToTime(s.start))/D)%n)+n)%n;return i<s.on?'work':'off'};
-  const repeatsOn=(x,k)=>!!x.repeat&&(x.shift?shiftDay(k)===x.shift:(!x.days||!x.days.length||x.days.includes(new Date(keyToTime(k)).getDay())));
+  const repeatPaused=x=>!!x.repeat&&x.repeatPaused===true;
+  // The recurring template stays intact. Only planned local dates earn credit.
+  // done is today's occurrence; stepDone is the lasting state of a goal step.
+  const counted=x=>!!(x.goal&&x.repeat&&Number.isSafeInteger(x.goalTarget)&&x.goalTarget>0&&x.due);
+  const hits=x=>Array.isArray(x.goalDays)?[...new Set(x.goalDays)]:[];
+  const legacyRepeat=x=>!!(x.goal&&x.repeat&&!counted(x));
+  const finished=x=>counted(x)&&hits(x).length>=x.goalTarget;
+  const stepDone=x=>x.repeat?finished(x):!!x.done;
+  const amount=x=>counted(x)?Math.min(1,hits(x).length/x.goalTarget):Number(stepDone(x));
+  const hitLabel=x=>`${hits(x).length} из ${x.goalTarget}`;
+  const canCheck=x=>!counted(x)||(!S.goals.find(g=>g.id===x.goal)?.doneAt&&(
+    x.done?hits(x).includes(today()):!closed()&&!S.pause&&!finished(x)&&x.planned===today()&&repeatsOn(x,today())&&!hits(x).includes(today())));
+  const repeatsOn=(x,k)=>!!x.repeat&&!repeatPaused(x)&&!finished(x)&&(x.shift?(x.shiftShared?workCalendarUI.sharedDay(k):x.shiftSchedule?workCalendarUI.state(x.shiftSchedule,k):shiftDay(k))===x.shift:(!x.days||!x.days.length||x.days.includes(new Date(keyToTime(k)).getDay())));
   function repeatLabel(x){if(x.shift)return x.shift==='work'?'рабочие дни по графику':'выходные по графику';const d=x.days&&x.days.length?[...x.days].sort((a,b)=>WEEK_ORDER.indexOf(a)-WEEK_ORDER.indexOf(b)):null;
     if(!d||d.length===7)return 'каждый день';const k=d.join();if(k==='1,2,3,4,5')return 'по будням';if(k==='6,0')return 'по выходным';return d.map(i=>WD[i]).join(', ')}
   const letter=kind=>S.letters.find(l=>l.kind===kind&&!l.read);
@@ -116,7 +128,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       }else S.missStreak=0;
       const skipped=!S.evenings.some(e=>e.day===prev&&!e.soft),tails=[];
       S.tasks.forEach(x=>{
-        if(x.repeat){if(x.planned!==tk&&x.planned!==dayKey(t+D)){x.planned=null;x.done=false;x.doneAt=null}return}
+        if(x.repeat){if(finished(x))return;if(x.planned!==tk&&x.planned!==dayKey(t+D)){x.planned=null;x.done=false;x.doneAt=null}return}
         if(!x.done&&x.planned&&x.planned!==tk&&x.planned!==dayKey(t+D)){S.missed.push({id:uid(),title:x.title});if(skipped&&x.planned===prev)tails.push(x.id);x.planned=null}
       });
       S.tails=gap===1&&tails.length?{day:tk,ids:tails}:null;
@@ -127,9 +139,13 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       if(S.pause){pauseDay(tk);if(S.pause.until&&tk>S.pause.until)pauseEnd(true)}
     }
     // repeating tasks show up in today on their own
-    if(!closed()&&!S.pause)S.tasks.forEach(x=>{if(x.repeat&&!x.planned&&repeatsOn(x,tk))x.planned=tk});
+    if(!closed()&&!S.pause)S.tasks.forEach(x=>{if(finished(x))return;
+      if(counted(x)&&hits(x).includes(tk)){x.done=true;x.planned=tk;return}
+      if(repeatPaused(x)&&!x.done)x.planned=null;
+      else if(x.repeat&&x.shiftShared&&x.planned===tk&&!x.done&&!repeatsOn(x,tk))x.planned=null;
+      else if(x.repeat&&!x.planned&&repeatsOn(x,tk))x.planned=tk});
     if(!S.onboarded)return;
-    if(S.pause){pauseEvening(t,tk);S.tasks.forEach(x=>{if(x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});return} // no letters, no illness, no moved tasks — only her own reminders
+    if(S.pause){pauseEvening(t,tk);S.tasks.forEach(x=>{if(!repeatPaused(x)&&x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});return} // no letters, no illness, no moved tasks — only her own reminders
     // health: the second evening in a row with nothing done — the owl falls ill
     if(!S.gone&&!tourOn){
       const m=S.missStreak||0;
@@ -152,7 +168,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(hourOf(t)>=EVE&&!S.letters.some(l=>l.kind==='evening'&&l.day===tk)){
       S.letters=S.letters.filter(l=>!(l.kind==='morning'&&!l.read));S.letters.push({id:uid(),kind:'evening',day:tk,read:false})}
     // reminders
-    S.tasks.forEach(x=>{if(x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});
+    S.tasks.forEach(x=>{if(!repeatPaused(x)&&x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});
   }
   const todayTasks=()=>S.tasks.filter(x=>x.planned===planDay());
   // a declared day off («Сегодня без дел» in the morning talk): the owl is not sad or ill, the lantern waits; hunger still runs (Ilya, 18.11)
@@ -348,11 +364,11 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const o=opts||{};const dl=x.due?dueLabel(x.due,t):null;if(dl&&o.soft&&dl.cls==='past')dl.cls='muted-past';
     const g=x.goal&&S.goals?S.goals.find(y=>y.id===x.goal):null;
     const steps=x.steps.length?`<span>${ic('i-steps','mi')}${x.steps.filter(s=>s.done).length}/${x.steps.length}</span>`:'';
-    const meta=[o.showList&&x.list!=='inbox'?`<span><i class="ldot" style="width:8px;height:8px;background:${listColor(x.list)}"></i>${esc(listName(x.list))}</span>`:'',dl&&!x.done?`<span class="${dl.cls}">${ic('i-flag','mi')}${dl.txt}</span>`:'',steps,x.reminder&&!x.done?`<span>${ic('i-bell','mi')}${fmtTime(x.reminder)}</span>`:'',x.repeat?`<span>${ic('i-repeat','mi')}${repeatLabel(x)}</span>`:'',g?`<span>${ic('i-sprout','mi')}${esc(g.title)}</span>`:''].join('');
+    const meta=[o.showList&&x.list!=='inbox'?`<span><i class="ldot" style="width:8px;height:8px;background:${listColor(x.list)}"></i>${esc(listName(x.list))}</span>`:'',dl&&(!x.done||counted(x))?`<span class="${dl.cls}">${ic('i-flag','mi')}${dl.txt}</span>`:'',steps,x.reminder&&!x.done&&!repeatPaused(x)?`<span>${ic('i-bell','mi')}${fmtTime(x.reminder)}</span>`:'',x.repeat?`<span>${ic('i-repeat','mi')}${repeatPaused(x)?'На паузе · ':''}${repeatLabel(x)}${counted(x)?' · '+hitLabel(x):''}</span>`:'',g?`<span>${ic('i-sprout','mi')}${esc(g.title)}</span>`:''].join('');
     const right=o.plus?`<button class="plus ${x.planned===planDay()?'on':''}" type="button" data-act="togglePlan" data-id="${x.id}" aria-label="${x.planned===planDay()?'Убрать из':'Добавить в'} ${closed()?'завтра':'сегодня'}: ${esc(x.title)}">${x.planned===planDay()?'✓':'+'}</button>`
       :(o.unplan&&!x.done&&!x.repeat?`<button class="del" type="button" data-act="unplan" data-id="${x.id}" aria-label="Убрать из ${closed()?'завтра':'сегодня'}">${ic('i-x')}</button>`:'<span></span>');
     const inner=`
-      <button class="check" type="button" data-act="done" data-id="${x.id}" ${o.lock?'disabled':''} aria-label="${x.done?'Вернуть':'Отметить'}: ${esc(x.title)}">${ic('i-check')}</button>
+      <button class="check" type="button" data-act="done" data-id="${x.id}" ${o.lock||!canCheck(x)?'disabled':''} aria-label="${x.done?'Вернуть':'Отметить'}: ${esc(x.title)}">${ic('i-check')}</button>
       <button class="rbody" type="button" data-act="edit" data-id="${x.id}"><div class="rtitle">${esc(x.title)}</div>${meta?`<div class="rmeta">${meta}</div>`:''}</button>
       ${right}`;
     if(o.swipe)return `<li class="swipe" data-id="${x.id}"><div class="swipe-bg" aria-hidden="true"><span class="l">✓ Сделано</span><span class="r">На завтра →</span></div><div class="row">${inner}</div></li>`;
@@ -411,7 +427,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const d=new Date(t);$('calMonth').textContent=d.toLocaleDateString('ru-RU',{month:'short'}).replace('.','').toUpperCase();$('calDay').textContent=d.getDate();
     const ml=$('mailThing');ml.dataset.letter=unreadLetters().length?'1':'0';
     const inboxN=S.tasks.filter(x=>x.list==='inbox'&&!x.done&&!x.planned).length;
-    {const late=S.tasks.filter(x=>!x.done&&x.due&&dayDiff(x.due,t)<0).length,cb=$('calBadge');cb.hidden=!late;cb.textContent=late;
+    {const late=S.tasks.filter(x=>!stepDone(x)&&!legacyRepeat(x)&&x.due&&dayDiff(x.due,t)<0).length,cb=$('calBadge');cb.hidden=!late;cb.textContent=late;
      $('calThing').setAttribute('aria-label','Календарь: все дела по срокам'+(late?`, просрочено ${cnt(late,'дело','дела','дел')}`:''))}
     const badge=$('mailBadge');badge.hidden=!unreadLetters().length;badge.textContent=unreadLetters().length;
     ml.setAttribute('aria-label',`Почта${unreadLetters().length?': есть письмо от совы':''}, во «Входящих» ${cnt(inboxN,'запись','записи','записей')}`);
@@ -596,19 +612,25 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   const short=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
   const seedKinds=()=>Object.keys(SEEDS).filter(k=>stock('seed_'+k));
   // a plant grows from done tasks only: steps would fill its five stages too fast (Илья, 17 ноября)
-  function goalProg(g){const ts=goalTasks(g);return ts.length?ts.filter(x=>x.done).length/ts.length:0}
-  const goalDone=g=>{const ts=goalTasks(g);return ts.length>0&&ts.every(x=>x.done)};
-  function stageOf(g){if(goalDone(g))return 4;const p=goalProg(g);return p<=0?0:1+Math.min(2,Math.floor(3*p))}
+  const goalSteps=g=>goalTasks(g).filter(x=>!legacyRepeat(x));
+  function goalProg(g){const ts=goalSteps(g);return ts.length?ts.reduce((n,x)=>n+amount(x),0)/ts.length:0}
+  const goalDone=g=>{const ts=goalSteps(g);return ts.length>0&&ts.every(stepDone)};
+  function stageOf(g){
+    if(goalDone(g))return 4;
+    const p=goalProg(g);
+    if(goalSteps(g).some(counted))return Math.min(3,Math.floor(4*p));
+    return p<=0?0:1+Math.min(2,Math.floor(3*p))
+  }
   // 0 — fine, 1 — droops (a task is overdue or the goal is behind its pace), 2 — wilts (badly behind or past the deadline)
   function wiltOf(g){
-    if(!g||g.doneAt||!g.plant||potDemo||goalDone(g)||S.pause)return 0;const t=now(),ts=goalTasks(g);
-    const late=ts.filter(x=>!x.done&&x.due&&dayDiff(x.due,t)<0),worst=late.reduce((m,x)=>Math.max(m,-dayDiff(x.due,t)),0);
+    if(!g||g.doneAt||!g.plant||potDemo||goalDone(g)||S.pause)return 0;const t=now(),ts=goalSteps(g);
+    const late=ts.filter(x=>!stepDone(x)&&!repeatPaused(x)&&x.due&&dayDiff(x.due,t)<0),worst=late.reduce((m,x)=>Math.max(m,-dayDiff(x.due,t)),0);
     let behind=0;if(g.due){const total=keyToTime(g.due)-g.created,el=t-g.created;if(total>0)behind=Math.min(1,el/total)-goalProg(g)}
     if((g.due&&dayDiff(g.due,t)<0)||behind>.5||worst>=3)return 2;
     return late.length||behind>.25?1:0;
   }
   const wiltWord=(g,l)=>l===2?'чахнет':g.plant==='geranium'?'подвяла':g.plant==='avocado'||g.plant==='mango'?'подвяло':'подвял';
-  const lateTask=g=>goalTasks(g).filter(x=>!x.done&&x.due&&dayDiff(x.due,now())<0).sort((a,b)=>a.due.localeCompare(b.due))[0]||goalTasks(g).find(x=>!x.done);
+  const lateTask=g=>goalTasks(g).filter(x=>!x.done&&!x.repeat&&x.due&&dayDiff(x.due,now())<0).sort((a,b)=>a.due.localeCompare(b.due))[0]||goalTasks(g).find(x=>!x.done&&!x.repeat);
   const fmtDay=k=>new Date(keyToTime(k)).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
   const dueLeft=k=>{const d=dayDiff(k,now());return d<0?'срок прошёл':d===0?'срок сегодня':d<14?'осталось '+cnt(d,'день','дня','дней'):'осталось '+cnt(Math.round(d/7),'неделя','недели','недель')};
   // a plant at one of five stages; the origin is the middle of the soil, up is negative
@@ -706,7 +728,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   // under the window: every goal — growing on the sill, waiting for a place, reached
   function renderGoalsSec(){
     const t=now(),gs=activeGoals(),stars=S.goals.filter(g=>g.doneAt).length;
-    const row=g=>{const ts=goalTasks(g),d=ts.filter(x=>x.done).length,wl=wiltOf(g),st=stageOf(g);
+    const row=g=>{const ts=goalSteps(g),d=ts.filter(stepDone).length,wl=wiltOf(g),st=stageOf(g);
       return `<li><button class="grow" type="button" data-act="goal" data-id="${g.id}"><svg class="gi${g.plant?'':' gseed'}" viewBox="-22 -22 44 44" aria-hidden="true"${g.plant?` style="background:${FRUIT_BG[g.plant]||'var(--paper)'}"`:''}>${g.plant?`<g${wl?` filter="url(#wilt${wl})"`:''}>${fruitSVG(g.plant)}</g>`:'<use href="#f-seed" x="-17" y="-17" width="34" height="34"/>'}</svg>
         <span class="gt"><b>${esc(g.title)}</b><small>${d} из ${cnt(ts.length,'дела','дел','дел')} · ${g.due?(dayDiff(g.due,t)<0?'срок прошёл':'до '+fmtDay(g.due)):''}</small>${!g.plant?`<small class="gw">${sillGoals().length>=POTS?'Ждёт места на подоконнике':'Ждёт семечка'}</small>`:wl?`<small class="gw">${wl===2?'Растение чахнет':'Растение подвяло'}</small>`:''}</span>${ic('i-chev','chev')}</button></li>`};
     $('goalsList').innerHTML=gs.length?gs.map(row).join(''):'<li class="empty">Целей пока нет. Цель — несколько дел к одному сроку, ради чего-то большого.</li>';
@@ -751,16 +773,18 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   $('roomDots').addEventListener('click',e=>{const b=e.target.closest('.rdot');if(b)showPane(+b.dataset.pane,true)});
   addEventListener('resize',()=>{if(view==='home')showPane(pane)});
   // the next task of a goal on the sill that is not in a plan yet (late ones first)
-  const nextGoalStep=()=>sillGoals().map(g=>[g,goalTasks(g).filter(x=>!x.done&&!x.planned).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'))[0]]).find(p=>p[1]);
-  function stepToToday(g,x){x.planned=planDay()}
+  const nextGoalStep=()=>sillGoals().map(g=>[g,goalTasks(g).filter(x=>!x.done&&!x.planned&&!x.repeat).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'))[0]]).find(p=>p[1]);
+  function stepToToday(g,x){if(!x.repeat)x.planned=planDay()}
   let openGoalId=null,goalDel=null,goalPick=null,goalSeed=false,goalSwap=false,goalDist=false,goalUnpot=false;
   function openGoal(id){
     const g=S.goals.find(x=>x.id===id);if(!g)return closeGoal();if(openGoalId!==id){goalPick=null;goalSeed=false;goalDel=null;goalSwap=false;goalDist=false;goalUnpot=false}openGoalId=id;
-    const st=stageOf(g),ts=goalTasks(g).sort((a,b)=>a.done-b.done||(a.due||'9').localeCompare(b.due||'9')),d=ts.filter(x=>x.done).length,wl=wiltOf(g),t=now(),lt=wl?lateTask(g):null;
-    const taskRowG=x=>`<li class="gstep ${x.done?'done':''}"><button class="box" type="button" data-g="done" data-v="${x.id}" aria-label="${x.done?'Вернуть':'Отметить'}: ${esc(x.title)}">${ic('i-check')}</button>
-      <button class="gtitle" type="button" data-g="edit" data-v="${x.id}"><span>${esc(x.title)}</span>${(x.steps.length||x.due)&&!x.done?`<small>${x.steps.length?`${ic('i-steps','mi')}${x.steps.filter(y=>y.done).length}/${x.steps.length} `:''}${x.due?`${ic('i-flag','mi')}${dueLabel(x.due,t).txt}`:''}</small>`:''}</button>
-      ${x.done?'':x.planned===planDay()?`<span class="gtag">в плане</span>`:`<button class="gtoday" type="button" data-g="today" data-v="${x.id}">${closed()?'На завтра':'В сегодня'}</button>`}</li>`;
-    const pickable=S.tasks.filter(x=>!x.done&&!x.goal&&!x.repeat);
+    const st=stageOf(g),ts=goalTasks(g).sort((a,b)=>Number(stepDone(a))-Number(stepDone(b))||(a.due||'9').localeCompare(b.due||'9')),d=ts.filter(stepDone).length,wl=wiltOf(g),t=now(),lt=wl?lateTask(g):null;
+    const taskRowG=x=>`<li class="gstep ${stepDone(x)?'done':''}"><button class="box" type="button" data-g="done" aria-pressed="${!!x.done}" ${canCheck(x)?'':'disabled'} data-v="${x.id}" aria-label="${x.done?'Вернуть':'Отметить'}: ${esc(x.title)}">${ic('i-check')}</button>
+      <div class="goal-task"><button class="gtitle" type="button" data-g="edit" data-v="${x.id}"><span>${esc(x.title)}</span>${x.steps.length&&!x.done?`<small>${x.steps.length?`${ic('i-steps','mi')}${x.steps.filter(y=>y.done).length}/${x.steps.length} `:''}</small>`:''}</button>
+        ${counted(x)?`<small class="goal-hits">${hitLabel(x)} · ${repeatLabel(x)}</small>`:legacyRepeat(x)?'<small class="goal-hits">Без лимита · не входит в прогресс</small>':''}
+        ${x.done&&!counted(x)?'':`<button class="link task-due"  type="button" data-g="due" data-v="${x.id}" aria-label="Срок дела «${esc(x.title)}»: ${x.due?dueLabel(x.due,t).txt:'не задан'}">${ic('i-flag','mi')}${counted(x)?(finished(x)?'до '+fmtDay(x.due):dayDiff(x.due,t)<0?'Срок прошёл · '+fmtDay(x.due):'до '+fmtDay(x.due)):x.due?dueLabel(x.due,t).txt:'Задать срок'}</button>`}</div>
+      ${x.repeat?`<span class="gtag">${finished(x)?'Готово':repeatPaused(x)?'На паузе':x.done?'Сегодня ✓':x.planned===today()?'Сегодня':'По графику'}</span>`:x.done?'':repeatPaused(x)?'<span class="gtag">На паузе</span>':x.planned===planDay()?`<span class="gtag">в плане</span>`:`<button class="gtoday" type="button" data-g="today" data-v="${x.id}">${closed()?'На завтра':'В сегодня'}</button>`}</li>`;
+    const pickable=S.tasks.filter(x=>!x.done&&!x.goal);
     const full=sillGoals().length>=POTS;
     const sill=g.plant?(goalUnpot?`<div class="gnote"><span>Убрать «${esc(short(g.title,24))}» с подоконника? Растение не сохранится. Чтобы посадить цель снова, понадобится новое семечко.</span><div class="actions"><button class="secondary" type="button" data-g="unpot">Да, убрать</button><button class="secondary" type="button" data-g="unpotno">Оставить</button></div></div>`:`<p class="gmeta water">Росток растёт, когда ты делаешь дела этой цели.</p>`)
       :!canPlant(g)?`<div class="gnote"><span>${full?'На подоконнике три цели. ':''}Чтобы цель росла на подоконнике, нужно семечко.</span><button class="secondary" type="button" data-g="shop">В лавку</button></div>`
@@ -776,11 +800,16 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       <label class="gdue">${ic('i-flag','mi')}<span>Срок: <b>${g.due?fmtDay(g.due):'не задан'}</b>${g.due?` · ${dueLeft(g.due)}`:''}</span><input type="date" id="gDue" value="${g.due||''}" aria-label="Срок цели"></label>
       ${wl&&lt?`<div class="gnote warn"><span>${wl===2?'Растение чахнет':'Растение подвяло'}: «${esc(short(lt.title,40))}» ${lt.due&&dayDiff(lt.due,t)<0?'ждёт с '+fmtDay(lt.due):'ждёт своей очереди'}.</span>${lt.planned===planDay()?'':`<button class="secondary" type="button" data-g="today" data-v="${lt.id}">${closed()?'На завтра':'В сегодня'}</button>`}</div>`:''}
       ${g.why?`<p class="gmeta"><b>Зачем:</b> ${esc(g.why)}</p>`:''}${g.doneWhen?`<p class="gmeta"><b>Как пойму:</b> ${esc(g.doneWhen)}</p>`:''}
-      <div class="sec-head"><h3>Дела</h3><span class="count">${d} из ${ts.length}</span></div>
+      <div class="sec-head"><h3>Дела</h3><span class="count">${d} из ${goalSteps(g).length}</span></div>
+      ${ts.some(counted)?`<progress class="goal-meter" max="1" value="${goalProg(g)}" aria-label="Прогресс цели"></progress>`:''}
       ${goalDist?`<p class="gmeta">Куда перенести каждое дело? Перенесённое уходит из цели.</p><ul class="lgroup">${ts.filter(x=>!x.done).map(distRow).join('')}</ul><button class="secondary" type="button" data-g="distno">Готово</button>`:`<ul class="lgroup">${ts.map(taskRowG).join('')}</ul>`}
-      ${goalDist?'':goalPick?`<div class="gpick"><p class="gmeta">Какие дела добавить в цель?</p><ul class="lgroup">${pickable.map(x=>`<li><button class="pick" type="button" data-g="pick" data-v="${x.id}" aria-pressed="${goalPick.includes(x.id)}"><span class="box">${ic('i-check')}</span><span>${esc(x.title)}</span><span class="src">${esc(listName(x.list))}</span></button></li>`).join('')}</ul>
-        <div class="actions"><button class="primary" type="button" data-g="pickdone" ${goalPick.length?'':'disabled'}>Добавить${goalPick.length?' · '+goalPick.length:''}</button><button class="secondary" type="button" data-g="pickno">Отмена</button></div></div>`
-       :`<form class="inline" id="gAdd"><input id="gAddIn" placeholder="Новое дело для цели" aria-label="Новое дело цели" autocomplete="off"><button type="submit">Добавить</button></form>
+      ${goalDist?'':goalPick?`<div class="gpick"><p class="gmeta">Какие дела добавить в цель?</p><ul class="lgroup">${pickable.map(x=>`<li><button class="pick" type="button" data-g="${x.repeat?'linkRepeat':'pick'}" data-v="${x.id}" aria-pressed="${goalPick.includes(x.id)}"><span class="box">${ic('i-check')}</span><span>${esc(x.title)}</span><span class="src">${x.repeat?repeatLabel(x):esc(listName(x.list))}</span></button></li>`).join('')}</ul>
+        ${goalPick.some(v=>!S.tasks.find(y=>y.id===v)?.due)?'<label class="gdue"><span>Срок для дел без даты</span><input type="date" id="pickDue" required></label>':''}
+        <div class="actions"><button class="primary" type="button" data-g="pickdone"  ${goalPick.length?'':'disabled'}>Добавить${goalPick.length?' · '+goalPick.length:''}</button><button class="secondary" type="button" data-g="pickno">Отмена</button></div></div>`
+       :`<form id="gAdd"><div class="inline"><input id="gAddIn" placeholder="Новое дело для цели" aria-label="Новое дело цели" autocomplete="off"><button type="submit">Добавить</button></div>
+        <label class="gdue">${ic('i-flag','mi')}<span>Срок дела</span><input type="date" id="gAddDue" aria-label="Срок нового дела" required></label>
+        <small class="gmeta" id="gDueHelp" role="status">Для дела в цели нужен срок.</small>
+        <button class="secondary" type="button" data-g="newRepeat">Добавить повторяющееся дело</button></form>
       <div class="glinks">${pickable.length?'<button class="link" type="button" data-g="pickstart">+ Взять дела из списков</button>':''}${ts.some(x=>!x.done)?'<button class="link" type="button" data-g="dist">Разложить дела по спискам</button>':''}</div>`}
       ${sill}
       ${st===4?'<button class="primary" type="button" data-g="harvest">Зажечь звезду</button>':'<button class="secondary" type="button" data-g="talk">Поговорить о цели</button><div class="glinks"><button class="link" type="button" data-g="paste">Вставить план</button></div>'}
@@ -788,22 +817,51 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       ${goalDel===g.id?`<div class="empty" style="text-align:left;align-items:flex-start">Удалить цель? Её дела останутся в списках.<div class="actions"><button class="secondary" type="button" data-g="del">Да, удалить</button><button class="secondary" type="button" data-g="keep">Оставить</button></div></div>`:'<button class="danger" type="button" data-g="askdel" style="align-self:flex-start">Удалить цель</button>'}
     </div>`;
     sheetShow($('goalSheet'));document.body.style.overflow='hidden';
-    if($('gAdd'))$('gAdd').onsubmit=e=>{e.preventDefault();const v=$('gAddIn').value.trim();if(!v)return;S.tasks.push({id:uid(),title:v,list:'goals',due:null,reminder:null,reminded:false,repeat:false,steps:[],planned:null,done:false,doneAt:null,created:now(),goal:g.id});save();openGoal(id);render();setTimeout(()=>{const i=$('gAddIn');if(i)i.focus()},30)};
+    if($('gAdd')){
+      $('gAddDue').oninvalid=()=>{$('gDueHelp').textContent='Укажи, к какой дате выполнить дело.'};
+      $('gAdd').onsubmit=e=>{
+        e.preventDefault();const title=$('gAddIn').value.trim(),due=$('gAddDue').value;
+        if(!title||!due)return $(!title?'gAddIn':'gAddDue').focus();
+        S.tasks.push({...newTask(title),goal:g.id,due,goalDueRequired:true});
+        save();openGoal(id);render();setTimeout(()=>$('gAddIn')?.focus(),30)
+      };
+    }
     $('goalSheet').querySelectorAll('select[data-dist]').forEach(sel=>sel.onchange=()=>{const y=S.tasks.find(z=>z.id===sel.dataset.dist);if(!y||!sel.value)return;y.list=sel.value;delete y.goal;save();openGoal(id);render()});
     $('gDue').onchange=e=>{if(e.target.value){g.due=e.target.value;save();openGoal(id);render()}};
   }
   function closeGoal(){sheetHide($('goalSheet'));document.body.style.overflow='';openGoalId=null;goalDel=null;goalPick=null;goalSeed=false;goalSwap=false;goalDist=false;goalUnpot=false}
-  function dropGoal(g){S.tasks.forEach(x=>{if(x.goal===g.id){delete x.goal;if(x.list==='goals')x.list='inbox'}});S.goals=S.goals.filter(x=>x!==g)}
+  function dropGoal(g){S.tasks.forEach(x=>{if(x.goal===g.id){
+    // Removing the pot must not restart a completed series.
+    if(finished(x))x.repeat=false;
+    delete x.goal;if(x.list==='goals')x.list='inbox'
+  }});S.goals=S.goals.filter(x=>x!==g)}
   $('goalSheet').addEventListener('click',e=>{
     if(e.target===$('goalSheet'))return closeGoal();
     if(e.target.closest('[data-g="close"]'))return closeGoal(); // v46: a way out on iPhone — the strip above the sheet hid under the clock
     const b=e.target.closest('[data-g]');if(!b||b.tagName==='LABEL')return;const g=S.goals.find(x=>x.id===openGoalId);if(!g)return;const a=b.dataset.g,x=S.tasks.find(y=>y.id===b.dataset.v);
     if(a==='done'&&x){toggleDone(x,null);return openGoal(g.id)}
-    else if(a==='edit'&&x){closeGoal();return openEditor(x.id)}
+    else if(a==='newRepeat'||(a==='linkRepeat'&&x?.repeat&&!x.goal)||((a==='edit'||a==='due')&&x)){
+      const scroll=$('goalSheet').querySelector('.sheet').scrollTop;
+      const draft=$('gAdd')?{title:$('gAddIn').value,due:$('gAddDue').value}:null;
+      closeGoal();
+      if(a==='newRepeat')openEditor(null,{title:draft?.title||'',due:draft?.due||null,goal:g.id,list:'goals',repeat:true});
+      else openEditor(x.id);
+      E.backToGoal={id:g.id,scroll,draft};
+      if(a==='newRepeat')E.fromGoal=true;
+      if(a==='linkRepeat'){E.linkFromPicker=true;E.pendingGoal=g.id}
+      if(a==='due')E.pop='due';
+      drawEditor();
+      return;
+    }
     else if(a==='today'&&x){stepToToday(g,x);sayOverride=closed()?'Добавила это дело на завтра.':'Добавила это дело на сегодня.'}
     else if(a==='pickstart')goalPick=[];else if(a==='pickno')goalPick=null;
     else if(a==='pick'){const v=b.dataset.v;goalPick=goalPick.includes(v)?goalPick.filter(y=>y!==v):goalPick.concat(v)}
-    else if(a==='pickdone'){goalPick.forEach(v=>{const y=S.tasks.find(z=>z.id===v);if(y)y.goal=g.id});goalPick=null}
+    else if(a==='pickdone'){
+      const picked=S.tasks.filter(y=>goalPick.includes(y.id)&&!y.goal&&!y.repeat&&!y.done);
+      const due=$('pickDue');
+      if(picked.some(y=>!y.due)&&!due?.value){due?.reportValidity();return}
+      picked.forEach(y=>{y.goal=g.id;y.goalDueRequired=true;if(!y.due)y.due=due.value});goalPick=null
+    }
     else if(a==='dist')goalDist=true;else if(a==='distno')goalDist=false;
     else if(a==='swapstart')goalSwap=true;else if(a==='swapno')goalSwap=false;
     else if(a==='swap'){const was=S.goals.find(y=>y.id===b.dataset.v);if(seedKinds().length>1){goalSwap=b.dataset.v;goalSeed=true}
@@ -813,7 +871,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     else if(a==='plant'){if(seedKinds().length>1)goalSeed=true;else if(plantGoal(g)){closeGoal();sayOverride=`Посадила! ${PLANTS[g.plant]} «${short(g.title,24)}» на подоконнике.`;save();render();return showPane(1,true)}}
     else if(a==='seed'){const swId=typeof goalSwap==='string'?goalSwap:null,was=swId&&S.goals.find(z=>z.id===swId);if(plantGoal(g,b.dataset.v,swId)){closeGoal();sayOverride=was?`Посадила ${PLANTS[g.plant].toLowerCase()} «${short(g.title,20)}» вместо «${short(was.title,16)}».`:`Посадила! ${PLANTS[g.plant]} «${short(g.title,24)}» на подоконнике.`;save();render();return showPane(1,true)}}
     else if(a==='shop'){closeGoal();marsSay='Семечко для цели? Прошу, выбирайте, сударыня.';return go('shop')}
-    else if(a==='harvest'){closeGoal();return openTalk('harvest',g)}
+    else if(a==='harvest'&&goalDone(g)){closeGoal();return openTalk('harvest',g)}
     else if(a==='talk'){closeGoal();return openTalk('goalcheck',g)}
     else if(a==='coach'){return coachGo(g.id)}
     else if(a==='paste'){closeGoal();planDraft=null;return openPlanSheet()}
@@ -832,6 +890,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   let listMenu=false,showListDone=false,gatherSel=[];
   function renderList(t){
     const inbox=openList==='inbox',l=inbox?{id:'inbox',name:'Входящие'}:S.lists.find(x=>x.id===openList);if(!l){go('lists');return}
+    workCalendarUI.renderCard(l);
     {const mb=document.querySelector('#v-list [data-act="listMenu"]');if(mb)mb.hidden=inbox}
     $('listTitle').innerHTML=`<i class="ldot" style="background:${inbox?'var(--muted)':listColor(l.id)}" aria-hidden="true"></i>${esc(l.name)}`;
     const open=S.tasks.filter(x=>x.list===l.id&&!x.done).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
@@ -848,6 +907,267 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   }
   let confirmDel=null;
 
+  // A list's shift calendar is independent of S.shift and the task scheduler.
+  const workCalendarUI=(()=>{
+    const card=$('workSchedule'),veil=$('workSheet');
+    let draft=null;
+    const valid=k=>typeof k==='string'&&/^[1-9]\d{3}-\d\d-\d\d$/.test(k)&&dayKey(keyToTime(k))===k;
+    const long=k=>new Date(keyToTime(k)).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+    const label=k=>new Date(keyToTime(k)).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+    // Compare civil dates, independent of DST or the local time of day.
+    const ordinal=k=>Date.parse(k+'T00:00:00Z')/D;
+    const state=(cfg,k)=>{
+      if(cfg.mode==='custom')return (cfg.dates instanceof Set?cfg.dates.has(k):cfg.dates.includes(k))?'work':'off';
+      if(!cfg.start||k<cfg.start)return 'before';
+      return (ordinal(k)-ordinal(cfg.start))%(cfg.on+cfg.off)<cfg.on?'work':'off'
+    };
+    const pair=s=>s&&Number.isInteger(s.on)&&s.on>0&&Number.isInteger(s.off)&&s.off>0;
+    const preset=s=>s.on===s.off&&(s.on===2||s.on===3);
+    const read=s=>{
+      const {on,off}=pair(s)?s:{on:2,off:2};
+      const start=valid(s.start)?s.start:'';
+      const other=pair(s.other)?{on:s.other.on,off:s.other.off,start:valid(s.other.start)?s.other.start:start}:!preset({on,off})?{on,off,start}:null;
+      return {on,off,other,presetStart:valid(s.presetStart)?s.presetStart:start,mode:s.mode==='custom'?'custom':'cycle',start,
+        dates:new Set(Array.isArray(s.dates)?s.dates.filter(valid):[])}
+    };
+    const cycleName=s=>`${s.on} через ${s.off}`;
+    const name=s=>s.mode==='custom'?'Свои даты':cycleName(s);
+    // The configured Work list is the shared schedule. Personal and older global schedules keep their existing meaning.
+    const shared=()=>S.lists.find(l=>l.workSchedule&&l.name.trim().toLocaleLowerCase('ru-RU')==='работа')?.workSchedule
+      ||S.lists.find(l=>l.workSchedule)?.workSchedule;
+    const sharedDay=k=>{const schedule=shared();return schedule?state(schedule,k):null};
+    const forTask=d=>E.shiftDraft||d.shiftSchedule||(d.shift?S.shift:null)||null;
+    const dayName={work:'Рабочий день',off:'Выходной',before:'До начала графика'};
+    function summary(l){
+      if(!l.workSchedule)return '<span class="work-sub">Настроить смены</span>';
+      const cfg=read(l.workSchedule),tk=today(),first=state(cfg,tk);
+      const sub=cfg.mode==='custom'?'Свои даты · '+cnt(cfg.dates.size,'смена','смены','смен'):cycleName(cfg)+' · с '+label(cfg.start);
+      let week='';
+      for(let i=0;i<7;i++){
+        const d=new Date(at(now(),12,i)),k=dayKey(d),s=state(cfg,k);
+        week+=`<span class="work-cell" data-kind="${s}" aria-label="${long(k)} · ${dayName[s]}"><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b></span>`
+      }
+      return `<span class="work-sub">${sub}</span><span class="work-week">${week}</span>
+        <span class="work-note">${first==='before'?'Начало · '+long(cfg.start):'Сегодня · '+dayName[first].toLowerCase()}</span>`
+    }
+    const savedViews=new Map();
+    function selectedMonth(settings){
+      if(valid(settings.month+'-01'))return settings.month;
+      const dates=[...read(settings).dates].sort(),tk=today();
+      return (dates.find(d=>d>=tk)||dates.at(-1)||tk).slice(0,7)
+    }
+    function adjacent(ym,dir){
+      const [y,m]=ym.split('-').map(Number);
+      return dayKey(new Date(y,m-1+(dir==='prev'?-1:1),1,12)).slice(0,7)
+    }
+    function compact(settings,ym=selectedMonth(settings),nav=false){
+      return `<div class="work-compact" role="group" aria-label="Выбранные смены">${calendar(read(settings),ym,false,nav)}</div>`
+    }
+    function renderCard(l){
+      card.hidden=!l.workSchedule&&l.name.trim().toLocaleLowerCase('ru-RU')!=='работа';
+      if(card.hidden){card.innerHTML='';return}
+      const cfg=l.workSchedule,manual=cfg?.mode==='custom';
+      const openButton='<button type="button" class="work-open" aria-haspopup="dialog" aria-controls="workSheet">';
+      const content=manual?`<section class="work-saved">${openButton}
+        <span class="work-title">Рабочий график<span class="work-edit">Изменить</span></span>
+        <span class="work-sub">Свои даты · ${cnt(cfg.dates.length,'смена','смены','смен')}</span></button>
+        ${compact(cfg,savedViews.get(l.id)||selectedMonth(cfg),true)}</section>`:
+        `${openButton}<span class="work-title">Рабочий график${ic('i-chev')}</span>${summary(l)}</button>`;
+      if(card._content!==content||!card.firstChild){card.innerHTML=content;card._content=content}
+    }
+    card.onclick=e=>{
+      const list=S.lists.find(l=>l.id===openList);if(!list||card.hidden)return;
+      const dir=e.target.closest('[data-browse]')?.dataset.browse;
+      if(dir){
+        savedViews.set(list.id,adjacent(savedViews.get(list.id)||selectedMonth(list.workSchedule),dir));
+        renderCard(list);
+        card.querySelector(`[data-browse="${dir}"]`)?.focus({preventScroll:true});return
+      }
+      const day=e.target.closest('button[data-saved-date]')?.dataset.savedDate;
+      if(day||e.target.closest('.work-open'))open(list.workSchedule||S.shift||{},list.id,day)
+    };
+    function open(settings,id,day){
+      const cfg=read(settings),tk=today();
+      draft={...cfg,id,expanded:true,
+        cycleMonth:(cfg.start&&cfg.start>tk?cfg.start:tk).slice(0,7),
+        customMonth:day?day.slice(0,7):savedViews.get(id)||selectedMonth(settings)};
+      veil.innerHTML=`<section class="sheet work-sheet" role="dialog" aria-modal="true" aria-labelledby="workTitle">
+        <div class="ed-top"><button type="button" class="work-cancel" data-work="cancel">Отмена</button>
+          <span class="grab"></span><button class="primary" data-work="save" type="button">Сохранить график</button></div>
+        <h2 id="workTitle">${id?'Рабочий график':'Мой график'}</h2>
+        <div role="group" class="work-modes" aria-label="Режим графика">
+          <button type="button" class="segb" data-mode="2">2 через 2</button>
+          <button type="button" class="segb" data-mode="3">3 через 3</button>
+          <button type="button" class="segb" data-mode="custom" aria-controls="workCalendar">Выбрать дни</button>
+          ${cfg.other?`<button type="button" class="segb" data-mode="other">Свой цикл · ${cycleName(cfg.other)}</button>`:''}
+        </div>
+        <div id="workAnchor"></div>
+        <p class="note" id="workHint"></p>
+        <p class="note" role="alert" id="workError" hidden></p>
+        <button type="button" class="work-toggle" data-work="expand" aria-controls="workCalendar"></button>
+        <div id="workCalendar"></div>
+        <div class="work-done" id="workDone" hidden><output id="workCount"></output>
+          <button type="button" class="primary" data-work="save">Готово</button></div>
+        <p class="note">${id?'Смены видны в этом списке. Расписание дел останется прежним.':'Этот график будет только у выбранного дела. Подтверди его в карточке дела.'}</p>
+      </section>`;
+      refresh();sheetShow(veil);document.body.style.overflow='hidden';
+      const cell=day&&veil.querySelector(`button[data-date="${day}"]`);
+      if(cell){
+        toggleDay(cell,$('workCalendar'));
+        cell.focus({preventScroll:true})
+      }else veil.querySelector('[data-mode].on').focus({preventScroll:true})
+    };
+    function refresh(){
+      const custom=draft.mode==='custom',ym=custom?draft.customMonth:draft.cycleMonth;
+      $('workError').hidden=true;
+      for(const b of veil.querySelectorAll('[data-mode]')){
+        const on=b.dataset.mode===(custom?'custom':preset(draft)?String(draft.on):'other');b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))
+      }
+      const anchor=$('workAnchor');
+      anchor.hidden=custom;
+      anchor.innerHTML=custom?'':`<button class="work-date" type="button" data-work="start" aria-controls="workCalendar" aria-expanded="${!!draft.pickingStart}"><span>Первый рабочий день</span><span>${draft.start?long(draft.start):'Выбрать дату'}</span></button>`;
+      $('workHint').textContent=custom?'Нажми на рабочие дни. Ещё одно нажатие снимет отметку. Можно выбрать даты в разных месяцах.':
+        `${cnt(draft.on,'рабочий день','рабочих дня','рабочих дней')}, затем ${cnt(draft.off,'выходной','выходных','выходных')}. Цикл повторяется.`+(draft.pickingStart?'':' Тап по дате откроет ручной выбор.');
+      const toggle=veil.querySelector('[data-work="expand"]'),cal=$('workCalendar');
+      toggle.hidden=!custom;toggle.setAttribute('aria-expanded',String(draft.expanded));
+      toggle.innerHTML=`<span>${draft.expanded?'Свернуть календарь':'Раскрыть календарь'}</span><b>Всего · ${draft.dates.size}</b>`;
+      $('workDone').hidden=!custom||!draft.expanded;
+      cal.hidden=custom?!draft.expanded:!draft.start&&!draft.pickingStart;if(cal.hidden)return;
+      cal.innerHTML=calendar(draft,ym,true,true);
+      if(custom){
+        $('workDone').hidden=false;
+        $('workCount').textContent='Выбрано: '+draft.dates.size;
+        for(const button of cal.querySelectorAll('button[data-date]')){
+          button.addEventListener('click',()=>toggleDay(button,cal))
+        }
+      }
+    }
+    function toggleDay(button,cal){
+      if(draft?.mode!=='custom')return;
+      const date=button.dataset.date,on=!draft.dates.has(date);
+      if(on)draft.dates.add(date);else draft.dates.delete(date);
+      button.dataset.kind=on?'work':'off';
+      button.setAttribute('aria-pressed',String(on));
+      button.setAttribute('aria-label',long(date)+' · '+dayName[button.dataset.kind]);
+      const count=cal.querySelectorAll('[aria-pressed="true"]').length;
+      cal.querySelector('[role=status]').textContent=cnt(count,'смена','смены','смен')+' за месяц';
+      veil.querySelector('.work-toggle b').textContent='Всего · '+draft.dates.size;
+      $('workCount').textContent='Выбрано: '+draft.dates.size;
+      $('workError').hidden=true
+    }
+    function calendar(cfg,ym,editable,nav){
+      const control=cfg===draft?'data-work':'data-browse';
+      const [y,m]=ym.split('-').map(Number),first=new Date(y,m-1,1,12),days=new Date(y,m,0,12).getDate();
+      const month=first.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+      let cells='<span></span>'.repeat((first.getDay()+6)%7),n=0;
+      for(let i=1;i<=days;i++){
+        const k=ym+'-'+pad(i),kind=state(cfg,k),on=cfg.pickingStart?k===cfg.start:kind==='work';if(kind==='work')n++;
+        const attr=`class="work-day" ${cfg===draft?'data-date':'data-saved-date'}="${k}" data-kind="${cfg.pickingStart?(on?'work':'off'):kind}" aria-label="${long(k)} · ${cfg.pickingStart?(on?'Текущая дата начала':'Выбрать первым рабочим днём'):dayName[kind]}" ${k===today()?'aria-current="date"':''}`;
+        const preview=cfg!==draft&&cfg.mode==='custom';
+        cells+=editable||preview?`<button type="button" ${attr} ${cfg===draft&&cfg.mode==='cycle'&&!cfg.pickingStart?'':'aria-pressed="'+on+'"'}>${i}</button>`:`<span ${attr} role="img">${i}</span>`
+      }
+      return `<div class="work-month">
+        <button type="button" ${nav?"":"hidden"} ${control}="prev" aria-label="Предыдущий месяц" ${ym==='1000-01'?'disabled':''}>${ic('i-back')}</button>
+        <b aria-live="polite">${month}</b>
+        <button type="button" ${nav?"":"hidden"} ${control}="next" aria-label="Следующий месяц" ${ym==='9999-12'?'disabled':''}>${ic('i-chev')}</button>
+        </div><div class="work-grid">${WEEK_ORDER.map(i=>`<small>${WD[i]}</small>`).join('')}${cells}</div>
+        <div class="work-key"><span>${cfg.pickingStart?'Выбери один первый рабочий день':'Рабочие дни'}</span><b role="status">${cfg.pickingStart?'':cnt(n,'смена','смены','смен')+' за месяц'}</b></div>`
+    }
+    function close(){
+      const inEditor=!draft.id;
+      draft=null;sheetHide(veil);document.body.style.overflow=inEditor?'hidden':'';
+      const back=inEditor?$('editor').querySelector('[data-ed="shiftedit"]'):card.firstElementChild;
+      back?.focus({preventScroll:true})
+    }
+    function commit(){
+      const list=S.lists.find(l=>l.id===draft.id);
+      if(!list&&draft.id)return close();
+      const warn=text=>{$('workError').textContent=text;$('workError').hidden=false};
+      if(draft.mode==='cycle'&&!draft.start){warn('Выбери первый рабочий день.');veil.querySelector('[data-work=start]').focus();return}
+      const config={mode:draft.mode,on:draft.on,off:draft.off,start:draft.start||null,dates:[...draft.dates].sort()};
+      if(draft.mode==='custom'||config.dates.length)config.month=draft.customMonth;
+      if(draft.other){config.other={...draft.other};config.presetStart=draft.presetStart}
+      if(!draft.id){
+        E.shiftDraft=config;
+        if(E.draft.shift&&!E.draft.shiftShared)E.draft.shiftSchedule=config;
+        E.pop='rep';drawEditor();close();return
+      }
+      const prev=list.workSchedule;
+      list.workSchedule=config;
+      if(save()===false){
+        if(prev)list.workSchedule=prev;else delete list.workSchedule;
+        warn('Не удалось сохранить график. Проверь доступ к памяти браузера и попробуй снова.');return
+      }
+      savedViews.delete(list.id);
+      renderCard(list);close();
+      if(config.mode==='custom')requestAnimationFrame(()=>{
+        const bounds=card.getBoundingClientRect(),dock=document.querySelector('.dock');
+        if(bounds.top<0||bounds.bottom>(dock?.getBoundingClientRect().top??innerHeight)-8)
+          card.scrollIntoView({block:'center'})
+      })
+    }
+    veil.addEventListener('click',e=>{
+      if(!draft)return;if(e.target===veil)return close();
+      const btn=e.target.closest('button');if(!btn)return;
+      const {work,mode,date}=btn.dataset;
+      if(work==='cancel')return close();
+      if(work==='save')return commit();
+      if(mode){
+        draft.pickingStart=false;
+        if(mode==='custom'){draft.expanded=true;draft.mode='custom'}
+        else{
+          draft.mode='cycle';
+          const previous=draft.start;
+          if(mode==='other')Object.assign(draft,draft.other);
+          else{draft.on=draft.off=Number(mode);draft.start=draft.presetStart}
+          if(previous!==draft.start){
+            if(draft.start)draft.cycleMonth=draft.start.slice(0,7)
+          }
+        }
+      }
+      else if(work==='start'){
+        draft.pickingStart=!draft.pickingStart;
+        refresh();
+        veil.querySelector(draft.pickingStart?'#workCalendar button[data-date]':'[data-work=start]')?.focus({preventScroll:true});
+        return
+      }
+      else if(date&&draft.mode==='cycle'&&draft.pickingStart){
+        draft.start=date;
+        if(preset(draft))draft.presetStart=date;else draft.other.start=date;
+        draft.pickingStart=false;
+        refresh();
+        veil.querySelector('[data-work=start]').focus({preventScroll:true});
+        return
+      }
+      else if(date&&draft.mode==='cycle'){
+        // Keep previously entered manual dates. Calculated shifts are never copied.
+        draft.mode='custom';draft.expanded=true;draft.customMonth=date.slice(0,7);
+        refresh();
+        const cell=veil.querySelector(`button[data-date="${date}"]`);
+        if(!draft.dates.has(date))toggleDay(cell,$('workCalendar'));
+        cell.focus({preventScroll:true});
+        return
+      }
+      else if(work==='expand')draft.expanded=!draft.expanded;
+      else if(work==='prev'||work==='next'){
+        const prop=draft.mode+'Month';draft[prop]=adjacent(draft[prop],work)
+      }else return;
+      refresh();
+      if(work==='prev'||work==='next')veil.querySelector(`[data-work="${work}"]`)?.focus({preventScroll:true})
+    });
+    veil.addEventListener('keydown',e=>{
+      if(!draft)return;
+      if(e.key==='Escape'){e.stopPropagation();close()}
+      if(e.key==='Tab'){
+        const widgets=[...veil.querySelectorAll('button:not(:disabled),input')].filter(el=>el.getClientRects().length);
+        const first=widgets[0],last=widgets.at(-1);
+        if(e.shiftKey&&e.target===first){e.preventDefault();last.focus()}
+        else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus()}
+      }
+    });
+    return {renderCard,state,shared,sharedDay,forTask,name,compact,openTask:day=>open(forTask(E.draft)||{},null,day)};
+  })();
+
   /* ---------- editor ---------- */
   let E=null; // {id|null, draft}
   function openEditor(id,preset){
@@ -856,18 +1176,39 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     E.anim=true;drawEditor();sheetShow($('editor'));document.body.style.overflow='hidden';
     setTimeout(()=>{const i=$('edTitle');if(i&&!id)i.focus()},60);
   }
-  function closeEditor(){sheetHide($('editor'));document.body.style.overflow='';E=null;render()}
+  function closeEditor(){
+    const back=E&&E.backToGoal;
+    sheetHide($('editor'));document.body.style.overflow='';E=null;render();
+    if(back){
+      openGoal(back.id);
+      if(back.draft&&$('gAdd')){$('gAddIn').value=back.draft.title;$('gAddDue').value=back.draft.due}
+      $('goalSheet').querySelector('.sheet').scrollTop=back.scroll;
+    }
+  }
   const fmtDue=k=>{const d=dayDiff(k,now());if(d===0)return 'сегодня';if(d===1)return 'завтра';if(d===-1)return 'вчера';return new Date(keyToTime(k)).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'})};
   const fmtRem=ms=>{const k=dayKey(ms),d=dayDiff(k,now());const day=d===0?'сегодня':d===1?'завтра':new Date(ms).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});return day+' в '+fmtTime(ms)};
   const toLocal=ms=>{const r=new Date(ms);return `${r.getFullYear()}-${pad(r.getMonth()+1)}-${pad(r.getDate())}T${pad(r.getHours())}:${pad(r.getMinutes())}`};
+  const oldDraft=()=>E.id&&S.tasks.find(y=>y.id===E.id);
+  const oldUnlimited=(d,old)=>old&&old.goal===d.goal&&legacyRepeat(old)&&d.repeat;
+  const needsDate=(d,old)=>!!d.goal&&(!old||old.goal!==d.goal||old.goalDueRequired||counted(old)||d.repeat&&!oldUnlimited(d,old));
   function drawEditor(){
     const d=E.draft,isNew=!E.id,t=now(),pd=planDay(),cl=closed(),P=E.pop;
+    if(E.pendingGoal){
+      $('editor').innerHTML=`<div role="dialog" class="sheet ed" aria-label="Повтор в цели">
+        <h3>${esc(d.title)}</h3><p>Для цели нужен конечный результат. Укажи, сколько раз выполнить дело и к какой дате</p>
+        <p class="gmeta">График останется прежним · ${repeatLabel(d)}. После последней отметки повтор остановится.</p>
+        <div class="actions"><button type="button" class="primary" data-ed="linkYes">Продолжить</button><button type="button" class="secondary" data-ed="linkNo">Отмена</button></div></div>`;
+      return;
+    }
+    const original=oldDraft(),required=needsDate(d,original);
     const attr=(icon,text,key,cls)=>`<div class="attr ${cls||''}"><button type="button" data-ed="open" data-v="${key}">${ic(icon,'mi')}<span>${text}</span></button><button class="x" type="button" data-ed="clear" data-v="${key}" aria-label="Убрать">${ic('i-x')}</button></div>`;
     const attrs=[
       d.planned===pd&&!d.repeat?attr('i-starf',cl?'На завтра':'На сегодня','plan'):'',
-      d.due?attr('i-flag','Срок: '+fmtDue(d.due),'due',dayDiff(d.due,t)<0?'warn':''):'',
-      d.repeat?attr('i-repeat','Повтор: '+repeatLabel(d),'repeat'):'',
-      d.reminder?attr('i-bell','Напомню '+fmtRem(d.reminder),'rem'):''].join('');
+      d.due&&!required?attr('i-flag','Срок: '+fmtDue(d.due),'due',dayDiff(d.due,t)<0?'warn':''):'',
+      d.repeat?attr('i-repeat',(repeatPaused(d)?'На паузе · ':'Повтор: ')+repeatLabel(d),'repeat'):'',
+      d.repeat?`<button type="button" class="secondary" data-ed="pauseRepeat">${repeatPaused(d)?'Возобновить повтор':'Приостановить повтор'}</button>`:'',
+      repeatPaused(d)?'<small class="gmeta">Дело останется в списке. Пока повтор на паузе, напоминаний по нему не будет.</small>':'',
+      d.reminder?attr('i-bell',(repeatPaused(d)?'Отключено · ':'Напомню ')+fmtRem(d.reminder),'rem'):''].join('');
     const showSteps=d.steps.length||E.steps;
     const steps=showSteps?`<div class="steps">${d.steps.map(s=>`<div class="stepr ${s.done?'done':''}"><button class="box" type="button" data-ed="step" data-v="${s.id}" aria-label="Отметить шаг">${ic('i-check')}</button><span>${esc(s.title)}</span><button class="del" type="button" data-ed="delstep" data-v="${s.id}" aria-label="Удалить шаг">${ic('i-x')}</button></div>`).join('')}
         <form class="inline" id="edStepForm"><input id="edStep" placeholder="${d.steps.length?'Следующий шаг':'Первый шаг'}" aria-label="Новый шаг" autocomplete="off"><button type="submit">+</button></form></div>`:'';
@@ -879,25 +1220,26 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       pop=`<div class="pop${popNew?' fresh':''}"><h3>Крайний срок</h3>${opts.map(([v,l,k])=>`<button class="po" type="button" data-ed="dueset" data-v="${k}" aria-pressed="${d.due===k}"><span>${l}</span><small>${new Date(keyToTime(k)).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'})}</small></button>`).join('')}
         <label class="po"><span>Другая дата</span><input type="date" id="edDue" value="${d.due||''}"></label>
         <button class="po" type="button" data-ed="open" data-v="repeat" aria-pressed="${d.repeat}"><span>Повторять…</span>${d.repeat?`<small>${repeatLabel(d)}</small>`:''}</button>
-        ${d.due?'<button class="po dangerous" type="button" data-ed="clear" data-v="due"><span>Без срока</span></button>':''}</div>`;
+        ${required?'<p class="gmeta">Для дела в цели срок обязателен. Дату можно изменить.</p>':d.due?'<button class="po dangerous" type="button" data-ed="clear" data-v="due"><span>Без срока</span></button>':''}</div>`;
     }else if(P==='rep'){
+      const schedule=workCalendarUI.forTask(d),shared=workCalendarUI.shared();
       const ds=d.repeat?(d.days&&d.days.length?d.days:[0,1,2,3,4,5,6]):[],same=a=>d.repeat&&!d.shift&&a.length===ds.length&&a.every(i=>ds.includes(i));
       pop=`<div class="pop${popNew?' fresh':''}"><h3>Повторять</h3>
         <button class="po" type="button" data-ed="repset" data-v="all" aria-pressed="${same([0,1,2,3,4,5,6])}"><span>Каждый день</span></button>
         <button class="po" type="button" data-ed="repset" data-v="1,2,3,4,5" aria-pressed="${same([1,2,3,4,5])}"><span>По будням</span></button>
         <button class="po" type="button" data-ed="repset" data-v="6,0" aria-pressed="${same([6,0])}"><span>По выходным</span></button>
         <div class="wdays" role="group" aria-label="Дни недели">${WEEK_ORDER.map(i=>`<button class="wd" type="button" data-ed="repday" data-v="${i}" aria-pressed="${d.repeat&&!d.shift&&ds.includes(i)}">${WD[i]}</button>`).join('')}</div>
-        ${S.shift?`<p class="gmeta" style="margin:6px 2px 0">По графику ${S.shift.on}/${S.shift.off} · <button class="link" type="button" data-ed="shiftedit">изменить</button></p>
-        <button class="po" type="button" data-ed="shiftset" data-v="work" aria-pressed="${d.shift==='work'}"><span>В рабочие дни</span></button>
-        <button class="po" type="button" data-ed="shiftset" data-v="off" aria-pressed="${d.shift==='off'}"><span>В выходные по графику</span></button>`
-        :'<button class="po" type="button" data-ed="shiftedit"><span>По графику смен…</span></button>'}
+        ${shared?`<button class="po" type="button" data-ed="shiftshared" aria-pressed="${!!d.shiftShared}"><span>По моему графику</span><small>В рабочие смены</small></button>`
+          :'<p class="gmeta">Чтобы повторять дело в смены, настрой общий график один раз в «Списки → Работа → Рабочий график».</p>'}
+        ${schedule?`<details class="work-personal"><summary>Личный график дела${d.shift&&!d.shiftShared?' · используется':''}</summary>
+          <p class="gmeta">${workCalendarUI.name(schedule)} · <button class="link" type="button" data-ed="shiftedit">Изменить</button></p>
+          ${schedule.mode==='custom'?workCalendarUI.compact(schedule):''}
+          <label class="po"><span>Когда повторять</span><select data-personal-shift aria-label="Смены по личному графику">
+            <option value="">Выбрать</option>
+            <option value="work" ${!d.shiftShared&&d.shift==='work'?'selected':''}>В рабочие дни</option>
+            <option value="off" ${!d.shiftShared&&d.shift==='off'?'selected':''}>В выходные по графику</option>
+          </select></label></details>`:''}
         ${d.repeat?'<button class="po dangerous" type="button" data-ed="clear" data-v="repeat"><span>Не повторять</span></button>':''}</div>`;
-    }else if(P==='shift'){
-      const sd=E.shiftDraft||(E.shiftDraft=S.shift?{...S.shift}:{on:2,off:2,start:dayKey(t)});
-      const step=(k,lab)=>`<div class="shrow"><span>${lab}</span><button class="secondary" type="button" data-ed="shstep" data-v="${k},-1" aria-label="Меньше">−</button><b>${sd[k]}</b><button class="secondary" type="button" data-ed="shstep" data-v="${k},1" aria-label="Больше">+</button></div>`;
-      pop=`<div class="pop${popNew?' fresh':''}"><h3>Мой график</h3>${step('on','Работаю, дней')}${step('off','Отдыхаю, дней')}
-        <label class="shrow"><span>Первый рабочий день</span><input type="date" id="shStart" value="${sd.start}"></label>
-        <button class="primary" type="button" data-ed="shiftsave">Сохранить</button></div>`;
     }else if(P==='goal'){
       pop=`<div class="pop${popNew?' fresh':''}"><h3>Цель</h3>${activeGoals().map(g=>`<button class="po" type="button" data-ed="goalset" data-v="${g.id}" aria-pressed="${d.goal===g.id}"><span>${esc(g.title)}</span></button>`).join('')}
         ${d.goal?'<button class="po dangerous" type="button" data-ed="goalset" data-v=""><span>Не в цели</span></button>':''}</div>`;
@@ -916,14 +1258,19 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const tb=(key,icon,label,on)=>`<button class="tb" type="button" data-ed="${key}" aria-pressed="${!!on}">${ic(icon)}<span>${label}</span></button>`;
     $('editor').innerHTML=`<div class="sheet ed ${E.anim?'anim':''}" role="dialog" aria-modal="true" aria-label="${isNew?'Новое дело':'Дело'}">
       <div class="ed-top"><span></span><span class="grab"></span><button class="primary ed-save" type="button" data-ed="save">${isNew?'Добавить':'Готово'}</button></div>
-      ${isNew?'<div class="seg" role="group" aria-label="Что добавляем"><button class="segb on" type="button" aria-pressed="true">Дело</button><button class="segb" type="button" data-ed="asgoal" aria-pressed="false">Цель</button></div>':''}
+      ${isNew&&!E.fromGoal?'<div class="seg"  role="group" aria-label="Что добавляем"><button class="segb on" type="button" aria-pressed="true">Дело</button><button class="segb" type="button" data-ed="asgoal" aria-pressed="false">Цель</button></div>':''}
       <input type="text" class="ed-title" id="edTitle" placeholder="Новое дело" aria-label="Название" value="${esc(d.title)}" autocomplete="off" enterkeyhint="done">
+      ${d.goal&&d.repeat?`<label class="gdue series-field"><span>Сколько раз выполнить</span><input type="text" inputmode="numeric" id="edTarget" aria-label="Количество выполнений" value="${esc(E.target??d.goalTarget??'')}" placeholder="Например, 3"></label>
+        <small class="gmeta">${counted(d)?'Выполнено '+hitLabel(d)+'. ':oldUnlimited(d,original)?'Старый повтор не учитывается в цели без количества и даты. ':'Количество и дата обязательны. '}Одна отметка за день по графику.</small>`:''}
+      ${d.goal&&(required||d.repeat)?`<label class="gdue series-field"><span>Срок дела</span><input type="date" id="edGoalDate" aria-label="Срок дела" value="${esc(d.due||'')}" required></label>`:''}
+      ${d.goal?'<p role="alert" class="gmeta goal-error" id="goalError" hidden></p>':''}
+      ${d.goal&&!d.repeat?'<button type="button" class="secondary" data-ed="open" data-v="repeat">Повторять…</button>':''}
       ${attrs?`<div class="attrs">${attrs}</div>`:''}
       ${steps}
       <button class="listrow" type="button" data-ed="open" data-v="list"><i class="ldot" style="background:${d.list==='inbox'?'var(--muted)':listColor(d.list)}"></i><span class="lbl">Список</span><b>${esc(listName(d.list))}</b>${ic('i-chev','chev')}</button>
       ${activeGoals().length||d.goal?`<button class="listrow" type="button" data-ed="open" data-v="goal">${ic('i-sprout','mi')}<span class="lbl">Цель</span><b>${d.goal?esc(short((S.goals.find(g=>g.id===d.goal)||{title:'—'}).title,26)):'нет'}</b>${ic('i-chev','chev')}</button>`:''}
       ${pop}
-      ${isNew?'':'<button class="ed-del" type="button" data-ed="delete">Удалить дело</button>'}
+      ${E.fromGoal||E.converting?'<button class="secondary" type="button" data-ed="close">Отмена</button>':isNew?'':'<button class="ed-del"  type="button" data-ed="delete">Удалить дело</button>'}
       <div class="edbar">
         ${d.repeat?'':tb('plan',d.planned===pd?'i-starf':'i-star',cl?'Завтра':'Сегодня',d.planned===pd)}
         ${tb('open-due','i-flag','Срок',P==='due'||d.due)}
@@ -932,6 +1279,8 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       </div>
     </div>`;
     E.anim=false;
+    if($('edTarget'))$('edTarget').oninput=e=>{E.target=e.target.value};
+    if($('edGoalDate'))$('edGoalDate').oninput=e=>{d.due=e.target.value||null;if($('edDue'))$('edDue').value=d.due||''};
     const ti=$('edTitle');ti.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit()}};
     if($('edListForm')){$('edListName').focus();$('edListForm').onsubmit=e=>{e.preventDefault();syncFields();const v=$('edListName').value.trim();if(!v)return;const l={id:uid(),name:v};S.lists.push(l);E.draft.list=l.id;E.newList=false;E.pop=null;drawEditor()}}
     if($('edStepForm'))$('edStepForm').onsubmit=e=>{e.preventDefault();syncFields();const v=$('edStep').value.trim();if(!v)return;E.draft.steps.push({id:uid(),title:v,done:false});drawEditor();$('edStep').focus()};
@@ -940,12 +1289,31 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(E.focusStep&&$('edStep')){$('edStep').focus();E.focusStep=false}
   }
   function syncFields(){if($('edTitle'))E.draft.title=$('edTitle').value.trim()}
+  $('editor').addEventListener('change',e=>{
+    if(!E||!e.target.matches('[data-personal-shift]')||!e.target.value)return;
+    syncFields();
+    const d=E.draft,schedule=workCalendarUI.forTask(d);
+    if(!schedule)return;
+    if(schedule!==S.shift)d.shiftSchedule=JSON.parse(JSON.stringify(schedule));else delete d.shiftSchedule;
+    d.repeat=true;d.shift=e.target.value;delete d.shiftShared;delete d.days;
+    E.pop=null;drawEditor()
+  });
   $('editor').addEventListener('click',e=>{
     if(e.target===$('editor'))return closeEditor();
+    const scheduleDay=e.target.closest('button[data-saved-date]');
+    if(scheduleDay){syncFields();return workCalendarUI.openTask(scheduleDay.dataset.savedDate)}
     const b=e.target.closest('[data-ed]');if(!b)return;
     if(b.tagName==='LABEL')return;
     const a=b.dataset.ed,v=b.dataset.v,d=E.draft;
     if(a==='close')return closeEditor();
+    if(a==='linkNo'){
+      if(E.linkFromPicker)return closeEditor();
+      E.pendingGoal=null;E.pop=null;return drawEditor()
+    }
+    if(a==='linkYes'){
+      d.goal=E.pendingGoal;E.pendingGoal=null;E.pop=null;E.converting=true;
+      drawEditor();$('edTarget')?.focus();return;
+    }
     syncFields();
     if(a==='asgoal'){const t=E.draft.title;closeEditor();return startPlant(t)}
     if(a==='save')return commit();
@@ -953,27 +1321,62 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(a==='open'){if(v==='plan'){d.planned=null}else if(v==='repeat'){E.pop='rep'}else E.pop=E.pop===v?null:v}
     else if(a.startsWith('open-')){const k=a.slice(5);if(k==='steps'){E.steps=true;E.focusStep=true;E.pop=null}else E.pop=E.pop===k?null:k}
     else if(a==='clear'){if(v==='due')d.due=null;else if(v==='rem'){d.reminder=null;d.reminded=false}else if(v==='repeat'){d.repeat=false;delete d.days;delete d.shift}else if(v==='plan')d.planned=null;E.pop=null}
+    else if(a==='pauseRepeat'&&d.repeat){
+      if(repeatPaused(d))delete d.repeatPaused;else d.repeatPaused=true;
+      E.pop=null;
+    }
     else if(a==='plan'){d.planned=d.planned===planDay()?null:planDay()}
     else if(a==='dueset'){d.due=v;E.pop=null}
     else if(a==='repeat'){d.repeat=!d.repeat;if(d.repeat)E.pop=null}
-    else if(a==='shiftedit'){E.shiftDraft=null;E.pop='shift'}
-    else if(a==='shstep'){const [k,s]=v.split(',');E.shiftDraft[k]=Math.min(14,Math.max(1,E.shiftDraft[k]+(+s)))}
-    else if(a==='shiftsave'){const i=$('shStart');if(i&&i.value)E.shiftDraft.start=i.value;S.shift={...E.shiftDraft};E.shiftDraft=null;E.pop='rep'}
-    else if(a==='shiftset'){d.repeat=true;d.shift=v;delete d.days;E.pop=null}
+    else if(a==='shiftedit')return workCalendarUI.openTask()
+    else if(a==='shiftshared'){
+      if(!workCalendarUI.shared())return;
+      d.repeat=true;d.shift='work';d.shiftShared=true;delete d.days;E.pop=null
+    }
     else if(a==='repset'){d.repeat=true;delete d.shift;if(v==='all')delete d.days;else d.days=v.split(',').map(Number);E.pop=null}
     else if(a==='repday'){delete d.shift;const i=+v;let ds=d.repeat?(d.days&&d.days.length?[...d.days]:[0,1,2,3,4,5,6]):[];ds=ds.includes(i)?ds.filter(y=>y!==i):ds.concat(i);
       if(!ds.length){d.repeat=false;delete d.days}else{d.repeat=true;if(ds.length===7)delete d.days;else d.days=ds}}
     else if(a==='remset'){d.reminder=Number(v);d.reminded=false;E.pop=null}
     else if(a==='list'){d.list=v;E.pop=null}
-    else if(a==='goalset'){if(v)d.goal=v;else{delete d.goal;if(d.list==='goals')d.list='inbox'}E.pop=null}
+    else if(a==='goalset'){
+      if(v&&d.repeat&&v!==d.goal&&oldDraft()?.repeat&&!counted(oldDraft())){E.pendingGoal=v;drawEditor();return}
+      if(v)d.goal=v;else{delete d.goal;if(d.list==='goals')d.list='inbox'}E.pop=null}
     else if(a==='newlist')E.newList=true;
     else if(a==='step'){const s=d.steps.find(y=>y.id===v);if(s){s.done=!s.done;if(E.id)gain(s.done?2:-2)}}
     else if(a==='delstep')d.steps=d.steps.filter(y=>y.id!==v);
+    if(!d.repeat)delete d.repeatPaused;
+    if(!d.shift)delete d.shiftShared;
     drawEditor();
   });
   function commit(){
     syncFields();const d=E.draft;if(!d.title){$('edTitle').focus();$('edTitle').placeholder='Сначала напиши, что нужно сделать';return}
-    if(d.repeat&&d.list==='inbox')d.list=S.lists[0]?S.lists[0].id:'inbox';
+    const old=oldDraft(),target=String(E.target??d.goalTarget??'').trim();
+    const error=(msg,id)=>{
+      const el=$('goalError');el.textContent=msg;el.hidden=false;
+      el.scrollIntoView({block:'center'});if(id)$(id)?.focus();return
+    };
+    const convert=d.goal&&d.repeat&&(!oldUnlimited(d,old)||target);
+    if((needsDate(d,old)||convert)&&!d.due)return error('Укажи, к какой дате выполнить дело. Для дела в цели срок обязателен.','edGoalDate');
+    if(convert){
+      if(!/^[1-9][0-9]*$/.test(target)||!Number.isSafeInteger(Number(target)))return error('Укажи целое число выполнений от 1.','edTarget');
+      const days=counted(old||{})?hits(old):[];
+      if(Number(target)<days.length||(!finished(old||{})&&Number(target)===days.length))return error('Уже выполнено '+days.length+'. Укажи больше, чтобы оставить следующий повтор.','edTarget');
+      if(finished(old||{})&&Number(target)!==old.goalTarget)return error('Серия завершена. Для новой серии добавь другое дело.','edTarget');
+      d.goalTarget=Number(target);d.goalDays=days;d.goalDueRequired=true;
+    }else if(!d.repeat||!d.goal){
+      if(d.goal&&old&&counted(old)&&hits(old).length)return error('У дела уже есть отметки. Оставь повтор или поставь его на паузу.');
+      delete d.goalTarget;delete d.goalDays;
+      if(d.goal&&needsDate(d,old))d.goalDueRequired=true;
+      if(!d.goal){
+        if(old&&finished(old))d.repeat=false;
+        delete d.goalDueRequired;
+      }
+    }
+    if(E.fromGoal&&E.backToGoal)E.backToGoal.draft=null;
+    // Keep completed work and its date. A paused task stays in its original list.
+    if(repeatPaused(d)&&!d.done)d.planned=null;
+    if(old&&repeatPaused(old)&&!repeatPaused(d)&&d.reminder&&d.reminder===old.reminder&&d.reminder<=now())d.reminded=true;
+    if(d.repeat&&!d.goal&&d.list==='inbox'&&!(old&&old.repeat&&old.list==='inbox'))d.list=S.lists[0]?S.lists[0].id:'inbox';
     if(d.repeat&&d.planned===today()&&!d.done&&!repeatsOn(d,today()))d.planned=null;
     if(E.id){const i=S.tasks.findIndex(y=>y.id===E.id);if(i>=0){if(S.tasks[i].planned===today()&&d.planned!==today()&&!S.tasks[i].done)unseeToday(d);S.tasks[i]=d}}else{S.tasks.push(d);sayOverride=d.planned===planDay()?'Добавила в план на '+(closed()?'завтра.':'сегодня.'):d.list==='inbox'?'Записала во «Входящие» — они в «Списках».':`Добавила в список «${listName(d.list)}».`}
     closeEditor();
@@ -981,15 +1384,22 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 
   /* ---------- actions ---------- */
   function toggleDone(x,row){
+    if(counted(x)){
+      if(!canCheck(x))return render();
+      const k=today(),days=hits(x);
+      x.goalDays=x.done?days.filter(d=>d!==k):days.concat(k);
+    }
     x.done=!x.done;x.doneAt=x.done?now():null;
     if(x.done)jarAdd(x);else jarDrop(x);
     const g=x.goal&&S.goals.find(y=>y.id===x.goal);
     if(x.done){if(!x.planned)x.planned=today();gain(4);
       if((S.missStreak||0)>0){S.missStreak=0;sayOverride=pick(['Ты вернулась! Я больше не дуюсь.','Ух-ху! Я оттаяла. Так держать!'])}
-      else if(g)sayOverride=goalDone(g)?`«${short(g.title,22)}»: все дела сделаны! Загляни к окну.`:g.plant?`Ух-ху! Росток «${short(g.title,26)}» подрос.`:`Ух-ху! Цель «${short(g.title,24)}» стала ближе.`;
+      else if(counted(x)&&!finished(x))sayOverride=`${hitLabel(x)} · ${short(x.title,26)}. Ещё немного ближе к цели!`;
+      else if(g&&!legacyRepeat(x))sayOverride=goalDone(g)?`«${short(g.title,22)}»: все дела сделаны! Загляни к окну.`:g.plant?`Ух-ху! Росток «${short(g.title,26)}» подрос.`:`Ух-ху! Цель «${short(g.title,24)}» стала ближе.`;
       if(row)row.classList.add('done','leaving');
       const all=view==='home'&&status().allDone;
       save();owlReact(all);setTimeout(render,750);return}
+    if(repeatPaused(x)||(counted(x)&&!repeatsOn(x,today())))x.planned=null;
     gain(-4);render();
   }
   // swipe a today row: right — done, left — tomorrow
@@ -1370,7 +1780,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   function Cfact(){say(FACTS[factN++%FACTS.length]);later(()=>buttons([['Ещё!',Cfact],['Хватит',more]]),400)}
   function Cgoals(){const gs=activeGoals();
     if(!gs.length){say('Целей пока нет. Цель — это несколько дел к одному сроку. Придумаем?');return buttons([['Давай',()=>openTalk('goal')],['Потом',more]])}
-    say(gs.map(g=>{const ts=goalTasks(g),w=wiltOf(g);return `«${g.title}»: сделано ${ts.filter(x=>x.done).length} из ${ts.length}${w?(w===2?', растение чахнет':', растение подвяло'):''}`}).join('\n'));
+    say(gs.map(g=>{const ts=goalSteps(g),w=wiltOf(g);return `«${g.title}»: сделано ${ts.filter(stepDone).length} из ${ts.length}${w?(w===2?', растение чахнет':', растение подвяло'):''}`}).join('\n'));
     const nx=nextGoalStep();
     if(!nx)return more();
     later(()=>{say(`Следующее дело — «${nx[1].title}». Возьмём ${closed()?'на завтра':'на сегодня'}?`);buttons([['Да',()=>{stepToToday(nx[0],nx[1]);say('Добавила. Росток ждёт!');more()}],['Не сейчас',more]])},600)}
@@ -1410,28 +1820,44 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       return buttons([['Да, справлюсь',G6],['Дай больше времени',()=>{T.g.due=dayKey(keyToTime(T.g.due)+30*D);say(`Хорошо, срок — ${fmtDay(T.g.due)}. Так спокойнее.`);later(G6,700)}]])}
     say(n>=wk||Math.round(wk/n)<2?'Примерно по делу в неделю. Спокойный темп.':`Примерно по делу в ${cnt(Math.round(wk/n),'неделю','недели','недель')}. Можно не спешить.`);later(G6,700)}
   function G6(){
+    const linked=[...new Set(T.g.tasks)].map(id=>S.tasks.find(x=>x.id===id)).filter(x=>x&&!x.repeat&&!x.goal);
+    const fresh=T.g.fresh.map(newTask);
+    const missing=[...linked,...fresh].filter(x=>!x.due);
+    const dates=new Map();
+    function ask(i){
+      if(i>=missing.length)return saveGoal();
+      const task=missing[i];say(`К какой дате выполнить «${task.title}»?`);
+      box().innerHTML=`<form class="inline"><input type="date" aria-label="Срок дела" required><button type="submit">Готово</button></form>
+        <button type="button" class="link">К сроку цели · ${fmtDay(T.g.due)}</button>`;
+      const accept=v=>{if(!v||dates.has(task.id))return;dates.set(task.id,v);me(fmtDay(v));clearBox();ask(i+1)};
+      box().querySelector('form').onsubmit=e=>{e.preventDefault();accept(box().querySelector('input').value)};
+      box().querySelector('.link').onclick=()=>accept(T.g.due);
+    }
+    ask(0);
+    function saveGoal(){
     const g={id:uid(),title:T.g.title,why:T.g.why||null,doneWhen:T.g.doneWhen||null,due:T.g.due,created:now(),doneAt:null,plant:null};S.goals.push(g);T.goal=g;
-    T.g.tasks.forEach(id=>{const x=S.tasks.find(y=>y.id===id);if(x)x.goal=g.id});T.g.fresh.forEach(t=>S.tasks.push(Object.assign(newTask(t),{goal:g.id})));save();
-    say(`Цель «${g.title}» есть: ${cnt(goalTasks(g).length,'дело','дела','дел')} до ${fmtDay(g.due)}.`);later(G7,700)}
+    for(const x of [...linked,...fresh]){x.goal=g.id;x.goalDueRequired=true;if(!x.due)x.due=dates.get(x.id)}
+    S.tasks.push(...fresh);save();
+    say(`Цель «${g.title}» есть: ${cnt(goalTasks(g).length,'дело','дела','дел')} до ${fmtDay(g.due)}.`);later(G7,700)}}
   function G7(){const g=T.goal,ks=seedKinds();
     if(sillGoals().length>=POTS){say('На подоконнике три цели. Эту можно посадить вместо другой — в её карточке. А дела можно делать уже сейчас.');return later(G8,700)}
     if(!ks.length){say('Чтобы цель росла на подоконнике, нужно семечко. Его продаёт Марс в лавке. Заглянем?');
       return buttons([['В лавку',()=>{closeTalk(false);marsSay='Семечко для цели? Прошу, выбирайте, сударыня.';go('shop')}],['Потом',G8]])}
     if(ks.length===1){plantGoal(g,ks[0]);say(`Посадила! ${PLANTS[g.plant]} уже в горшке.`);return later(G8,700)}
     say('Какое семечко посадим?');buttons(ks.map(k=>[PLANTS[k],()=>{plantGoal(g,k);say(`Посадила! ${PLANTS[k]} уже в горшке.`);later(G8,600)}]))}
-  function G8(){const g=T.goal,x=goalTasks(g).find(y=>!y.done&&y.planned!==planDay());
+  function G8(){const g=T.goal,x=goalTasks(g).find(y=>!y.done&&!y.repeat&&y.planned!==planDay());
     if(!x)return G9();
     say(`Первое дело — «${x.title}». Возьмём его ${closed()?'на завтра':'на сегодня'}?`);buttons([['Да',()=>{stepToToday(g,x);G9()}],['Не сейчас',G9]])}
   function G9(){say(T.goal.plant?'Росток растёт, когда ты делаешь дела этой цели. Отстанем от срока — подвянет. Сделаешь все — за окном загорится звезда.':'Каждое сделанное дело приближает цель. Все сделаешь — загорится звезда за окном.');finishBtn('Готово')}
   // Цель достигнута (Ж1–Ж2)
   function H1(){const g=T.goal;say(`Все дела сделаны${g.plant?', '+(BLOOM[g.plant]||'росток вырос'):''}! Цель «${g.title}» достигнута. Как ты себя чувствуешь?`);
     const h=()=>H2();buttons([['Горжусь собой',h],['Рада, что получилось',h],['Хочу новую цель',h],['Своё…',()=>textInput('Как ты себя чувствуешь',h)]])}
-  function H2(){owlFace('love');const g=T.goal,bonus=5*goalTasks(g).length+(SEEDS[g.plant]&&SEEDS[g.plant].hard?HARD_BONUS:0);g.doneAt=now();gain(bonus);S.wins.push({day:today(),text:'Цель: '+g.title});save();
+  function H2(){owlFace('love');const g=T.goal,bonus=5*goalSteps(g).length+(SEEDS[g.plant]&&SEEDS[g.plant].hard?HARD_BONUS:0);g.doneAt=now();gain(bonus);S.wins.push({day:today(),text:'Цель: '+g.title});save();
     say('Я запомнила. За окном зажглась звезда — она там навсегда.');finishBtn(`Посмотреть · +${lv(20+bonus)}`)}
   // Разговор о цели (К1–К3), раз в месяц или по желанию
   function K1(){const g=T.goal;say(`«${g.title}». Эта цель всё ещё твоя?`);
     buttons([['Да, иду дальше',K2],['Разобрать подробнее',()=>{closeTalk(false);coachGo(g.id)}],['Уже неважна',K3]])} // v49: the deep talk in the chat replaces «поменять дела или срок» — the coach does exactly that
-  function K2(){const g=T.goal,s=goalTasks(g).find(y=>!y.done&&y.planned!==planDay());
+  function K2(){const g=T.goal,s=goalTasks(g).find(y=>!y.done&&!y.repeat&&y.planned!==planDay());
     if(!s){say(goalDone(g)?'Все дела сделаны — пора зажигать звезду! Нажми на горшок у окна.':'Все дела цели уже в плане. Так держать!');return finishBtnNo('Хорошо')}
     say(`Следующее дело — «${s.title}». Возьмём ${closed()?'на завтра':'на сегодня'}?`);
     buttons([['Да',()=>{stepToToday(g,s);say('Добавила. Росток ждёт!');finishBtnNo('Закрыть')}],['Не сейчас',()=>{say('Хорошо. Цель подождёт.');finishBtnNo('Закрыть')}]])}
@@ -1485,7 +1911,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     else U7g();
   }
   function U7g(){const pd=planDay();
-    const g=S.today.energy!=='low'&&sillGoals().find(g=>wiltOf(g)&&!goalTasks(g).some(x=>!x.done&&x.planned===pd)),x=g&&goalTasks(g).find(y=>!y.done&&y.planned!==pd);
+    const g=S.today.energy!=='low'&&sillGoals().find(g=>wiltOf(g)&&!goalTasks(g).some(x=>!x.done&&x.planned===pd)),x=g&&goalTasks(g).find(y=>!y.done&&!y.repeat&&y.planned!==pd);
     if(!x)return U9();
     say(`Росток «${short(g.title,24)}» ${wiltOf(g)===2?'чахнет':'подвял'}. Возьмём для него «${x.title}»?`);
     buttons([['Да',()=>{x.planned=pd;say('Ух-ху! Росток ждёт.');later(U9,600)}],['Не сегодня',U9]])
@@ -1617,7 +2043,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     buttons([['Да, давай',N2],['Позже',()=>{S.week.postponed++;S.week.due=now()+2*H;const l=letter('week');if(l)l.read=true;closeTalk(false)}],['Завтра',()=>{S.week.postponed++;S.week.due=now()+D;const l=letter('week');if(l)l.read=true;closeTalk(false)}]])}
   /* v32: the review is about two things only — what worked (the owl praises) and what got stuck
      (overdue tasks, wilting goals). Steps of every task and the monthly «still yours?» are gone (Илья: too tiring). */
-  function weekGoalWins(){const from=now()-7*D;return activeGoals().map(g=>({g,n:goalTasks(g).filter(x=>x.done&&x.doneAt>=from).length})).filter(o=>o.n).sort((a,b)=>b.n-a.n)}
+  function weekGoalWins(){const from=now()-7*D;return activeGoals().map(g=>({g,n:goalSteps(g).filter(x=>stepDone(x)&&x.doneAt>=from).length})).filter(o=>o.n).sort((a,b)=>b.n-a.n)}
   /* v36: «неделя в картинках» — seven days as little weathers (evening mood, or morning energy if the evening was skipped)
      and how many tasks were done. No axes, no percentages, no «worse than last week» (Илья: a soft picture, not a curve). */
   const WEATHER={
@@ -1693,7 +2119,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     say(`Росток «${short(g.title,30)}» ${wiltWord(g,w)}: ${why}.`);
     const b=[];
     if(x)b.push([closed()?'Возьму дело завтра':'Возьму дело сегодня',()=>{x.planned=closed()?tom:pd;if(x.due&&dayDiff(x.due,t)<0)x.due=x.planned;say(pick(['Ух-ху! Росток уже ждёт.','Отлично, он оживёт.']));later(next,600)}]);
-    b.push(['Сдвинуть срок на месяц',()=>{const base=Math.max(t,keyToTime(g.due||today()));g.due=dayKey(base+30*D);goalTasks(g).forEach(y=>{if(!y.done&&y.due&&dayDiff(y.due,t)<0)y.due=null});say('Сдвинула. Спешить не будем.');later(next,600)}]);
+    b.push(['Сдвинуть срок на месяц',()=>{const base=Math.max(t,keyToTime(g.due||today()));g.due=dayKey(base+30*D);goalTasks(g).forEach(y=>{if(!y.done&&!y.repeat&&y.due&&dayDiff(y.due,t)<0)y.due=y.goalDueRequired?dayKey(keyToTime(y.due)+30*D):null});say('Сдвинула. Спешить не будем.');later(next,600)}]);
     b.push(['Цель уже неважна',()=>{dropGoal(g);say('Убрала. Её дела остались в списках. Цели меняются, и это нормально.');later(next,900)}]);
     buttons(b)}
   function N8(){const inbox=S.tasks.filter(x=>x.list==='inbox'&&!x.done&&!x.planned);if(!inbox.length)return N12();
@@ -1896,8 +2322,8 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const en=Object.entries(S.energy||{}).filter(([k])=>keyToTime(k)>=t-14*D),low=en.filter(([,e])=>e==='low').length;
     const diary=(S.diary||[]).filter(e=>keyToTime(e.day)>=t-21*D).sort((a,b)=>a.day.localeCompare(b.day)).map(e=>`• ${kd(e.day)}: ${e.text}`).join('\n');
     let goalPart;
-    if(g0){const ts=goalTasks(g0),d=ts.filter(x=>x.done).length;
-      goalPart=`Разберём цель «${g0.title}». Срок — ${g0.due?kd(g0.due):'не задан'}, сделано ${d} из ${ts.length}.${g0.why?`\nЗачем: ${g0.why}`:''}${g0.doneWhen?`\nКак пойму: ${g0.doneWhen}`:''}\nДела цели:\n${ts.map(x=>`${x.done?'✓':'○'} ${x.title}${x.due&&!x.done?` (срок ${kd(x.due)})`:''}`).join('\n')||'пока нет'}`}
+    if(g0){const ts=goalSteps(g0),d=ts.filter(stepDone).length;
+      goalPart=`Разберём цель «${g0.title}». Срок — ${g0.due?kd(g0.due):'не задан'}, сделано ${d} из ${ts.length}.${g0.why?`\nЗачем: ${g0.why}`:''}${g0.doneWhen?`\nКак пойму: ${g0.doneWhen}`:''}\nДела цели:\n${ts.map(x=>`${stepDone(x)?'✓':'○'} ${x.title}${counted(x)?' · '+hitLabel(x):''}${x.due&&!stepDone(x)?` (срок ${kd(x.due)})`:''}`).join('\n')||'пока нет'}`}
     else goalPart=`Хочу поставить новую цель.${live.length?`\nЦели, что уже есть: ${live.map(g=>`«${g.title}»`).join(', ')}.`:''}`;
     return `🦉 Из совы · ${kd(today())}
 
@@ -1937,7 +2363,7 @@ ${goalPart}
     else body=`<h3>${same?'Дополнить цель':'Новая цель'}</h3><p class="goal-title"><b>${esc(planDraft.title)}</b></p>
       ${planDraft.why?`<p class="gmeta"><b>Зачем:</b> ${esc(planDraft.why)}</p>`:''}${planDraft.doneWhen?`<p class="gmeta"><b>Как пойму:</b> ${esc(planDraft.doneWhen)}</p>`:''}
       <p class="gmeta"><b>Срок:</b> ${planDraft.due?fmtDay(planDraft.due):same&&same.due?fmtDay(same.due)+' (как был)':'через три месяца'}</p>
-      <ul class="lgroup">${planDraft.tasks.map(x=>`<li class="gstep"><span class="gtitle"><span>${esc(x)}</span></span></li>`).join('')}</ul>
+      <ul class="lgroup">${planDraft.tasks.map((x,i)=>`<li><label class="gdue"><span>${esc(x)}</span><input type="date" aria-label="Срок дела ${i+1}" data-plan-date="${i}" required></label></li>`).join('')}</ul><small class="gmeta">Для каждого нового дела укажи срок.</small>
       <div class="actions"><button class="primary" type="button" data-p="add">${same?'Добавить дела в цель':'Добавить цель'}</button><button class="secondary" type="button" data-p="again">Вставить другой</button></div>`;
     el.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="План"><div class="ed-top"><span></span><span class="grab"></span><button class="primary ed-save" type="button" data-p="close">Готово</button></div>${body}</div>`;
     sheetShow(el);document.body.style.overflow='hidden';
@@ -1951,10 +2377,12 @@ ${goalPart}
     if(a==='read'){const p=parsePlan($('planIn').value);if(!p){$('planErr').hidden=false;return}planDraft=p;return openPlanSheet()}
     if(a==='again'){planDraft=null;return openPlanSheet()}
     if(a==='add'){const p=planDraft,same=S.goals.find(g=>!g.doneAt&&g.title.trim().toLowerCase()===p.title.trim().toLowerCase());
+      const dates=[...$('planSheet').querySelectorAll('[data-plan-date]')];
+      const missing=dates.find(i=>!i.value);if(missing){missing.reportValidity();return}
       let g=same;if(!g){g={id:uid(),title:p.title,why:p.why||null,doneWhen:p.doneWhen||null,due:p.due||dayKey(now()+91*D),created:now(),doneAt:null,plant:null};S.goals.push(g)}
       else{if(p.due)g.due=p.due;if(p.why&&!g.why)g.why=p.why;if(p.doneWhen&&!g.doneWhen)g.doneWhen=p.doneWhen}
       const have=goalTasks(g).map(x=>x.title.trim().toLowerCase());let n=0;
-      p.tasks.forEach(tt=>{if(have.includes(tt.trim().toLowerCase()))return;S.tasks.push({id:uid(),title:tt,list:'goals',due:null,reminder:null,reminded:false,repeat:false,steps:[],planned:null,done:false,doneAt:null,created:now(),goal:g.id});n++});
+      p.tasks.forEach((tt,i)=>{if(have.includes(tt.trim().toLowerCase()))return;have.push(tt.trim().toLowerCase());S.tasks.push({id:uid(),title:tt,list:'goals',due:dates[i].value,goalDueRequired:true,reminder:null,reminded:false,repeat:false,steps:[],planned:null,done:false,doneAt:null,created:now(),goal:g.id});n++});
       closePlanSheet();save();
       sayOverride=same?`Добавила в «${short(g.title,24)}» ${cnt(n,'дело','дела','дел')}.`:`Цель «${short(g.title,24)}» есть: ${cnt(n,'дело','дела','дел')}. ${canPlant(g)?'Посадим её на подоконник?':'Семечко для неё — у Марса.'}`;
       view='home';render();showPane(1,true);setTimeout(()=>openGoal(g.id),350);return}
