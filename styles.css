@@ -1204,6 +1204,56 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .gstep .gtag{max-width:28%;white-space:normal;text-align:center}
 #gAdd .secondary{min-height:44px}
 
+#fruitShelf[hidden],#fruitMarket[hidden]{display:none}
+#fruitShelf,#fruitMarket{border-radius:18px;border:1px solid var(--line);background:var(--surface);padding:10px 12px;color:var(--ink)}
+.fruit-title{display:flex;align-items:center;gap:12px;font:700 19px var(--display);margin:0 0 6px}
+.fruit-title span{display:flex}
+.fruit-basket{width:68px;height:52px}
+.fruit-rows{padding:0;margin:0;list-style:none;container-type:inline-size}
+.fruit-rows li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font:700 15px var(--body)}
+.fruit-rows li>svg{width:36px;height:36px}
+.fruit-rows li>div{flex:1 1 88px}
+.fruit-rows small{display:block;color:var(--muted);font:600 13px var(--body)}
+.fruit-btn{border:0;border-radius:14px;padding:8px 12px;min-height:44px;background:var(--accent-ink);color:var(--surface);font:800 14px var(--body);cursor:pointer}
+.fruit-btn:active{transform:translateY(1px)}
+@media(prefers-reduced-motion:no-preference){.fruit-shine{animation:fruit-shine .85s ease-out}}
+@keyframes fruit-shine{40%{filter:drop-shadow(0 0 9px #ffbd38);transform:scale(1.12)}}
+[data-pick] svg{vertical-align:middle;margin-right:6px}
+#winStars .fruit-shine{transform-box:fill-box;transform-origin:center;animation-name:fruit-glow}
+@keyframes fruit-glow{40%{filter:drop-shadow(0 0 7px #ffbd38) brightness(1.6)}}
+.fruit-on-branch{cursor:pointer}
+.fruit-on-branch:focus-visible .fruit-hit{stroke:#FFF1BF;stroke-width:2.5}
+#fruitDialog{
+  width:min(360px,calc(100% - 32px));max-height:calc(100vh - 24px);overflow:auto;
+  border:1px solid var(--line);border-radius:22px;padding:22px;text-align:center;
+  background:var(--surface);color:var(--ink)
+}
+#fruitDialog::backdrop{background:rgba(40,26,18,.66)}
+#fruitDialog h2{margin:0 0 12px}
+#fruitDialog button{min-height:44px}
+.fruit-sun{position:relative;isolation:isolate;display:grid;place-items:center;margin:auto;width:180px;height:180px}
+.fruit-sun::before{content:"";position:absolute;inset:0;border-radius:50%;z-index:-1;
+  background:radial-gradient(circle,#FFD36A 0%,#FFD88299 38%,transparent 72%),
+    repeating-conic-gradient(from 12deg,#FFAB422E 0deg 12deg,transparent 12deg 36deg);
+  mask-image:radial-gradient(circle,#000 20%,transparent 74%)}
+.fruit-sun svg{width:138px;height:138px;filter:drop-shadow(0 4px 9px #9B54184D);animation:fruit-approach .65s cubic-bezier(.15,.82,.28,1) both}
+@keyframes fruit-approach{from{transform:scale(.28) translateY(18px);opacity:.5}to{transform:scale(1);opacity:1}}
+
+@media(prefers-reduced-motion:reduce){.fruit-sun svg{animation:none}}
+#fruitDialog{margin:auto}
+.basket-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.basket-head .fruit-title{margin:0;gap:6px;font-size:17px}
+.basket-head .fruit-basket{width:50px}
+#basketRows{display:flex;gap:5px 12px;flex-wrap:wrap}
+#basketRows li{padding:3px 0;border:none;font-size:14px;flex-wrap:nowrap}
+#basketRows li>svg{width:28px;height:28px}
+#basketRows li>div{flex:auto}
+#care:has(.fruit-food){grid-template-rows:auto 0 minmax(0,1fr)}
+#careFeed:has(.fruit-food){width:min(100%,350px);min-height:0;max-height:100%;align-self:end;flex-wrap:wrap;justify-content:center;align-content:start;overflow:auto;overscroll-behavior:contain}
+.fruit-food{flex-basis:100%;text-align:center;border-top:1px solid #c8b69e;padding-top:5px;font-size:14px}
+.fruit-food>div{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:4px}
+.fruit-food .pan{flex:1 1 60px;max-width:84px;min-height:48px;color:#422b1b;background:#ffedc8;border-color:#bf9058}
+
 /* Bottom sheets: task editor, feeding */
 .field{display:flex;flex-direction:column;gap:6px}
 .field label,.field .lbl{font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.04em}

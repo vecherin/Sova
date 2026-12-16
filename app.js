@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='df7ced7f',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='cd64ac48',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -634,7 +634,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   const fmtDay=k=>new Date(keyToTime(k)).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
   const dueLeft=k=>{const d=dayDiff(k,now());return d<0?'срок прошёл':d===0?'срок сегодня':d<14?'осталось '+cnt(d,'день','дня','дней'):'осталось '+cnt(Math.round(d/7),'неделя','недели','недель')};
   // a plant at one of five stages; the origin is the middle of the soil, up is negative
-  function plantSVG(k,s){
+  function plantSVG(k,s,singleFruit=false){
     const G='#6FA35A',GD='#4F8443';
     const leaf=(x,y,r,rot,c)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r*0.5).toFixed(1)}" fill="${c||G}" transform="rotate(${rot} ${x} ${y})"/>`;
     if(s===0)return k==='amaryllis'?`<path d="M-9 1 Q-9 -10 0 -11 Q9 -10 9 1Z" fill="#B98A5E"/><path d="M0 -10 q-2 -6 0 -9 q2 3 0 9Z" fill="${G}"/>`
@@ -662,7 +662,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       let o=`<ellipse cx="0" cy="-2" rx="6" ry="5" fill="#7A4E2E"/><path d="M0 -3 Q1.500 ${-h*0.5} 0 ${-h}" stroke="#6E8A4A" stroke-width="${s===2?2.400:3.200}" fill="none" stroke-linecap="round"/>`;
       if(s===2)return o+L(-9,-h+4,-150,11)+L(9,-h+2,-30,11)+L(0,-h-6,-90,8);
       o+=L(-11,-h*0.55,-160)+L(11,-h*0.6,-20)+L(-11,-h+2,-145,13)+L(11,-h,-35,13)+L(-4,-h-9,-110,11)+L(5,-h-10,-70,11);
-      if(s===4)o+=[[-12,-h*0.55+8],[12,-h*0.6+9]].map(([x,y])=>`<path d="M${x} ${y-6} v3" stroke="${GD}" stroke-width="1.200"/><path d="M${x} ${y-3} c-4 0 -6 5 -6 9 a6 6 0 0 0 12 0 c0 -4 -2 -9 -6 -9Z" fill="#3F6B2E"/><ellipse cx="${x-2}" cy="${y+3}" rx="1.600" ry="2.600" fill="#6E9A4E"/>`).join('');
+      if(s===4&&!singleFruit)o+=[[-12,-h*0.55+8],[12,-h*0.6+9]].map(([x,y])=>`<path d="M${x} ${y-6} v3" stroke="${GD}" stroke-width="1.200"/><path d="M${x} ${y-3} c-4 0 -6 5 -6 9 a6 6 0 0 0 12 0 c0 -4 -2 -9 -6 -9Z" fill="#3F6B2E"/><ellipse cx="${x-2}" cy="${y+3}" rx="1.600" ry="2.600" fill="#6E9A4E"/>`).join('');
       return o}
     if(k==='mango'){
       const h=[0,0,26,42,50][s],R='#B5533C',L=(x,y,rot,c,r)=>`<ellipse cx="${x}" cy="${y}" rx="${r||13}" ry="${((r||13)*.26).toFixed(1)}" fill="${c||GD}" transform="rotate(${rot} ${x} ${y})"/>`;
@@ -670,7 +670,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       if(s===2)return o+L(-8,-h+2,-150,R,10)+L(8,-h+1,-30,R,10)+L(-3,-h-6,-105,'#C9744E',8)+L(4,-h-6,-75,'#C9744E',8);
       o+=L(-12,-h+4,-165)+L(12,-h+3,-15)+L(-10,-h-4,-140)+L(10,-h-5,-40)+L(-4,-h-10,-110,G)+L(5,-h-10,-70,G)+L(-12,-h*0.55,-160,G,11)+L(12,-h*0.58,-20,G,11);
       if(s===3)o+=L(0,-h-14,-90,R,8);
-      if(s===4)o+=`<defs><radialGradient id="mgB" cx=".72" cy=".18" r=".95"><stop offset="0" stop-color="#E4553A"/><stop offset=".4" stop-color="#F0913A"/><stop offset=".72" stop-color="#F6BF46"/><stop offset="1" stop-color="#B9C255"/></radialGradient></defs>`+[[-10,-h+13,-12],[11,-h+15,10]].map(([x,y,r])=>`<g transform="rotate(${r} ${x} ${y})"><path d="M${x} ${y-14} V${y-7}" stroke="#7A5A3E" stroke-width="1.100"/><path d="M${x} ${y-8} c4.500 0 6.500 4 6 9 c-.500 5 -3.500 7.500 -6.500 7.500 c-3.500 0 -5.500 -3 -5 -8 c.400 -4.500 2 -8.500 5.500 -8.500Z" fill="url(#mgB)"/><ellipse cx="${x-2}" cy="${y-2}" rx="1.200" ry="2.400" fill="#FFE7A0" opacity=".8"/></g>`).join('');
+      if(s===4&&!singleFruit)o+=`<defs><radialGradient id="mgB" cx=".72" cy=".18" r=".95"><stop offset="0" stop-color="#E4553A"/><stop offset=".4" stop-color="#F0913A"/><stop offset=".72" stop-color="#F6BF46"/><stop offset="1" stop-color="#B9C255"/></radialGradient></defs>`+[[-10,-h+13,-12],[11,-h+15,10]].map(([x,y,r])=>`<g transform="rotate(${r} ${x} ${y})"><path d="M${x} ${y-14} V${y-7}" stroke="#7A5A3E" stroke-width="1.100"/><path d="M${x} ${y-8} c4.500 0 6.500 4 6 9 c-.500 5 -3.500 7.500 -6.500 7.500 c-3.500 0 -5.500 -3 -5 -8 c.400 -4.500 2 -8.500 5.500 -8.500Z" fill="url(#mgB)"/><ellipse cx="${x-2}" cy="${y-2}" rx="1.200" ry="2.400" fill="#FFE7A0" opacity=".8"/></g>`).join('');
       return o}
     if(k==='lemon'||k==='mandarin'){
       const md=k==='mandarin',LG=md?'#4A7A3A':G,LD=md?'#3A6330':GD;
@@ -679,7 +679,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       if(s===2)return o+leaf(-8,-14,7,-25,GD)+leaf(8,-20,7,25,GD)+leaf(-7,-27,7,-35,G)+leaf(6,-33,7,35,G)+leaf(0,-36,6,-90,G);
       o+=`<circle cx="${-cr*0.55}" cy="${-h-cr*0.35}" r="${cr*0.72}" fill="${LD}"/><circle cx="${cr*0.6}" cy="${-h-cr*0.3}" r="${cr*0.7}" fill="${LD}"/><circle cx="0" cy="${-h-cr*0.75}" r="${cr}" fill="${LG}"/>`;
       if(s===3)o+=[[-9,-h-8],[8,-h-18],[1,-h-4],[-3,-h-24],[12,-h-4]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#FFFDF5"/><circle cx="${x}" cy="${y}" r="1" fill="#F2CE3A"/>`).join('');
-      if(s===4)o+=[[-13,-h-4],[10,-h-22],[2,-h-2],[-5,-h-27],[16,-h-5]].map(([x,y])=>md?`<circle cx="${x}" cy="${y}" r="5.400" fill="#F08A24"/><ellipse cx="${x-1.600}" cy="${y-1.800}" rx="1.600" ry="1.200" fill="#FFC27A"/><circle cx="${x}" cy="${y-5}" r=".9" fill="${LD}"/>`:`<path d="M${x} ${y-8} q1.400 1 1.300 1.800 c3 1.200 4 3.500 4 6.200 s-1 5 -4 6.200 q.100 .800 -1.300 1.800 q-1.400 -1 -1.300 -1.800 c-3 -1.200 -4 -3.500 -4 -6.200 s1 -5 4 -6.200 q-.100 -.800 1.300 -1.800Z" fill="#F4D23C"/><ellipse cx="${x-1.600}" cy="${y-2}" rx="1.400" ry="2.600" fill="#FCEB94"/>`).join('');
+      if(s===4&&!singleFruit)o+=[[-13,-h-4],[10,-h-22],[2,-h-2],[-5,-h-27],[16,-h-5]].map(([x,y])=>md?`<circle cx="${x}" cy="${y}" r="5.400" fill="#F08A24"/><ellipse cx="${x-1.600}" cy="${y-1.800}" rx="1.600" ry="1.200" fill="#FFC27A"/><circle cx="${x}" cy="${y-5}" r=".9" fill="${LD}"/>`:`<path d="M${x} ${y-8} q1.400 1 1.300 1.800 c3 1.200 4 3.500 4 6.200 s-1 5 -4 6.200 q.100 .800 -1.300 1.800 q-1.400 -1 -1.300 -1.800 c-3 -1.200 -4 -3.500 -4 -6.200 s1 -5 4 -6.200 q-.100 -.800 1.300 -1.800Z" fill="#F4D23C"/><ellipse cx="${x-1.600}" cy="${y-2}" rx="1.400" ry="2.600" fill="#FCEB94"/>`).join('');
       return o}
     // amaryllis
     const strap=(x,y,bend)=>`<path d="M0 0 Q${bend} ${y*0.55} ${x} ${y}" stroke="${G}" stroke-width="6.5" fill="none" stroke-linecap="round"/>`;
@@ -718,15 +718,16 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
         <ellipse cx="0" cy="1" rx="30" ry="4" fill="#000" opacity=".16"/>
         <path d="M-21 -34 L-17 -2 Q0 3 17 -2 L21 -34Z" fill="#BF6F4D"/><path d="M-21 -34 L-17 -2 Q-12 0 -8 .6 L-11 -34Z" fill="#fff" opacity=".12"/>
         <rect x="-25" y="-43" width="50" height="11" rx="3.5" fill="#CF8160"/><ellipse cx="0" cy="-42" rx="21" ry="3.2" fill="#4E3626"/>
-        ${g?`<g transform="translate(0 -42) scale(1.13)"><g class="wilt${wl}"${wl?` filter="url(#wilt${wl})" transform="rotate(${wl===1?5:9}) skewX(${wl===1?-5:-10})"`:''}>${plantSVG(g.plant,st)}</g></g>${wl===2?'<g fill="#B08A4E" opacity=".9"><ellipse cx="-30" cy="-1" rx="5" ry="2.200" transform="rotate(-18 -30 -1)"/><ellipse cx="31" cy="0" rx="4.500" ry="2" transform="rotate(22 31 0)"/></g>':''}${wl?'<g class="droop"><circle cx="-36" cy="-58" r="10" fill="#E9F1F5" stroke="#7FA4B8"/><path d="M-36 -64 q-5 6 -5 8 a5 5 0 0 0 10 0 q0 -2 -5 -8Z" fill="#7FA4B8"/></g>':''}`:''}
+        ${g?`<g transform="translate(0 -42) scale(1.13)"><g class="wilt${wl}"${wl?` filter="url(#wilt${wl})" transform="rotate(${wl===1?5:9}) skewX(${wl===1?-5:-10})"`:''}>${plantSVG(g.plant,st,!g.demo)}</g></g>${wl===2?'<g fill="#B08A4E" opacity=".9"><ellipse cx="-30" cy="-1" rx="5" ry="2.200" transform="rotate(-18 -30 -1)"/><ellipse cx="31" cy="0" rx="4.500" ry="2" transform="rotate(22 31 0)"/></g>':''}${wl?'<g class="droop"><circle cx="-36" cy="-58" r="10" fill="#E9F1F5" stroke="#7FA4B8"/><path d="M-36 -64 q-5 6 -5 8 a5 5 0 0 0 10 0 q0 -2 -5 -8Z" fill="#7FA4B8"/></g>':''}`:''}
         <g transform="translate(0 30)"><rect x="${-tw/2}" y="-10" width="${tw}" height="20" rx="5" fill="#FFFBF2" stroke="#C49A6C"/><text x="0" y="5" text-anchor="middle" font-family="Caveat,cursive" font-weight="700" font-size="14" fill="#5A4130"${(g?g.title.length:14)>(n===3?10:n===4?7:13)?` textLength="${tw-10}" lengthAdjust="spacingAndGlyphs"`:''}>${g?esc(short(g.title,n===3?14:17)):have?'+ Посадить цель':'Нужно семечко'}</text></g>
         ${st===4?'<g class="ripe"><circle cx="40" cy="-58" r="10" fill="#FFE29A" stroke="#F5C24A"/><text x="40" y="-53.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="13" fill="#7A4E2A">!</text></g>':''}
-      </g>`}).join('');
+      </g>${st===4&&g&&!g.demo&&FRUITS.includes(g.plant)?fruitOnBranch(g,cx,sc,i):''}`}).join('');
     $('winStars').innerHTML=starsSVG(WIN_STARS,'starR');
     renderGoalsSec();
   }
   // under the window: every goal — growing on the sill, waiting for a place, reached
   function renderGoalsSec(){
+    renderFruit();
     const t=now(),gs=activeGoals(),stars=S.goals.filter(g=>g.doneAt).length;
     const row=g=>{const ts=goalSteps(g),d=ts.filter(stepDone).length,wl=wiltOf(g),st=stageOf(g);
       return `<li><button class="grow" type="button" data-act="goal" data-id="${g.id}"><svg class="gi${g.plant?'':' gseed'}" viewBox="-22 -22 44 44" aria-hidden="true"${g.plant?` style="background:${FRUIT_BG[g.plant]||'var(--paper)'}"`:''}>${g.plant?`<g${wl?` filter="url(#wilt${wl})"`:''}>${fruitSVG(g.plant)}</g>`:'<use href="#f-seed" x="-17" y="-17" width="34" height="34"/>'}</svg>
@@ -812,7 +813,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
         <button class="secondary" type="button" data-g="newRepeat">Добавить повторяющееся дело</button></form>
       <div class="glinks">${pickable.length?'<button class="link" type="button" data-g="pickstart">+ Взять дела из списков</button>':''}${ts.some(x=>!x.done)?'<button class="link" type="button" data-g="dist">Разложить дела по спискам</button>':''}</div>`}
       ${sill}
-      ${st===4?'<button class="primary" type="button" data-g="harvest">Зажечь звезду</button>':'<button class="secondary" type="button" data-g="talk">Поговорить о цели</button><div class="glinks"><button class="link" type="button" data-g="paste">Вставить план</button></div>'}
+      ${st===4?'<button class="primary" type="button" data-g="harvest">'+(FRUITS.includes(g.plant)?'Собрать урожай':'Зажечь звезду')+'</button>':'<button class="secondary" type="button" data-g="talk">Поговорить о цели</button><div class="glinks"><button class="link" type="button" data-g="paste">Вставить план</button></div>'}
       ${g.plant&&!goalUnpot?'<button class="link" type="button" data-g="unpotask" style="align-self:flex-start">Убрать с подоконника</button>':''}
       ${goalDel===g.id?`<div class="empty" style="text-align:left;align-items:flex-start">Удалить цель? Её дела останутся в списках.<div class="actions"><button class="secondary" type="button" data-g="del">Да, удалить</button><button class="secondary" type="button" data-g="keep">Оставить</button></div></div>`:'<button class="danger" type="button" data-g="askdel" style="align-self:flex-start">Удалить цель</button>'}
     </div>`;
@@ -1429,13 +1430,14 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const items=[];
     if(S.sick)items.push(stock('pill')?`<button class="pan" type="button" data-care="pill" aria-label="Дать лекарство"><svg aria-hidden="true"><use href="#f-pill"/></svg>×${stock('pill')}</button>`:'');
     Object.keys(FOOD).forEach(k=>{if(stock(k))items.push(`<button class="pan" type="button" data-care="${k}" aria-label="Дать: ${FOOD[k].name}" ${S.hunger>=95?'disabled':''}><svg aria-hidden="true"><use href="#f-${k}"/></svg>×${stock(k)}</button>`)});
-    const any=items.some(Boolean);
-    f.innerHTML=(any?items.join(''):`<span class="care-empty">${S.sick?'Лекарства нет.':'Запасы пусты.'}</span>`)+`<button class="pan shop" type="button" data-care="shop">Лавка ›</button>`;
+    const any=items.some(Boolean)||FRUITS.some(fruitCount);
+    f.innerHTML=(any?items.join(''):`<span class="care-empty">${S.sick?'Лекарства нет.':'Запасы пусты.'}</span>`)+`<button class="pan shop" type="button" data-care="shop">Лавка ›</button>`+fruitFood();
   }
   $('care').addEventListener('click',e=>{const b=e.target.closest('[data-care]');if(!b||b.disabled)return;e.stopPropagation();const k=b.dataset.care;
-    if(k==='open'){const has=S.sick?stock('pill'):Object.keys(FOOD).some(f=>stock(f));
+    if(k==='open'){const has=S.sick?stock('pill'):FRUITS.some(fruitCount)||Object.keys(FOOD).some(f=>stock(f));
       if(!has)return offerShop(S.sick?'Лекарства в запасах нет. Марс продаёт его в лавке. Заглянем?':'Запасы пусты, а я бы перекусила. Заглянем к Марсу в лавку?');
       careFeedOpen=true;return renderCare()}
+    if(k==='fruitOffer')return offerFruit(b.dataset.fruit);
     if(k==='shop'){closeCare();return go('shop')}
     if(k==='pause'){closeCare();return openPause()}
     if(k==='better'){closeCare();return pauseBetter()}
@@ -1448,6 +1450,9 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(e.target.closest('#editor')||e.target.closest('#chat .answers'))return;
     const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
     const a=b.dataset.act,id=b.dataset.id,x=id?S.tasks.find(y=>y.id===id):null;
+    if(a==='fruitSell')return fruitAction(b);
+    if(a==='pickBranch')return collectBranch(id);
+    if(a==='fruitShop'){go('shop');$('fruitMarket').scrollIntoView({block:'center'});return}
     if(a==='go')return go(b.dataset.view,b.dataset.list);
     if(a==='pauseEnd')return pauseEnd(false);
     if(a==='pauseBetter')return pauseBetter();
@@ -1848,10 +1853,10 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   function G8(){const g=T.goal,x=goalTasks(g).find(y=>!y.done&&!y.repeat&&y.planned!==planDay());
     if(!x)return G9();
     say(`Первое дело — «${x.title}». Возьмём его ${closed()?'на завтра':'на сегодня'}?`);buttons([['Да',()=>{stepToToday(g,x);G9()}],['Не сейчас',G9]])}
-  function G9(){say(T.goal.plant?'Росток растёт, когда ты делаешь дела этой цели. Отстанем от срока — подвянет. Сделаешь все — за окном загорится звезда.':'Каждое сделанное дело приближает цель. Все сделаешь — загорится звезда за окном.');finishBtn('Готово')}
+  function G9(){say(FRUITS.includes(T.goal.plant)?'Сделай все дела и сорви плод. В небе зажжётся звезда!':T.goal.plant?'Росток растёт, когда ты делаешь дела этой цели. Отстанем от срока — подвянет. Сделаешь все — за окном загорится звезда.':'Каждое сделанное дело приближает цель. Все сделаешь — загорится звезда за окном.');finishBtn('Готово')}
   // Цель достигнута (Ж1–Ж2)
-  function H1(){const g=T.goal;say(`Все дела сделаны${g.plant?', '+(BLOOM[g.plant]||'росток вырос'):''}! Цель «${g.title}» достигнута. Как ты себя чувствуешь?`);
-    const h=()=>H2();buttons([['Горжусь собой',h],['Рада, что получилось',h],['Хочу новую цель',h],['Своё…',()=>textInput('Как ты себя чувствуешь',h)]])}
+  function H1(){const g=T.goal;if(FRUITS.includes(g.plant))say('Плод созрел! Как ты себя чувствуешь?');else say(`Все дела сделаны${g.plant?', '+(BLOOM[g.plant]||'росток вырос'):''}! Цель «${g.title}» достигнута. Как ты себя чувствуешь?`);
+    const talk=T,h=()=>{if(T!==talk)return;if(FRUITS.includes(g.plant))return fruitPrompt(g);H2()};buttons([['Горжусь собой',h],['Рада, что получилось',h],['Хочу новую цель',h],['Своё…',()=>textInput('Как ты себя чувствуешь',h)]])}
   function H2(){owlFace('love');const g=T.goal,bonus=5*goalSteps(g).length+(SEEDS[g.plant]&&SEEDS[g.plant].hard?HARD_BONUS:0);g.doneAt=now();gain(bonus);S.wins.push({day:today(),text:'Цель: '+g.title});save();
     say('Я запомнила. За окном зажглась звезда — она там навсегда.');finishBtn(`Посмотреть · +${lv(20+bonus)}`)}
   // Разговор о цели (К1–К3), раз в месяц или по желанию
@@ -2917,6 +2922,128 @@ ${goalPart}
     if(b.dataset.jf==='close')return closeJar();
     jarPick=+b.dataset.jf;drawJarBig();
   });
+
+  // The basket and Mars's counter are two views of the same pantry.
+  const FRUITS=['mango','mandarin','avocado','lemon'];
+  const fruitCount=k=>FRUITS.includes(k)&&Number.isSafeInteger(stock('fruit_'+k))?Math.max(0,stock('fruit_'+k)):0;
+  const fruitPrice=k=>seedPrice(k)+10;
+  const fruitArt=(k,id)=>fruitSVG(k).replace(/mgB/g,'mgB_'+id);
+  function basketArt(keys){
+    const fruit=keys.map((k,i)=>`<g transform="translate(${42+(i-(keys.length-1)/2)*15} ${28+4*(i%2)}) scale(.83)">${fruitArt(k,'basket'+i)}</g>`).join('');
+    return `<svg class="fruit-basket" viewBox="0 0 84 64" aria-hidden="true">
+      <path d="M13 38Q19 -23 71 38" fill="none" stroke="#996039" stroke-width="5"/>
+      <ellipse cx="42" cy="36" rx="37" ry="9" fill="#74412A"/>${fruit}
+      <path d="M6 36Q42 47 78 36L69 56Q42 65 15 56Z" fill="#C68B4E" stroke="#85522F" stroke-width="2"/>
+      <path d="M12 44Q42 52 72 44M15 51Q42 59 69 51M22 41L26 58M36 42L37 60M50 42L49 60M64 40L60 58" stroke="#865833" fill="none" stroke-width="2"/>
+      <path d="M6 35Q42 46 78 35" stroke="#F0BE7F" stroke-linecap="round" fill="none" stroke-width="5"/></svg>`;
+  }
+  function fruitRows(keys,sell){
+    return keys.map(k=>`<li><svg viewBox="-22 -22 44 44" aria-hidden="true">${fruitArt(k,sell?'sell':'offer')}</svg>
+      <div><b>${PLANTS[k]} × ${fruitCount(k)}</b>${sell?`<small>${lv(fruitPrice(k))} за штуку</small>`:''}</div>
+      ${sell?`<button type="button" class="fruit-btn" data-act="fruitSell" data-fruit="${k}" data-stock="${fruitCount(k)}" aria-label="Продать за ${lv(fruitPrice(k))} · ${PLANTS[k]}">Продать</button>`:''}</li>`).join('');
+  }
+  function fruitFood(){
+    const keys=FRUITS.filter(fruitCount);
+    if(!keys.length)return '';
+    return `<div class="fruit-food"><b>Предложить сове</b><div>${keys.map(k=>`<button class="pan" type="button" data-care="fruitOffer" data-fruit="${k}" aria-label="Предложить сове · ${PLANTS[k]}"><svg viewBox="-22 -22 44 44" aria-hidden="true">${fruitArt(k,'food')}</svg>${PLANTS[k]}</button>`).join('')}</div></div>`;
+  }
+  function renderFruit(){
+    const keys=FRUITS.filter(fruitCount);
+    $('fruitShelf').hidden=$('fruitMarket').hidden=!keys.length;
+    $('basketArt').innerHTML=keys.length?basketArt(keys):'';
+    $('basketRows').innerHTML=fruitRows(keys,false);
+    $('marketRows').innerHTML=fruitRows(keys,true);
+  }
+  function fruitAction(b){
+    const k=b.dataset.fruit,n=fruitCount(k);
+    if(!n||n!==Number(b.dataset.stock)||b.disabled)return;
+    if(b.dataset.act!=='fruitSell'||pane!==2||view!=='home')return;
+    b.disabled=true;
+    const before=S.feathers,price=fruitPrice(k);
+    S.pantry['fruit_'+k]=n-1;S.feathers+=price;
+    if(!save()){
+      S.pantry['fruit_'+k]=n;S.feathers=before;b.disabled=false;
+      $('marsSay').textContent='Не удалось сохранить. Плод остался в корзинке.';return;
+    }
+    if(marsAway)marsBack();
+    marsWake();marsSay='Беру! Держи '+lv(price)+'.';marsPurr();render();
+  }
+  const FRUIT_LINES=[
+    'Спасибо! Я ем мясо. А фрукт давай оставим тебе.',
+    'Как пахнет! Но я сова, я мясо ем.',
+    'Я бы лучше мышку. Я ведь мясо ем!',
+    'Спасибо! Я ем мясо. Может, продадим фрукт Марсу?'
+  ];
+  let fruitLine=0;
+  function offerFruit(k){
+    if(!fruitCount(k)||view!=='home'||pane!==0||!careFeedOpen||S.pause)return;
+    const line=FRUIT_LINES[fruitLine++%FRUIT_LINES.length];
+    closeCare();$('say').textContent=line;
+    if(!roomVisible())$('bubble').scrollIntoView({block:'center'});
+    owlFace('spark');
+  }
+  function pickFruit(g){
+    if(!g||!S.goals.includes(g)||g.doneAt||!FRUITS.includes(g.plant)||!goalDone(g))return false;
+    const k=g.plant,key='fruit_'+k,n=fruitCount(k),before=S.feathers;
+    const reward=TALKS.harvest.reward+5*goalSteps(g).length+(SEEDS[k].hard?HARD_BONUS:0);
+    const old=g.doneAt,oldStock=S.pantry[key];
+    S.pantry[key]=n+1;g.doneAt=now();S.feathers+=reward;
+    S.wins.push({day:today(),text:'Цель: '+g.title});
+    if(!save()){
+      S.wins.pop();S.feathers=before;
+      if(old===undefined)delete g.doneAt;else g.doneAt=old;
+      if(oldStock===undefined)delete S.pantry[key];else S.pantry[key]=oldStock;
+      return false;
+    }
+    return reward;
+  }
+  function fruitPrompt(g){
+    say('Сорвёшь плод — за окном зажжётся твоя звезда.');
+    box().innerHTML=`<button type="button" class="primary" data-pick><svg width="40" height="40" viewBox="-22 -22 44 44" aria-hidden="true">${fruitArt(g.plant,'pick')}</svg>Сорвать ${PLANTS[g.plant].toLowerCase()}</button>`;
+    const b=box().querySelector('[data-pick]');
+    b.onclick=()=>{
+      if(!T||T.kind!=='harvest'||T.goal!==g||b.disabled)return;
+      b.disabled=true;
+      if(!finishFruit(g,true)){b.disabled=false;say('Не удалось сохранить. Плод пока на деревце.')}
+    };
+  }
+  function fruitOnBranch(g,x,scale,index){
+    return `<g class="fruit-on-branch" data-act="pickBranch" data-id="${esc(g.id)}"
+      tabindex="0" role="button" aria-label="Сорвать ${PLANTS[g.plant].toLowerCase()}"
+      transform="translate(${x+10*scale} ${227-86*scale}) scale(${scale})">
+      <circle class="fruit-hit" r="26" fill="transparent"/>
+      <g transform="scale(.88)">${fruitArt(g.plant,'branch'+index)}</g></g>`;
+  }
+  $('pots').addEventListener('keydown',e=>{
+    if(!['Enter',' '].includes(e.key)||e.repeat)return;
+    const hit=e.target.closest('.fruit-on-branch');
+    if(hit){e.preventDefault();collectBranch(hit.dataset.id)}
+  });
+  function collectBranch(id){
+    if(T||view!=='home'||pane!==1||$('fruitDialog').open)return;
+    const g=sillGoals().find(x=>String(x.id)===id);
+    if(g&&!finishFruit(g,false))$('say').textContent='Не удалось сохранить. Плод пока на деревце.';
+  }
+  function finishFruit(g,fromTalk){
+    const reward=pickFruit(g);
+    if(!reward)return false;
+    if(fromTalk){T.free=true;closeTalk(true)}else render();
+    showPane(1);window.scrollTo(0,0);
+    $('say').textContent='Звезда зажглась! В корзинке '+PLANTS[g.plant].toLowerCase()+'. +'+lv(reward);
+    const dialog=$('fruitDialog');
+    dialog.innerHTML=`<h2 id="fruitTitle">${PLANTS[g.plant]} в корзинке!</h2>
+      <div class="fruit-sun"><svg viewBox="-24 -23 48 48" aria-hidden="true">${fruitArt(g.plant,'celebrate')}</svg></div>
+      <p>Зажглась новая звезда! +${lv(reward)}</p>
+      <form method="dialog"><button class="primary" type="submit" autofocus>Готово</button></form>`;
+    dialog.onclose=()=>{
+      for(const el of [Array.from($('winStars').querySelectorAll('.goal-star')).find(s=>s.dataset.id===String(g.id)),$('basketArt')]){
+        if(!el)continue;
+        el.classList.add('fruit-shine');setTimeout(()=>el.classList.remove('fruit-shine'),950);
+      }
+    };
+    dialog.showModal();
+    return true;
+  }
 
   /* ---------- Sofia's build only: backup copy and a gentle reminder. Uses the DEMO hooks, which are empty in her build ---------- */
   const BACKUP_EVERY=14*D;
