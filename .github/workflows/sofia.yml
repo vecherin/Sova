@@ -6,14 +6,14 @@ permissions:
   contents: read
 jobs:
   chromium:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Verify candidate against production
@@ -29,14 +29,14 @@ jobs:
           node --check dist/sofia/sw.js
       - run: |
           pip install playwright==1.51.0
-          python -m playwright install --with-deps chromium
+          python -m playwright install --only-shell chromium
       - name: Check backups, update, offline, harvest and both themes
         run: |
           python -m http.server 8765 --bind 127.0.0.1 --directory dist >/tmp/server.log 2>&1 &
           python -u tests/release.py | tee /tmp/results.log
           echo "Passed: backups, update, offline, install prompt, harvest, sale, light and dark" >> "$GITHUB_STEP_SUMMARY"
         shell: bash
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: sofia-results
