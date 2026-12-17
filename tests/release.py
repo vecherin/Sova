@@ -110,12 +110,16 @@ async def main():
         async def state():
             return await page.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
         assert (await state())['tasks'][0]['title']=='Глава'
+        print("before upgrade",await page.evaluate("localStorage.getItem('sova-sofia-v1-build')"))
+        await page.evaluate("window.oldController=navigator.serviceWorker.controller")
         shutil.copytree("dist/sofia",folder,dirs_exist_ok=True)
         cache=re.search("const CACHE='([^']+)'",(folder/'sw.js').read_text())[1]
         await page.evaluate("async()=>{await (await navigator.serviceWorker.ready).update()}")
         await page.wait_for_function("async name=>{const k=await caches.keys();return k.length===1&&k[0]===name}",arg=cache)
+        await page.wait_for_function("navigator.serviceWorker.controller!==window.oldController")
         await upgrade.set_offline(True)
         await page.reload()
+        print("after upgrade",await page.evaluate("localStorage.getItem('sova-sofia-v1-build')"),await page.title(),errs)
         assert (await state())['owlName']=='Филя'
         assert await page.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data.tasks[0].title==='Глава'")
         await page.click('.rdot[data-pane="1"]')
