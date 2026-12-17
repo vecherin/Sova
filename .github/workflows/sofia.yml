@@ -1,0 +1,46 @@
+name: Sofia release checks
+on:
+  push:
+    branches: [ci/sofia]
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify candidate against production
+        run: |
+          sha=$(cat candidate.sha)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse "$sha^")" = "$(git rev-parse origin/main)"
+          echo "Candidate $sha" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p dist/sofia
+          git archive "$sha" | tar -x -C dist/sofia
+          git archive origin/main > /tmp/sova-old.tar
+          node --check dist/sofia/app.js
+          node --check dist/sofia/sw.js
+      - run: |
+          pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Check backups, update, offline, harvest and both themes
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 --directory dist >/tmp/server.log 2>&1 &
+          python -u tests/release.py | tee /tmp/results.log
+          echo "Passed: backups, update, offline, install prompt, harvest, sale, light and dark" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sofia-results
+          path: |
+            /tmp/s-*.png
+            /tmp/results.log
+            /tmp/server.log

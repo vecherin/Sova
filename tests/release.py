@@ -1,0 +1,142 @@
+import os
+import asyncio, json
+from playwright.async_api import async_playwright
+UA='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=os.getenv('CHROME'))
+        # 1) desktop: SW, offline, backup
+        ctx = await b.new_context(viewport={'width':430,'height':932}, device_scale_factor=2, locale='ru-RU', accept_downloads=True)
+        pg = await ctx.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto('http://127.0.0.1:8765/sofia/'); await pg.wait_for_timeout(2500)
+        print('sw ready', await pg.evaluate("navigator.serviceWorker.ready.then(r=>!!r.active)"))
+        print('cached', await pg.evaluate("caches.keys().then(async k=>[k, (await (await caches.open(k[0])).keys()).length])"))
+        print('demo panel', await pg.evaluate("!!document.querySelector('.demo')"), 'install visible', await pg.evaluate("!document.getElementById('install').hidden"))
+        # skip tour, add tasks quickly via state, go to lists
+        await pg.evaluate("""(()=>{const s=JSON.parse(localStorage.getItem('sova-sofia-v1'));s.toured=true;s.onboarded=true;s.owlName='Филя';
+          s.lists=[{id:'l1',name:'Дом'}];s.tasks=[1,2,3].map(i=>({id:'t'+i,title:'Дело '+i,list:'l1',due:null,reminder:null,steps:[],done:false}));
+          s.since=Date.now()-20*864e5;localStorage.setItem('sova-sofia-v1',JSON.stringify(s))})()""")
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        await pg.click('.dk[data-view="lists"]'); await pg.wait_for_timeout(1500)
+        await pg.screenshot(path='/tmp/s-lists.png')
+        print('peek', await pg.evaluate("document.getElementById('peek').className+' | '+document.getElementById('peekTxt').textContent"))
+        await pg.click('[data-act="backupSave"]'); await pg.wait_for_timeout(300)
+        print('save ask', await pg.text_content('#peekTxt'), await pg.evaluate("[...document.querySelectorAll('#peekActs button')].map(b=>b.textContent)"))
+        async with pg.expect_download() as d:
+            await pg.click('#peekActs button:nth-child(2)')
+        dl = await d.value; path='/tmp/backup.json'; await dl.save_as(path); print('download', dl.suggested_filename)
+        data=json.load(open(path)); print('backup ok', data['app'], len(data['data']['tasks']))
+        assert len(data['data']['tasks'])==3
+        await pg.wait_for_timeout(500); print('note', await pg.text_content('#backupNote'))
+        # restore: change state then restore
+        await pg.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('sova-sofia-v1'));s.tasks=[];localStorage.setItem('sova-sofia-v1',JSON.stringify(s))})()")
+        await pg.click('[data-act="backupLoad"]'); await pg.wait_for_timeout(300)
+        print('load ask', await pg.text_content('#peekTxt'), await pg.evaluate("[...document.querySelectorAll('#peekActs button')].map(b=>b.textContent)"))
+        async with pg.expect_file_chooser() as fc:
+            await pg.click('#peekActs button:nth-child(2)')
+        await (await fc.value).set_files(path); await pg.wait_for_timeout(800)
+        print('restore ask', await pg.text_content('#peekTxt'))
+        await pg.click('#peekActs .pk-main'); await pg.wait_for_timeout(1500)
+        print('restored tasks', await pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1')).tasks.length"))
+        assert await pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1')).tasks.length===3")
+        # notes: copy as text, wipe, paste back
+        await ctx.grant_permissions(['clipboard-read','clipboard-write'], origin='http://127.0.0.1:8765')
+        await pg.click('.dk[data-view="lists"]'); await pg.wait_for_timeout(800)
+        await pg.click('[data-act="backupSave"]'); await pg.wait_for_timeout(300); await pg.click('#peekActs .pk-main'); await pg.wait_for_timeout(600)
+        clip = await pg.evaluate("navigator.clipboard.readText()")
+        print('notes copy', clip.split('\n')[0], '| mark', 'СОВА-КОПИЯ' in clip, '| say', await pg.text_content('#peekTxt'))
+        assert 'СОВА-КОПИЯ' in clip
+        await pg.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('sova-sofia-v1'));s.tasks=[];localStorage.setItem('sova-sofia-v1',JSON.stringify(s))})()")
+        await pg.click('[data-act="backupLoad"]'); await pg.wait_for_timeout(300); await pg.click('#peekActs .pk-main'); await pg.wait_for_timeout(800)
+        await pg.screenshot(path='/tmp/s-paste.png')
+        print('pasted', len(await pg.input_value('#bkIn')))
+        await pg.fill('#bkIn', 'какой-то текст'); await pg.click('[data-b="read"]'); await pg.wait_for_timeout(200)
+        print('bad text error shown', await pg.evaluate("!document.getElementById('bkErr').hidden"))
+        await pg.fill('#bkIn', '«Заметка» '+clip+' конец'); await pg.click('[data-b="read"]'); await pg.wait_for_timeout(500)
+        print('paste ask', await pg.text_content('#peekTxt'))
+        await pg.click('#peekActs .pk-main'); await pg.wait_for_timeout(1500)
+        print('restored from notes', await pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1')).tasks.length"))
+        assert await pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1')).tasks.length===3")
+        # copy before update: a new build id makes a snapshot of the old data
+        await pg.evaluate("localStorage.setItem('sova-sofia-v1-build','old')")
+        await pg.reload(); await pg.wait_for_timeout(1200)
+        prev = await pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev'))")
+        print('prev', prev['why'], len(prev['data']['tasks']), 'build now', await pg.evaluate("localStorage.getItem('sova-sofia-v1-build')"))
+        await pg.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('sova-sofia-v1'));s.tasks=[];localStorage.setItem('sova-sofia-v1',JSON.stringify(s))})()")
+        await pg.reload(); await pg.wait_for_timeout(1200)
+        print('prev kept on same build', len((await pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev'))"))['data']['tasks']))
+        await pg.click('.dk[data-view="lists"]'); await pg.wait_for_timeout(800)
+        await pg.click('[data-act="backupLoad"]'); await pg.wait_for_timeout(300)
+        print('load acts', await pg.evaluate("[...document.querySelectorAll('#peekActs button')].map(b=>b.textContent)"))
+        await pg.click('#peekActs button:nth-child(3)'); await pg.wait_for_timeout(300)
+        print('prev ask', await pg.text_content('#peekTxt'))
+        await pg.click('#peekActs .pk-main'); await pg.wait_for_timeout(1500)
+        print('restored from prev', await pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1')).tasks.length"))
+        assert await pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1')).tasks.length===3")
+        # offline
+        await ctx.set_offline(True); await pg.reload(); await pg.wait_for_timeout(1500)
+        print('offline title', await pg.title(), 'scene', await pg.evaluate("!!document.getElementById('scene')"), 'font', await pg.evaluate("document.fonts.check('16px Nunito')"))
+        print('errors', errs)
+        assert not errs and await pg.locator('#scene').count() and await pg.evaluate("document.fonts.check('16px Nunito')")
+        # 2) iPhone Safari: install gate
+        c2 = await b.new_context(viewport={'width':430,'height':932}, device_scale_factor=2, user_agent=UA, is_mobile=True, has_touch=True, locale='ru-RU')
+        p2 = await c2.new_page(); await p2.goto('http://127.0.0.1:8765/sofia/'); await p2.wait_for_timeout(1500)
+        p2.on('pageerror',lambda e:errs.append(str(e)))
+        print('gate', await p2.evaluate("!document.getElementById('install').hidden"))
+        assert await p2.is_visible('#install')
+        await p2.screenshot(path='/tmp/s-gate.png')
+        await p2.click('[data-skip]'); await p2.wait_for_timeout(300)
+        print('gate after skip', await p2.evaluate("!document.getElementById('install').hidden"))
+        assert not await p2.is_visible('#install')
+        import shutil, subprocess, re
+        from pathlib import Path
+        folder=Path("dist/upgrade")
+        folder.mkdir(exist_ok=True)
+        subprocess.run(["tar","xf","/tmp/sova-old.tar","-C",str(folder)],check=True)
+        upgrade=await b.new_context(viewport={"width":390,"height":844},locale='ru-RU')
+        page=await upgrade.new_page()
+        page.on("pageerror",lambda e: errs.append(str(e)))
+        page.set_default_timeout(12000)
+        await page.goto("http://127.0.0.1:8765/upgrade/")
+        await page.wait_for_function("!!navigator.serviceWorker.controller")
+        await page.evaluate("""() => {
+          const key='sova-sofia-v1',s=JSON.parse(localStorage.getItem(key)),now=Date.now();
+          s.toured=s.onboarded=true;s.owlName='Филя';s.feathers=45;
+          s.goals=[{plant:'mango',id:'g1',title:'Книга',due:new Date().toISOString().slice(0,10),created:now,planted:now}];
+          s.tasks=[{id:'one',goal:'g1',title:'Глава',list:'inbox',steps:[],done:true,doneAt:now}];
+          localStorage.setItem(key,JSON.stringify(s))
+        }""")
+        await page.reload()
+        async def state():
+            return await page.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
+        assert (await state())['tasks'][0]['title']=='Глава'
+        shutil.copytree("dist/sofia",folder,dirs_exist_ok=True)
+        cache=re.search("const CACHE='([^']+)'",(folder/'sw.js').read_text())[1]
+        await page.evaluate("async()=>{await (await navigator.serviceWorker.ready).update()}")
+        await page.wait_for_function("async name=>{const k=await caches.keys();return k.length===1&&k[0]===name}",arg=cache)
+        await upgrade.set_offline(True)
+        await page.reload()
+        assert (await state())['owlName']=='Филя'
+        assert await page.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data.tasks[0].title==='Глава'")
+        await page.click('.rdot[data-pane="1"]')
+        await page.wait_for_timeout(900)
+        for theme in ['light','dark']:
+            await page.emulate_media(color_scheme=theme)
+            await page.wait_for_selector('.fruit-on-branch')
+            await page.screenshot(path='/tmp/s-'+theme+'.png')
+            assert await page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        await page.click('.fruit-on-branch')
+        await page.click('#fruitDialog button')
+        assert (await state())['pantry']['fruit_mango']==1
+        await page.click('[data-act="fruitShop"]')
+        before=(await state())['feathers']
+        await page.click('[data-act="fruitSell"][data-fruit="mango"]')
+        await page.reload()
+        result=await state()
+        assert result['feathers']==before+20 and not result['pantry'].get('fruit_mango')
+        assert result['goals'][0]['doneAt'] and result['tasks'][0]['title']=='Глава'
+        assert not errs,errs
+        print("PASS",cache,"update, offline, harvest, sale, reopen")
+        await b.close()
+asyncio.run(main())
+
