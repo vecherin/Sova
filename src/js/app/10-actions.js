@@ -45,13 +45,14 @@
     const items=[];
     if(S.sick)items.push(stock('pill')?`<button class="pan" type="button" data-care="pill" aria-label="Дать лекарство"><svg aria-hidden="true"><use href="#f-pill"/></svg>×${stock('pill')}</button>`:'');
     Object.keys(FOOD).forEach(k=>{if(stock(k))items.push(`<button class="pan" type="button" data-care="${k}" aria-label="Дать: ${FOOD[k].name}" ${S.hunger>=95?'disabled':''}><svg aria-hidden="true"><use href="#f-${k}"/></svg>×${stock(k)}</button>`)});
-    const any=items.some(Boolean);
-    f.innerHTML=(any?items.join(''):`<span class="care-empty">${S.sick?'Лекарства нет.':'Запасы пусты.'}</span>`)+`<button class="pan shop" type="button" data-care="shop">Лавка ›</button>`;
+    const any=items.some(Boolean)||FRUITS.some(fruitCount);
+    f.innerHTML=(any?items.join(''):`<span class="care-empty">${S.sick?'Лекарства нет.':'Запасы пусты.'}</span>`)+`<button class="pan shop" type="button" data-care="shop">Лавка ›</button>`+fruitFood();
   }
   $('care').addEventListener('click',e=>{const b=e.target.closest('[data-care]');if(!b||b.disabled)return;e.stopPropagation();const k=b.dataset.care;
-    if(k==='open'){const has=S.sick?stock('pill'):Object.keys(FOOD).some(f=>stock(f));
+    if(k==='open'){const has=S.sick?stock('pill'):FRUITS.some(fruitCount)||Object.keys(FOOD).some(f=>stock(f));
       if(!has)return offerShop(S.sick?'Лекарства в запасах нет. Марс продаёт его в лавке. Заглянем?':'Запасы пусты, а я бы перекусила. Заглянем к Марсу в лавку?');
       careFeedOpen=true;return renderCare()}
+    if(k==='fruitOffer')return offerFruit(b.dataset.fruit);
     if(k==='shop'){closeCare();return go('shop')}
     if(k==='pause'){closeCare();return openPause()}
     if(k==='better'){closeCare();return pauseBetter()}
@@ -64,6 +65,9 @@
     if(e.target.closest('#editor')||e.target.closest('#chat .answers'))return;
     const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
     const a=b.dataset.act,id=b.dataset.id,x=id?S.tasks.find(y=>y.id===id):null;
+    if(a==='fruitSell')return fruitAction(b);
+    if(a==='pickBranch')return collectBranch(id);
+    if(a==='fruitShop'){go('shop');$('fruitMarket').scrollIntoView({block:'center'});return}
     if(a==='go')return go(b.dataset.view,b.dataset.list);
     if(a==='pauseEnd')return pauseEnd(false);
     if(a==='pauseBetter')return pauseBetter();

@@ -123,6 +123,13 @@ python3 tests/compare.py runs/base runs/new      # 0 отличий = повед
 
 Сборка: `VERSION=v60 python3 build.py sofia`. Не публиковать до свежей пользовательской копии. Для отката исходное состояние GitHub Pages: 148996e0d99a7bd35fdc35d868e796313233ef65; исходники v59.6: 123f8c5c69620bb766feffa0aa07571e91b268d0.
 
+## v61 · кандидат от 16 декабря 2026
+
+Сборка из v60. Для плодовых целей последнее действие разговора — сорвать один плод. В этот момент сохраняются звезда, запись о победе, плод и полная прежняя награда. Продажа одного плода приносит цену семечка плюс 10. Угощение совы не расходует фрукт. Выбор звёзд для неба отложен.
+Собрать через python3 build.py и python3 build.py sofia. Для проверки распаковать v60.zip в old, запустить python3 tests/fruit-preview.py и node tests/fruit-check.cjs. Это тесты модели с заменой DOM и хранилища. Для проверки в браузере дополнительно нужны tests/regress.py и tests/sofia-check.py. Проверить обе темы, резервные копии, установку и обновление на устройстве до выпуска. Пробный HTML с вымышленными данными в dist/sofia не входит.
+
+Вторая проба v61. Сбор прямо с ветки или через карточку цели. Диалог с сиянием перенесён из пробы 03.8 (d7eaaf9). Кнопка «В магазин» у корзинки ведёт к продаже. Фрукты предлагают из меню «Покормить». Ответ появляется в пузыре совы.
+
 =====FILE: build.py
 """Build the Sova app from src/.
 
@@ -200,7 +207,7 @@ open(os.path.join(OUT, 'single.html'), 'w', encoding='utf8').write(single)
 
 # ---------- Sofia's build: a real app page, manifest, fonts, icons, offline cache
 if not dev:
-    VERSION = os.environ.get('VERSION', 'v59')
+    VERSION = os.environ.get('VERSION', 'v61')
     for f in ['single.html']:
         if os.path.exists(os.path.join(OUT, f)): os.remove(os.path.join(OUT, f))
     body = page
@@ -1506,6 +1513,57 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .gstep .gtag{max-width:28%;white-space:normal;text-align:center}
 #gAdd .secondary{min-height:44px}
 
+=====FILE: src/css/72-fruit.css
+#fruitShelf[hidden],#fruitMarket[hidden]{display:none}
+#fruitShelf,#fruitMarket{border-radius:18px;border:1px solid var(--line);background:var(--surface);padding:10px 12px;color:var(--ink)}
+.fruit-title{display:flex;align-items:center;gap:12px;font:700 19px var(--display);margin:0 0 6px}
+.fruit-title span{display:flex}
+.fruit-basket{width:68px;height:52px}
+.fruit-rows{padding:0;margin:0;list-style:none;container-type:inline-size}
+.fruit-rows li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font:700 15px var(--body)}
+.fruit-rows li>svg{width:36px;height:36px}
+.fruit-rows li>div{flex:1 1 88px}
+.fruit-rows small{display:block;color:var(--muted);font:600 13px var(--body)}
+.fruit-btn{border:0;border-radius:14px;padding:8px 12px;min-height:44px;background:var(--accent-ink);color:var(--surface);font:800 14px var(--body);cursor:pointer}
+.fruit-btn:active{transform:translateY(1px)}
+@media(prefers-reduced-motion:no-preference){.fruit-shine{animation:fruit-shine .85s ease-out}}
+@keyframes fruit-shine{40%{filter:drop-shadow(0 0 9px #ffbd38);transform:scale(1.12)}}
+[data-pick] svg{vertical-align:middle;margin-right:6px}
+#winStars .fruit-shine{transform-box:fill-box;transform-origin:center;animation-name:fruit-glow}
+@keyframes fruit-glow{40%{filter:drop-shadow(0 0 7px #ffbd38) brightness(1.6)}}
+.fruit-on-branch{cursor:pointer}
+.fruit-on-branch:focus-visible .fruit-hit{stroke:#FFF1BF;stroke-width:2.5}
+#fruitDialog{
+  width:min(360px,calc(100% - 32px));max-height:calc(100vh - 24px);overflow:auto;
+  border:1px solid var(--line);border-radius:22px;padding:22px;text-align:center;
+  background:var(--surface);color:var(--ink)
+}
+#fruitDialog::backdrop{background:rgba(40,26,18,.66)}
+#fruitDialog h2{margin:0 0 12px}
+#fruitDialog button{min-height:44px}
+.fruit-sun{position:relative;isolation:isolate;display:grid;place-items:center;margin:auto;width:180px;height:180px}
+.fruit-sun::before{content:"";position:absolute;inset:0;border-radius:50%;z-index:-1;
+  background:radial-gradient(circle,#FFD36A 0%,#FFD88299 38%,transparent 72%),
+    repeating-conic-gradient(from 12deg,#FFAB422E 0deg 12deg,transparent 12deg 36deg);
+  mask-image:radial-gradient(circle,#000 20%,transparent 74%)}
+.fruit-sun svg{width:138px;height:138px;filter:drop-shadow(0 4px 9px #9B54184D);animation:fruit-approach .65s cubic-bezier(.15,.82,.28,1) both}
+@keyframes fruit-approach{from{transform:scale(.28) translateY(18px);opacity:.5}to{transform:scale(1);opacity:1}}
+
+@media(prefers-reduced-motion:reduce){.fruit-sun svg{animation:none}}
+#fruitDialog{margin:auto}
+.basket-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.basket-head .fruit-title{margin:0;gap:6px;font-size:17px}
+.basket-head .fruit-basket{width:50px}
+#basketRows{display:flex;gap:5px 12px;flex-wrap:wrap}
+#basketRows li{padding:3px 0;border:none;font-size:14px;flex-wrap:nowrap}
+#basketRows li>svg{width:28px;height:28px}
+#basketRows li>div{flex:auto}
+#care:has(.fruit-food){grid-template-rows:auto 0 minmax(0,1fr)}
+#careFeed:has(.fruit-food){width:min(100%,350px);min-height:0;max-height:100%;align-self:end;flex-wrap:wrap;justify-content:center;align-content:start;overflow:auto;overscroll-behavior:contain}
+.fruit-food{flex-basis:100%;text-align:center;border-top:1px solid #c8b69e;padding-top:5px;font-size:14px}
+.fruit-food>div{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:4px}
+.fruit-food .pan{flex:1 1 60px;max-width:84px;min-height:48px;color:#422b1b;background:#ffedc8;border-color:#bf9058}
+
 =====FILE: src/css/80-sheets.css
 /* Bottom sheets: task editor, feeding */
 .field{display:flex;flex-direction:column;gap:6px}
@@ -2416,7 +2474,7 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
   const fmtDay=k=>new Date(keyToTime(k)).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
   const dueLeft=k=>{const d=dayDiff(k,now());return d<0?'срок прошёл':d===0?'срок сегодня':d<14?'осталось '+cnt(d,'день','дня','дней'):'осталось '+cnt(Math.round(d/7),'неделя','недели','недель')};
   // a plant at one of five stages; the origin is the middle of the soil, up is negative
-  function plantSVG(k,s){
+  function plantSVG(k,s,singleFruit=false){
     const G='#6FA35A',GD='#4F8443';
     const leaf=(x,y,r,rot,c)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r*0.5).toFixed(1)}" fill="${c||G}" transform="rotate(${rot} ${x} ${y})"/>`;
     if(s===0)return k==='amaryllis'?`<path d="M-9 1 Q-9 -10 0 -11 Q9 -10 9 1Z" fill="#B98A5E"/><path d="M0 -10 q-2 -6 0 -9 q2 3 0 9Z" fill="${G}"/>`
@@ -2444,7 +2502,7 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
       let o=`<ellipse cx="0" cy="-2" rx="6" ry="5" fill="#7A4E2E"/><path d="M0 -3 Q1.500 ${-h*0.5} 0 ${-h}" stroke="#6E8A4A" stroke-width="${s===2?2.400:3.200}" fill="none" stroke-linecap="round"/>`;
       if(s===2)return o+L(-9,-h+4,-150,11)+L(9,-h+2,-30,11)+L(0,-h-6,-90,8);
       o+=L(-11,-h*0.55,-160)+L(11,-h*0.6,-20)+L(-11,-h+2,-145,13)+L(11,-h,-35,13)+L(-4,-h-9,-110,11)+L(5,-h-10,-70,11);
-      if(s===4)o+=[[-12,-h*0.55+8],[12,-h*0.6+9]].map(([x,y])=>`<path d="M${x} ${y-6} v3" stroke="${GD}" stroke-width="1.200"/><path d="M${x} ${y-3} c-4 0 -6 5 -6 9 a6 6 0 0 0 12 0 c0 -4 -2 -9 -6 -9Z" fill="#3F6B2E"/><ellipse cx="${x-2}" cy="${y+3}" rx="1.600" ry="2.600" fill="#6E9A4E"/>`).join('');
+      if(s===4&&!singleFruit)o+=[[-12,-h*0.55+8],[12,-h*0.6+9]].map(([x,y])=>`<path d="M${x} ${y-6} v3" stroke="${GD}" stroke-width="1.200"/><path d="M${x} ${y-3} c-4 0 -6 5 -6 9 a6 6 0 0 0 12 0 c0 -4 -2 -9 -6 -9Z" fill="#3F6B2E"/><ellipse cx="${x-2}" cy="${y+3}" rx="1.600" ry="2.600" fill="#6E9A4E"/>`).join('');
       return o}
     if(k==='mango'){
       const h=[0,0,26,42,50][s],R='#B5533C',L=(x,y,rot,c,r)=>`<ellipse cx="${x}" cy="${y}" rx="${r||13}" ry="${((r||13)*.26).toFixed(1)}" fill="${c||GD}" transform="rotate(${rot} ${x} ${y})"/>`;
@@ -2452,7 +2510,7 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
       if(s===2)return o+L(-8,-h+2,-150,R,10)+L(8,-h+1,-30,R,10)+L(-3,-h-6,-105,'#C9744E',8)+L(4,-h-6,-75,'#C9744E',8);
       o+=L(-12,-h+4,-165)+L(12,-h+3,-15)+L(-10,-h-4,-140)+L(10,-h-5,-40)+L(-4,-h-10,-110,G)+L(5,-h-10,-70,G)+L(-12,-h*0.55,-160,G,11)+L(12,-h*0.58,-20,G,11);
       if(s===3)o+=L(0,-h-14,-90,R,8);
-      if(s===4)o+=`<defs><radialGradient id="mgB" cx=".72" cy=".18" r=".95"><stop offset="0" stop-color="#E4553A"/><stop offset=".4" stop-color="#F0913A"/><stop offset=".72" stop-color="#F6BF46"/><stop offset="1" stop-color="#B9C255"/></radialGradient></defs>`+[[-10,-h+13,-12],[11,-h+15,10]].map(([x,y,r])=>`<g transform="rotate(${r} ${x} ${y})"><path d="M${x} ${y-14} V${y-7}" stroke="#7A5A3E" stroke-width="1.100"/><path d="M${x} ${y-8} c4.500 0 6.500 4 6 9 c-.500 5 -3.500 7.500 -6.500 7.500 c-3.500 0 -5.500 -3 -5 -8 c.400 -4.500 2 -8.500 5.500 -8.500Z" fill="url(#mgB)"/><ellipse cx="${x-2}" cy="${y-2}" rx="1.200" ry="2.400" fill="#FFE7A0" opacity=".8"/></g>`).join('');
+      if(s===4&&!singleFruit)o+=`<defs><radialGradient id="mgB" cx=".72" cy=".18" r=".95"><stop offset="0" stop-color="#E4553A"/><stop offset=".4" stop-color="#F0913A"/><stop offset=".72" stop-color="#F6BF46"/><stop offset="1" stop-color="#B9C255"/></radialGradient></defs>`+[[-10,-h+13,-12],[11,-h+15,10]].map(([x,y,r])=>`<g transform="rotate(${r} ${x} ${y})"><path d="M${x} ${y-14} V${y-7}" stroke="#7A5A3E" stroke-width="1.100"/><path d="M${x} ${y-8} c4.500 0 6.500 4 6 9 c-.500 5 -3.500 7.500 -6.500 7.500 c-3.500 0 -5.500 -3 -5 -8 c.400 -4.500 2 -8.500 5.500 -8.500Z" fill="url(#mgB)"/><ellipse cx="${x-2}" cy="${y-2}" rx="1.200" ry="2.400" fill="#FFE7A0" opacity=".8"/></g>`).join('');
       return o}
     if(k==='lemon'||k==='mandarin'){
       const md=k==='mandarin',LG=md?'#4A7A3A':G,LD=md?'#3A6330':GD;
@@ -2461,7 +2519,7 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
       if(s===2)return o+leaf(-8,-14,7,-25,GD)+leaf(8,-20,7,25,GD)+leaf(-7,-27,7,-35,G)+leaf(6,-33,7,35,G)+leaf(0,-36,6,-90,G);
       o+=`<circle cx="${-cr*0.55}" cy="${-h-cr*0.35}" r="${cr*0.72}" fill="${LD}"/><circle cx="${cr*0.6}" cy="${-h-cr*0.3}" r="${cr*0.7}" fill="${LD}"/><circle cx="0" cy="${-h-cr*0.75}" r="${cr}" fill="${LG}"/>`;
       if(s===3)o+=[[-9,-h-8],[8,-h-18],[1,-h-4],[-3,-h-24],[12,-h-4]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#FFFDF5"/><circle cx="${x}" cy="${y}" r="1" fill="#F2CE3A"/>`).join('');
-      if(s===4)o+=[[-13,-h-4],[10,-h-22],[2,-h-2],[-5,-h-27],[16,-h-5]].map(([x,y])=>md?`<circle cx="${x}" cy="${y}" r="5.400" fill="#F08A24"/><ellipse cx="${x-1.600}" cy="${y-1.800}" rx="1.600" ry="1.200" fill="#FFC27A"/><circle cx="${x}" cy="${y-5}" r=".9" fill="${LD}"/>`:`<path d="M${x} ${y-8} q1.400 1 1.300 1.800 c3 1.200 4 3.500 4 6.200 s-1 5 -4 6.200 q.100 .800 -1.300 1.800 q-1.400 -1 -1.300 -1.800 c-3 -1.200 -4 -3.500 -4 -6.200 s1 -5 4 -6.200 q-.100 -.800 1.300 -1.800Z" fill="#F4D23C"/><ellipse cx="${x-1.600}" cy="${y-2}" rx="1.400" ry="2.600" fill="#FCEB94"/>`).join('');
+      if(s===4&&!singleFruit)o+=[[-13,-h-4],[10,-h-22],[2,-h-2],[-5,-h-27],[16,-h-5]].map(([x,y])=>md?`<circle cx="${x}" cy="${y}" r="5.400" fill="#F08A24"/><ellipse cx="${x-1.600}" cy="${y-1.800}" rx="1.600" ry="1.200" fill="#FFC27A"/><circle cx="${x}" cy="${y-5}" r=".9" fill="${LD}"/>`:`<path d="M${x} ${y-8} q1.400 1 1.300 1.800 c3 1.200 4 3.500 4 6.200 s-1 5 -4 6.200 q.100 .800 -1.300 1.800 q-1.400 -1 -1.300 -1.800 c-3 -1.200 -4 -3.500 -4 -6.200 s1 -5 4 -6.200 q-.100 -.800 1.300 -1.800Z" fill="#F4D23C"/><ellipse cx="${x-1.600}" cy="${y-2}" rx="1.400" ry="2.600" fill="#FCEB94"/>`).join('');
       return o}
     // amaryllis
     const strap=(x,y,bend)=>`<path d="M0 0 Q${bend} ${y*0.55} ${x} ${y}" stroke="${G}" stroke-width="6.5" fill="none" stroke-linecap="round"/>`;
@@ -2500,15 +2558,16 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
         <ellipse cx="0" cy="1" rx="30" ry="4" fill="#000" opacity=".16"/>
         <path d="M-21 -34 L-17 -2 Q0 3 17 -2 L21 -34Z" fill="#BF6F4D"/><path d="M-21 -34 L-17 -2 Q-12 0 -8 .6 L-11 -34Z" fill="#fff" opacity=".12"/>
         <rect x="-25" y="-43" width="50" height="11" rx="3.5" fill="#CF8160"/><ellipse cx="0" cy="-42" rx="21" ry="3.2" fill="#4E3626"/>
-        ${g?`<g transform="translate(0 -42) scale(1.13)"><g class="wilt${wl}"${wl?` filter="url(#wilt${wl})" transform="rotate(${wl===1?5:9}) skewX(${wl===1?-5:-10})"`:''}>${plantSVG(g.plant,st)}</g></g>${wl===2?'<g fill="#B08A4E" opacity=".9"><ellipse cx="-30" cy="-1" rx="5" ry="2.200" transform="rotate(-18 -30 -1)"/><ellipse cx="31" cy="0" rx="4.500" ry="2" transform="rotate(22 31 0)"/></g>':''}${wl?'<g class="droop"><circle cx="-36" cy="-58" r="10" fill="#E9F1F5" stroke="#7FA4B8"/><path d="M-36 -64 q-5 6 -5 8 a5 5 0 0 0 10 0 q0 -2 -5 -8Z" fill="#7FA4B8"/></g>':''}`:''}
+        ${g?`<g transform="translate(0 -42) scale(1.13)"><g class="wilt${wl}"${wl?` filter="url(#wilt${wl})" transform="rotate(${wl===1?5:9}) skewX(${wl===1?-5:-10})"`:''}>${plantSVG(g.plant,st,!g.demo)}</g></g>${wl===2?'<g fill="#B08A4E" opacity=".9"><ellipse cx="-30" cy="-1" rx="5" ry="2.200" transform="rotate(-18 -30 -1)"/><ellipse cx="31" cy="0" rx="4.500" ry="2" transform="rotate(22 31 0)"/></g>':''}${wl?'<g class="droop"><circle cx="-36" cy="-58" r="10" fill="#E9F1F5" stroke="#7FA4B8"/><path d="M-36 -64 q-5 6 -5 8 a5 5 0 0 0 10 0 q0 -2 -5 -8Z" fill="#7FA4B8"/></g>':''}`:''}
         <g transform="translate(0 30)"><rect x="${-tw/2}" y="-10" width="${tw}" height="20" rx="5" fill="#FFFBF2" stroke="#C49A6C"/><text x="0" y="5" text-anchor="middle" font-family="Caveat,cursive" font-weight="700" font-size="14" fill="#5A4130"${(g?g.title.length:14)>(n===3?10:n===4?7:13)?` textLength="${tw-10}" lengthAdjust="spacingAndGlyphs"`:''}>${g?esc(short(g.title,n===3?14:17)):have?'+ Посадить цель':'Нужно семечко'}</text></g>
         ${st===4?'<g class="ripe"><circle cx="40" cy="-58" r="10" fill="#FFE29A" stroke="#F5C24A"/><text x="40" y="-53.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="13" fill="#7A4E2A">!</text></g>':''}
-      </g>`}).join('');
+      </g>${st===4&&g&&!g.demo&&FRUITS.includes(g.plant)?fruitOnBranch(g,cx,sc,i):''}`}).join('');
     $('winStars').innerHTML=starsSVG(WIN_STARS,'starR');
     renderGoalsSec();
   }
   // under the window: every goal — growing on the sill, waiting for a place, reached
   function renderGoalsSec(){
+    renderFruit();
     const t=now(),gs=activeGoals(),stars=S.goals.filter(g=>g.doneAt).length;
     const row=g=>{const ts=goalSteps(g),d=ts.filter(stepDone).length,wl=wiltOf(g),st=stageOf(g);
       return `<li><button class="grow" type="button" data-act="goal" data-id="${g.id}"><svg class="gi${g.plant?'':' gseed'}" viewBox="-22 -22 44 44" aria-hidden="true"${g.plant?` style="background:${FRUIT_BG[g.plant]||'var(--paper)'}"`:''}>${g.plant?`<g${wl?` filter="url(#wilt${wl})"`:''}>${fruitSVG(g.plant)}</g>`:'<use href="#f-seed" x="-17" y="-17" width="34" height="34"/>'}</svg>
@@ -2594,7 +2653,7 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
         <button class="secondary" type="button" data-g="newRepeat">Добавить повторяющееся дело</button></form>
       <div class="glinks">${pickable.length?'<button class="link" type="button" data-g="pickstart">+ Взять дела из списков</button>':''}${ts.some(x=>!x.done)?'<button class="link" type="button" data-g="dist">Разложить дела по спискам</button>':''}</div>`}
       ${sill}
-      ${st===4?'<button class="primary" type="button" data-g="harvest">Зажечь звезду</button>':'<button class="secondary" type="button" data-g="talk">Поговорить о цели</button><div class="glinks"><button class="link" type="button" data-g="paste">Вставить план</button></div>'}
+      ${st===4?'<button class="primary" type="button" data-g="harvest">'+(FRUITS.includes(g.plant)?'Собрать урожай':'Зажечь звезду')+'</button>':'<button class="secondary" type="button" data-g="talk">Поговорить о цели</button><div class="glinks"><button class="link" type="button" data-g="paste">Вставить план</button></div>'}
       ${g.plant&&!goalUnpot?'<button class="link" type="button" data-g="unpotask" style="align-self:flex-start">Убрать с подоконника</button>':''}
       ${goalDel===g.id?`<div class="empty" style="text-align:left;align-items:flex-start">Удалить цель? Её дела останутся в списках.<div class="actions"><button class="secondary" type="button" data-g="del">Да, удалить</button><button class="secondary" type="button" data-g="keep">Оставить</button></div></div>`:'<button class="danger" type="button" data-g="askdel" style="align-self:flex-start">Удалить цель</button>'}
     </div>`;
@@ -3215,13 +3274,14 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
     const items=[];
     if(S.sick)items.push(stock('pill')?`<button class="pan" type="button" data-care="pill" aria-label="Дать лекарство"><svg aria-hidden="true"><use href="#f-pill"/></svg>×${stock('pill')}</button>`:'');
     Object.keys(FOOD).forEach(k=>{if(stock(k))items.push(`<button class="pan" type="button" data-care="${k}" aria-label="Дать: ${FOOD[k].name}" ${S.hunger>=95?'disabled':''}><svg aria-hidden="true"><use href="#f-${k}"/></svg>×${stock(k)}</button>`)});
-    const any=items.some(Boolean);
-    f.innerHTML=(any?items.join(''):`<span class="care-empty">${S.sick?'Лекарства нет.':'Запасы пусты.'}</span>`)+`<button class="pan shop" type="button" data-care="shop">Лавка ›</button>`;
+    const any=items.some(Boolean)||FRUITS.some(fruitCount);
+    f.innerHTML=(any?items.join(''):`<span class="care-empty">${S.sick?'Лекарства нет.':'Запасы пусты.'}</span>`)+`<button class="pan shop" type="button" data-care="shop">Лавка ›</button>`+fruitFood();
   }
   $('care').addEventListener('click',e=>{const b=e.target.closest('[data-care]');if(!b||b.disabled)return;e.stopPropagation();const k=b.dataset.care;
-    if(k==='open'){const has=S.sick?stock('pill'):Object.keys(FOOD).some(f=>stock(f));
+    if(k==='open'){const has=S.sick?stock('pill'):FRUITS.some(fruitCount)||Object.keys(FOOD).some(f=>stock(f));
       if(!has)return offerShop(S.sick?'Лекарства в запасах нет. Марс продаёт его в лавке. Заглянем?':'Запасы пусты, а я бы перекусила. Заглянем к Марсу в лавку?');
       careFeedOpen=true;return renderCare()}
+    if(k==='fruitOffer')return offerFruit(b.dataset.fruit);
     if(k==='shop'){closeCare();return go('shop')}
     if(k==='pause'){closeCare();return openPause()}
     if(k==='better'){closeCare();return pauseBetter()}
@@ -3234,6 +3294,9 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
     if(e.target.closest('#editor')||e.target.closest('#chat .answers'))return;
     const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
     const a=b.dataset.act,id=b.dataset.id,x=id?S.tasks.find(y=>y.id===id):null;
+    if(a==='fruitSell')return fruitAction(b);
+    if(a==='pickBranch')return collectBranch(id);
+    if(a==='fruitShop'){go('shop');$('fruitMarket').scrollIntoView({block:'center'});return}
     if(a==='go')return go(b.dataset.view,b.dataset.list);
     if(a==='pauseEnd')return pauseEnd(false);
     if(a==='pauseBetter')return pauseBetter();
@@ -3639,10 +3702,10 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
   function G8(){const g=T.goal,x=goalTasks(g).find(y=>!y.done&&!y.repeat&&y.planned!==planDay());
     if(!x)return G9();
     say(`Первое дело — «${x.title}». Возьмём его ${closed()?'на завтра':'на сегодня'}?`);buttons([['Да',()=>{stepToToday(g,x);G9()}],['Не сейчас',G9]])}
-  function G9(){say(T.goal.plant?'Росток растёт, когда ты делаешь дела этой цели. Отстанем от срока — подвянет. Сделаешь все — за окном загорится звезда.':'Каждое сделанное дело приближает цель. Все сделаешь — загорится звезда за окном.');finishBtn('Готово')}
+  function G9(){say(FRUITS.includes(T.goal.plant)?'Сделай все дела и сорви плод. В небе зажжётся звезда!':T.goal.plant?'Росток растёт, когда ты делаешь дела этой цели. Отстанем от срока — подвянет. Сделаешь все — за окном загорится звезда.':'Каждое сделанное дело приближает цель. Все сделаешь — загорится звезда за окном.');finishBtn('Готово')}
   // Цель достигнута (Ж1–Ж2)
-  function H1(){const g=T.goal;say(`Все дела сделаны${g.plant?', '+(BLOOM[g.plant]||'росток вырос'):''}! Цель «${g.title}» достигнута. Как ты себя чувствуешь?`);
-    const h=()=>H2();buttons([['Горжусь собой',h],['Рада, что получилось',h],['Хочу новую цель',h],['Своё…',()=>textInput('Как ты себя чувствуешь',h)]])}
+  function H1(){const g=T.goal;if(FRUITS.includes(g.plant))say('Плод созрел! Как ты себя чувствуешь?');else say(`Все дела сделаны${g.plant?', '+(BLOOM[g.plant]||'росток вырос'):''}! Цель «${g.title}» достигнута. Как ты себя чувствуешь?`);
+    const talk=T,h=()=>{if(T!==talk)return;if(FRUITS.includes(g.plant))return fruitPrompt(g);H2()};buttons([['Горжусь собой',h],['Рада, что получилось',h],['Хочу новую цель',h],['Своё…',()=>textInput('Как ты себя чувствуешь',h)]])}
   function H2(){owlFace('love');const g=T.goal,bonus=5*goalSteps(g).length+(SEEDS[g.plant]&&SEEDS[g.plant].hard?HARD_BONUS:0);g.doneAt=now();gain(bonus);S.wins.push({day:today(),text:'Цель: '+g.title});save();
     say('Я запомнила. За окном зажглась звезда — она там навсегда.');finishBtn(`Посмотреть · +${lv(20+bonus)}`)}
   // Разговор о цели (К1–К3), раз в месяц или по желанию
@@ -4813,6 +4876,129 @@ ${goalPart}
     jarPick=+b.dataset.jf;drawJarBig();
   });
 
+=====FILE: src/js/app/27-fruit.js
+  // The basket and Mars's counter are two views of the same pantry.
+  const FRUITS=['mango','mandarin','avocado','lemon'];
+  const fruitCount=k=>FRUITS.includes(k)&&Number.isSafeInteger(stock('fruit_'+k))?Math.max(0,stock('fruit_'+k)):0;
+  const fruitPrice=k=>seedPrice(k)+10;
+  const fruitArt=(k,id)=>fruitSVG(k).replace(/mgB/g,'mgB_'+id);
+  function basketArt(keys){
+    const fruit=keys.map((k,i)=>`<g transform="translate(${42+(i-(keys.length-1)/2)*15} ${28+4*(i%2)}) scale(.83)">${fruitArt(k,'basket'+i)}</g>`).join('');
+    return `<svg class="fruit-basket" viewBox="0 0 84 64" aria-hidden="true">
+      <path d="M13 38Q19 -23 71 38" fill="none" stroke="#996039" stroke-width="5"/>
+      <ellipse cx="42" cy="36" rx="37" ry="9" fill="#74412A"/>${fruit}
+      <path d="M6 36Q42 47 78 36L69 56Q42 65 15 56Z" fill="#C68B4E" stroke="#85522F" stroke-width="2"/>
+      <path d="M12 44Q42 52 72 44M15 51Q42 59 69 51M22 41L26 58M36 42L37 60M50 42L49 60M64 40L60 58" stroke="#865833" fill="none" stroke-width="2"/>
+      <path d="M6 35Q42 46 78 35" stroke="#F0BE7F" stroke-linecap="round" fill="none" stroke-width="5"/></svg>`;
+  }
+  function fruitRows(keys,sell){
+    return keys.map(k=>`<li><svg viewBox="-22 -22 44 44" aria-hidden="true">${fruitArt(k,sell?'sell':'offer')}</svg>
+      <div><b>${PLANTS[k]} × ${fruitCount(k)}</b>${sell?`<small>${lv(fruitPrice(k))} за штуку</small>`:''}</div>
+      ${sell?`<button type="button" class="fruit-btn" data-act="fruitSell" data-fruit="${k}" data-stock="${fruitCount(k)}" aria-label="Продать за ${lv(fruitPrice(k))} · ${PLANTS[k]}">Продать</button>`:''}</li>`).join('');
+  }
+  function fruitFood(){
+    const keys=FRUITS.filter(fruitCount);
+    if(!keys.length)return '';
+    return `<div class="fruit-food"><b>Предложить сове</b><div>${keys.map(k=>`<button class="pan" type="button" data-care="fruitOffer" data-fruit="${k}" aria-label="Предложить сове · ${PLANTS[k]}"><svg viewBox="-22 -22 44 44" aria-hidden="true">${fruitArt(k,'food')}</svg>${PLANTS[k]}</button>`).join('')}</div></div>`;
+  }
+  function renderFruit(){
+    const keys=FRUITS.filter(fruitCount);
+    $('fruitShelf').hidden=$('fruitMarket').hidden=!keys.length;
+    $('basketArt').innerHTML=keys.length?basketArt(keys):'';
+    $('basketRows').innerHTML=fruitRows(keys,false);
+    $('marketRows').innerHTML=fruitRows(keys,true);
+  }
+  function fruitAction(b){
+    const k=b.dataset.fruit,n=fruitCount(k);
+    if(!n||n!==Number(b.dataset.stock)||b.disabled)return;
+    if(b.dataset.act!=='fruitSell'||pane!==2||view!=='home')return;
+    b.disabled=true;
+    const before=S.feathers,price=fruitPrice(k);
+    S.pantry['fruit_'+k]=n-1;S.feathers+=price;
+    if(!save()){
+      S.pantry['fruit_'+k]=n;S.feathers=before;b.disabled=false;
+      $('marsSay').textContent='Не удалось сохранить. Плод остался в корзинке.';return;
+    }
+    if(marsAway)marsBack();
+    marsWake();marsSay='Беру! Держи '+lv(price)+'.';marsPurr();render();
+  }
+  const FRUIT_LINES=[
+    'Спасибо! Я ем мясо. А фрукт давай оставим тебе.',
+    'Как пахнет! Но я сова, я мясо ем.',
+    'Я бы лучше мышку. Я ведь мясо ем!',
+    'Спасибо! Я ем мясо. Может, продадим фрукт Марсу?'
+  ];
+  let fruitLine=0;
+  function offerFruit(k){
+    if(!fruitCount(k)||view!=='home'||pane!==0||!careFeedOpen||S.pause)return;
+    const line=FRUIT_LINES[fruitLine++%FRUIT_LINES.length];
+    closeCare();$('say').textContent=line;
+    if(!roomVisible())$('bubble').scrollIntoView({block:'center'});
+    owlFace('spark');
+  }
+  function pickFruit(g){
+    if(!g||!S.goals.includes(g)||g.doneAt||!FRUITS.includes(g.plant)||!goalDone(g))return false;
+    const k=g.plant,key='fruit_'+k,n=fruitCount(k),before=S.feathers;
+    const reward=TALKS.harvest.reward+5*goalSteps(g).length+(SEEDS[k].hard?HARD_BONUS:0);
+    const old=g.doneAt,oldStock=S.pantry[key];
+    S.pantry[key]=n+1;g.doneAt=now();S.feathers+=reward;
+    S.wins.push({day:today(),text:'Цель: '+g.title});
+    if(!save()){
+      S.wins.pop();S.feathers=before;
+      if(old===undefined)delete g.doneAt;else g.doneAt=old;
+      if(oldStock===undefined)delete S.pantry[key];else S.pantry[key]=oldStock;
+      return false;
+    }
+    return reward;
+  }
+  function fruitPrompt(g){
+    say('Сорвёшь плод — за окном зажжётся твоя звезда.');
+    box().innerHTML=`<button type="button" class="primary" data-pick><svg width="40" height="40" viewBox="-22 -22 44 44" aria-hidden="true">${fruitArt(g.plant,'pick')}</svg>Сорвать ${PLANTS[g.plant].toLowerCase()}</button>`;
+    const b=box().querySelector('[data-pick]');
+    b.onclick=()=>{
+      if(!T||T.kind!=='harvest'||T.goal!==g||b.disabled)return;
+      b.disabled=true;
+      if(!finishFruit(g,true)){b.disabled=false;say('Не удалось сохранить. Плод пока на деревце.')}
+    };
+  }
+  function fruitOnBranch(g,x,scale,index){
+    return `<g class="fruit-on-branch" data-act="pickBranch" data-id="${esc(g.id)}"
+      tabindex="0" role="button" aria-label="Сорвать ${PLANTS[g.plant].toLowerCase()}"
+      transform="translate(${x+10*scale} ${227-86*scale}) scale(${scale})">
+      <circle class="fruit-hit" r="26" fill="transparent"/>
+      <g transform="scale(.88)">${fruitArt(g.plant,'branch'+index)}</g></g>`;
+  }
+  $('pots').addEventListener('keydown',e=>{
+    if(!['Enter',' '].includes(e.key)||e.repeat)return;
+    const hit=e.target.closest('.fruit-on-branch');
+    if(hit){e.preventDefault();collectBranch(hit.dataset.id)}
+  });
+  function collectBranch(id){
+    if(T||view!=='home'||pane!==1||$('fruitDialog').open)return;
+    const g=sillGoals().find(x=>String(x.id)===id);
+    if(g&&!finishFruit(g,false))$('say').textContent='Не удалось сохранить. Плод пока на деревце.';
+  }
+  function finishFruit(g,fromTalk){
+    const reward=pickFruit(g);
+    if(!reward)return false;
+    if(fromTalk){T.free=true;closeTalk(true)}else render();
+    showPane(1);window.scrollTo(0,0);
+    $('say').textContent='Звезда зажглась! В корзинке '+PLANTS[g.plant].toLowerCase()+'. +'+lv(reward);
+    const dialog=$('fruitDialog');
+    dialog.innerHTML=`<h2 id="fruitTitle">${PLANTS[g.plant]} в корзинке!</h2>
+      <div class="fruit-sun"><svg viewBox="-24 -23 48 48" aria-hidden="true">${fruitArt(g.plant,'celebrate')}</svg></div>
+      <p>Зажглась новая звезда! +${lv(reward)}</p>
+      <form method="dialog"><button class="primary" type="submit" autofocus>Готово</button></form>`;
+    dialog.onclose=()=>{
+      for(const el of [Array.from($('winStars').querySelectorAll('.goal-star')).find(s=>s.dataset.id===String(g.id)),$('basketArt')]){
+        if(!el)continue;
+        el.classList.add('fruit-shine');setTimeout(()=>el.classList.remove('fruit-shine'),950);
+      }
+    };
+    dialog.showModal();
+    return true;
+  }
+
 =====FILE: src/js/app/97-sofia.js
   /* ---------- Sofia's build only: backup copy and a gentle reminder. Uses the DEMO hooks, which are empty in her build ---------- */
   const BACKUP_EVERY=14*D;
@@ -5193,6 +5379,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 
     <section class="shopsec" id="shopSec" aria-label="Товары лавки" hidden>
       <div class="shop-hunger" id="shopHunger"></div>
+      <section id="fruitMarket" hidden><h3 class="fruit-title">Продать урожай</h3><ul class="fruit-rows" id="marketRows"></ul></section>
       <h3 class="shop-h">Еда</h3>
       <ul class="lgroup" id="shopFood"></ul>
       <h3 class="shop-h">Семена</h3>
@@ -5210,6 +5397,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     </section>
 
     <section class="goalssec" id="goalsSec" aria-labelledby="goalsH" hidden>
+      <section id="fruitShelf" hidden><div class="basket-head"><h3 class="fruit-title"><span id="basketArt"></span>Корзинка</h3><button class="fruit-btn" type="button" data-act="fruitShop">В магазин</button></div><ul class="fruit-rows" id="basketRows"></ul></section>
       <div class="sec-head"><h2 id="goalsH">Цели</h2><span class="count" id="goalsStars"></span></div>
       <ul class="lgroup" id="goalsList"></ul>
       <button class="secondary" type="button" data-act="newGoal">+ Новая цель</button>
@@ -5388,7 +5576,10 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   </div>
 </div>
 
+<dialog id="fruitDialog" aria-labelledby="fruitTitle"></dialog>
 <script src="app.js"></script>
+
+
 
 
 =====FILE: src/partials/backup-sofia.html
@@ -6288,6 +6479,127 @@ for f in sorted(fa | fb):
 print('differences:', bad)
 
 
+=====FILE: tests/fruit-check.cjs
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const key='sova-sofia-v1',data=new Map();
+const localStorage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
+function run(dir,test){
+ const code=dir==='preview'?fs.readFileSync('Sova-v61-preview.html','utf8').split('<script>').pop().split('</script>')[0]:fs.readFileSync(dir+'/app.js','utf8');
+ new vm.Script(code);
+ const els={};
+ function el(){const q={};return new Proxy({dataset:{},style:{setProperty(){}},children:[],classList:{add(){},remove(){},toggle(){},contains(){return false}},querySelectorAll:()=>[],querySelector:k=>q[k]||(q[k]=el()),open:false,disabled:false,lastElementChild:null,hidden:true,textContent:'',value:'',innerHTML:'',getBoundingClientRect:()=>({width:390,height:600}),scrollTop:0,clientWidth:390,offsetWidth:390},{get:(t,k)=>k in t?t[k]:()=>{}})}
+ const document=Object.assign(el(),{documentElement:el(),body:el(),createElement:el,getElementById:k=>els[k]||(els[k]=el())});
+ const ctx={MutationObserver:class{observe(){}},ResizeObserver:class{observe(){}},clearTimeout(){},clearInterval(){},cancelAnimationFrame(){},document,localStorage,console,assert,location:{protocol:'file:',search:'',hash:'',hostname:'localhost'},navigator:{userAgent:'Test'},matchMedia:()=>({matches:false,addEventListener(){}}),setTimeout(){},setInterval(){},requestAnimationFrame(){},getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},innerWidth:390,innerHeight:844,scrollY:0,scrollTo(){},URLSearchParams,performance:{now:()=>1}};
+ ctx.window=ctx;
+ vm.runInNewContext(code.slice(0,code.lastIndexOf('})();'))+'\n'+test+'\n})();',ctx,{timeout:4000});
+}
+run('old',`
+ S.toured=S.onboarded=true; S.owlName='Филя'; S.feathers=45; S.pantry.seed_mango=2;
+ S.lists=[{id:'L',name:'Дом'}]; S.tasks=[{id:'a',goal:'g',title:'Пример',done:true,list:'L',steps:[]}];
+ S.goals=[{id:'g',title:'Тест',plant:'mango',due:today(),created:now()}]; S.diary=[{text:'Тестовая запись'}];
+ assert.equal(stageOf(S.goals[0]),4);assert.ok(save()); assert.equal(bkParse(backupText()).data.tasks.length,1);
+ console.log('v60 boot, state, ripe goal, backup OK');
+`);
+run('dist/sofia',`
+ assert.equal(bkPrev().data.goals[0].plant,'mango');
+ assert.equal(S.diary[0].text,'Тестовая запись');assert.equal(S.tasks.length,1);assert.equal(S.lists[0].name,'Дом');
+ assert.equal(S.pantry.seed_mango,2);assert.equal(S.feathers,45);
+ const g=S.goals[0];showPane(1);openGoal(g.id);
+ assert.ok($('goalSheet').innerHTML.includes('Собрать урожай')||$('goalBody').innerHTML.includes('Собрать урожай'));
+ closeGoal();openTalk('harvest',g);fruitPrompt(g);
+ assert.equal(fruitCount('mango'),0); assert.ok(!g.doneAt);
+ closeTalk(false);assert.equal(fruitCount('mango'),0);assert.ok(!g.doneAt);
+ openTalk('harvest',g);fruitPrompt(g);
+ const tap=box().querySelector('[data-pick]').onclick;
+ tap();tap();
+ assert.equal(S.feathers,70);assert.ok(g.doneAt);assert.equal(S.wins.length,1);assert.equal(fruitCount('mango'),1);
+ assert.ok($('winStars').innerHTML.includes('goal-star'));assert.ok(!$('fruitShelf').hidden);
+ assert.ok($('basketRows').innerHTML.includes('Манго × 1'));assert.ok(!$('marketRows').innerHTML.includes('Лимон'));
+ assert.ok(!pickFruit(g));
+ const h=S.hunger,refs=new Set();
+ assert.ok($('fruitDialog').innerHTML.includes('fruit-sun'));assert.ok(!$('basketRows').innerHTML.includes('button'));
+ for(let i=0;i<4;i++){openCare(true);assert.ok($('careFeed').innerHTML.includes('Предложить сове'));offerFruit('mango');refs.add($('say').textContent);assert.ok($('care').hidden)}
+ assert.equal(refs.size,4);assert.equal(S.hunger,h);assert.equal(fruitCount('mango'),1);
+ assert.equal(bkParse(backupText()).data.pantry.fruit_mango,1);assert.equal(S.pantry.seed_mango,2);
+ console.log('v60 → v61, cancel, pick, star, duplicate tap, responses, backup OK');
+`);
+run('dist/sofia',`
+ showPane(1);
+ const tmp=JSON.stringify(S);
+ for(const k of FRUITS){
+  S=JSON.parse(tmp);const n=fruitCount(k);
+  S.goals[0].doneAt=null;S.goals[0].plant=k;renderWindow();
+  assert.ok($('pots').innerHTML.includes('pickBranch'));
+  collectBranch('g');collectBranch('g');assert.equal(fruitCount(k),n+1);
+  assert.ok($('fruitDialog').innerHTML.includes(PLANTS[k]+' в корзинке'));
+ }
+ S=JSON.parse(tmp);save();console.log('direct branch harvest ×4 OK');
+ assert.equal(fruitCount('mango'),1);assert.equal(S.feathers,70);
+ showPane(2);
+ const sell=(fruit,n)=>fruitAction({dataset:{act:'fruitSell',fruit,stock:n}});
+ sell('mango',1);sell('mango',1);assert.equal(S.feathers,90);assert.equal(fruitCount('mango'),0);assert.ok($('fruitMarket').hidden);
+ const original=localStorage.setItem;localStorage.setItem=()=>{throw Error('quota')};
+ const g={id:'g2',title:'Проверка',plant:'lemon'};S.goals.push(g);S.tasks.push({id:'b',goal:'g2',done:true,title:'Дело',steps:[]});
+ assert.ok(!pickFruit(g));assert.ok(!g.doneAt);assert.equal(S.feathers,90);assert.equal(fruitCount('lemon'),0);
+ localStorage.setItem=original;
+ for(const k of ['cactus','geranium','amaryllis',null]){g.plant=k;assert.ok(!pickFruit(g))}
+ g.plant='lemon';S.tasks[1].done=false;assert.ok(!pickFruit(g));S.tasks[1].done=true;
+ assert.equal(pickFruit(g),35);assert.equal(S.feathers,125);
+ localStorage.setItem=()=>{throw Error('quota')};sell('lemon',1);assert.equal(S.feathers,125);assert.equal(fruitCount('lemon'),1);
+ localStorage.setItem=original;sell('lemon',1);assert.equal(S.feathers,150);
+ for(const k of FRUITS){S.pantry['fruit_'+k]=2;const before=S.feathers;sell(k,2);sell(k,2);assert.equal(S.feathers,before+(k==='lemon'?25:20));assert.equal(fruitCount(k),1)}
+ assert.equal(S.wins.length,2);assert.equal(S.tasks.length,2);assert.equal(S.pantry.seed_mango,2);
+ console.log('reload, all sale prices, stale clicks, non-fruit, failed save rollback OK');
+`);
+run('old',`assert.equal(S.pantry.fruit_mango,1);assert.equal(S.tasks.length,2);assert.equal(S.goals.length,2);assert.equal(S.diary[0].text,'Тестовая запись');console.log('rollback v60 OK')`);
+const beforePreview=JSON.stringify([...data]);
+run('preview',`assert.equal(document.getElementById('basketRows').innerHTML.includes('Мандарин'),true);assert.ok(document.getElementById('pots').innerHTML.includes('Прочитать книгу'));assert.ok(document.getElementById('pots').innerHTML.includes('pickBranch'));console.log('isolated preview OK')`);
+assert.equal(JSON.stringify([...data]),beforePreview);
+async function offline(){
+ const events={},files=new Map(),origin='https://example.test';
+ const self={addEventListener:(k,fn)=>events[k]=fn,skipWaiting(){},clients:{claim(){}}};
+ const cache={addAll:async reqs=>{for(const r of reqs){const name=r.file==='./'?'index.html':r.file;files.set(name,fs.readFileSync('dist/sofia/'+name))}},match:async r=>files.get(typeof r==='string'?r:r.file)};
+ const caches={open:async()=>cache,keys:async()=>[],delete:async()=>true};
+ vm.runInNewContext(fs.readFileSync('dist/sofia/sw.js','utf8'),{self,caches,location:{origin},URL,Request:class{constructor(f){this.file=f}},fetch(){throw Error('offline')}});
+ for(const type of ['install','activate'])await new Promise((waitUntil,reject)=>events[type]({waitUntil}));
+ assert.equal(files.size,24);
+ for(const file of files.keys()){
+   const got=await new Promise(respondWith=>events.fetch({request:{method:'GET',mode:file==='index.html'?'navigate':'cors',file,url:origin+'/'+file},respondWith}));
+   assert.ok(got.equals(files.get(file)));
+ }
+ console.log('simulated offline cache OK',files.size);
+}
+offline().catch(e=>{throw e});
+
+=====FILE: tests/fruit-preview.py
+from pathlib import Path
+import re,base64
+d=Path('dist/sofia')
+h=(d/'index.html').read_text()
+css=(d/'fonts.css').read_text()+(d/'styles.css').read_text()
+css=re.sub(r'url\((fonts/[^)]+)\)',lambda m:'url(data:font/woff2;base64,'+base64.b64encode((d/m[1]).read_bytes()).decode()+')',css)
+h=re.sub('<link [^>]+>','',h).replace('</head>','<style>'+css+'</style></head>').replace('<title>Сова</title>','<title>Сова · проба урожая v61</title>')
+js=(d/'app.js').read_text()
+js=js[js.index('(function(){\n  // Hunger'):]
+js=js.replace('  load();\n  S.goals=',"""  S=fresh();S.onboarded=S.toured=true;S.owlName='Сова';S.feathers=45;
+  S.pantry={fruit_mandarin:1,bug:2};
+  ['mango','lemon','avocado'].forEach((plant,i)=>{
+    const id='g'+i;
+    S.goals.push({plant,id,title:['Прочитать книгу','Закончить курс','Посадить сад'][i],due:today(),created:now(),planted:now()});
+    S.tasks.push({id:'t'+i,goal:id,title:['Дочитать главу','Пройти урок','Посадить яблоню'][i],list:'inbox',steps:[],done:true,doneAt:now(),created:now()});
+  });
+  S.goals=""")
+js=js.replace('  showPane(0); // the owl','  showPane(1); // the owl')
+assert 'Прочитать книгу' in js
+js="""(function(){const localStorage={getItem(){return null},setItem(){},removeItem(){}};
+document.getElementById('lightTest').onclick=()=>document.documentElement.dataset.theme='light';
+document.getElementById('darkTest').onclick=()=>document.documentElement.dataset.theme='dark';
+"""+js+'\n})();'
+bar='<aside style="position:relative;z-index:2;text-align:center;padding:8px 0;background:var(--surface);color:var(--ink);font:700 14px var(--body)">Проба урожая · <button id="lightTest">День</button> · <button id="darkTest">Ночь</button></aside>'
+h=h.replace('<body>','<body>'+bar).replace('<script src="app.js"></script>','<script>'+js.replace('</script','<\\/script')+'</script>')
+assert 'id="lightTest"' in h and 'sova-sofia-v1' not in h
+Path('Sova-v61-preview.html').write_text(h)
+
 =====FILE: tests/regress.py
 """Regression run for the Sova prototype.
 
@@ -6642,6 +6954,25 @@ async def sc_goals(r):
     await r.snap('all-steps', full=False)
     await r.click('#goalSheet [data-g="harvest"]'); await r.p.wait_for_timeout(700); await r.opt('Горжусь собой')
     await r.p.wait_for_timeout(600); await r.wait_finish(); await r.p.wait_for_timeout(400); await r.snap('star')
+    if await r.p.locator('#fruitShelf').count():
+        await r.click('#fruitDialog button')
+        assert not await r.p.locator('#basketRows button').count()
+        await r.click('.rdot[data-pane="0"]')
+        await r.p.wait_for_timeout(650)
+        await r.click('#hudHunger')
+        await r.click('#careFeed [data-fruit="lemon"]')
+        assert 'мясо' in await r.p.inner_text('#say')
+        await r.click('.rdot[data-pane="1"]')
+        await r.p.wait_for_timeout(650)
+        await r.click('[data-act="fruitShop"]')
+        await r.p.wait_for_timeout(650)
+        balance=int(await r.p.inner_text('#feathers'))
+        await r.click('#marketRows [data-fruit="lemon"]')
+        assert int(await r.p.inner_text('#feathers'))==balance+25
+        assert 'Лимон' not in await r.p.text_content('#basketRows')
+        await r.snap('fruit-sold', full=False)
+        await r.click('.rdot[data-pane="1"]')
+        await r.p.wait_for_timeout(600)
     # gather tasks of a list into a goal
     await r.click('.dk[data-view="lists"]'); await r.p.wait_for_timeout(300)
     await r.click('.lrow[data-view="list"]:not([data-list="inbox"])'); await r.p.wait_for_timeout(300)

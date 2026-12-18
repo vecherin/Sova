@@ -222,6 +222,7 @@
 
     <section class="shopsec" id="shopSec" aria-label="Товары лавки" hidden>
       <div class="shop-hunger" id="shopHunger"></div>
+      <section id="fruitMarket" hidden><h3 class="fruit-title">Продать урожай</h3><ul class="fruit-rows" id="marketRows"></ul></section>
       <h3 class="shop-h">Еда</h3>
       <ul class="lgroup" id="shopFood"></ul>
       <h3 class="shop-h">Семена</h3>
@@ -239,6 +240,7 @@
     </section>
 
     <section class="goalssec" id="goalsSec" aria-labelledby="goalsH" hidden>
+      <section id="fruitShelf" hidden><div class="basket-head"><h3 class="fruit-title"><span id="basketArt"></span>Корзинка</h3><button class="fruit-btn" type="button" data-act="fruitShop">В магазин</button></div><ul class="fruit-rows" id="basketRows"></ul></section>
       <div class="sec-head"><h2 id="goalsH">Цели</h2><span class="count" id="goalsStars"></span></div>
       <ul class="lgroup" id="goalsList"></ul>
       <button class="secondary" type="button" data-act="newGoal">+ Новая цель</button>
@@ -417,5 +419,8 @@
   </div>
 </div>
 
+<dialog id="fruitDialog" aria-labelledby="fruitTitle"></dialog>
 <script src="app.js"></script>
+
+
 
