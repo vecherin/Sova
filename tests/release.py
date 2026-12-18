@@ -119,6 +119,14 @@ async def main():
         await page.wait_for_function("navigator.serviceWorker.controller!==window.oldController")
         await upgrade.set_offline(True)
         await page.reload()
+        await page.wait_for_selector('#releaseNews[open]')
+        assert 'v62' in await page.inner_text('#releaseNews')
+        for theme in ['light','dark']:
+            await page.emulate_media(color_scheme=theme)
+            await page.screenshot(path='/tmp/s-news-'+theme+'.png')
+        await page.click('#newsOK')
+        await page.reload()
+        assert not await page.locator('#releaseNews').count()
         print("after upgrade",await page.evaluate("localStorage.getItem('sova-sofia-v1-build')"),await page.title(),errs)
         assert (await state())['owlName']=='Филя'
         assert await page.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data.tasks[0].title==='Глава'")
@@ -139,6 +147,34 @@ async def main():
         result=await state()
         assert result['feathers']==before+20 and not result['pantry'].get('fruit_mango')
         assert result['goals'][0]['doneAt'] and result['tasks'][0]['title']=='Глава'
+        await page.evaluate("""() => {
+          const key='sova-sofia-v1',s=JSON.parse(localStorage.getItem(key));
+          for(let i=0;i<8;i++)s.goals.push({...s.goals[0],id:'test'+i,title:'Пример '+i,doneAt:Date.now()-86400000*(i+1)});
+          localStorage.setItem(key,JSON.stringify(s))
+        }""")
+        await page.reload()
+        await page.click('.rdot[data-pane="1"]')
+        await page.click('#chooseStars')
+        checks=page.locator('.sky-list input')
+        assert await checks.count()==9
+        assert await checks.last.is_disabled()
+        for theme in ['light','dark']:
+            await page.emulate_media(color_scheme=theme)
+            await page.screenshot(path='/tmp/s-stars-'+theme+'.png')
+        await checks.first.uncheck()
+        await checks.last.check()
+        await page.click('#skySave')
+        await page.reload()
+        assert (await state())['sky'][-1]=='test7'
+        assert await page.locator('#winStars .goal-star').count()==7
+        await page.click('.rdot[data-pane="1"]')
+        await page.click('#chooseStars')
+        await page.click('#skyAuto')
+        assert 'sky' not in await state()
+        await page.click('.dk[data-view="lists"]')
+        await page.click('#newsLink')
+        await page.click('#newsOK')
+        print('PASS v62 release notes, selection, restart, automatic mode, both themes')
         assert not errs,errs
         print("PASS",cache,"update, offline, harvest, sale, reopen")
         await b.close()
