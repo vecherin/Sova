@@ -47,7 +47,7 @@
   const fmtDay=k=>new Date(keyToTime(k)).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
   const dueLeft=k=>{const d=dayDiff(k,now());return d<0?'срок прошёл':d===0?'срок сегодня':d<14?'осталось '+cnt(d,'день','дня','дней'):'осталось '+cnt(Math.round(d/7),'неделя','недели','недель')};
   // a plant at one of five stages; the origin is the middle of the soil, up is negative
-  function plantSVG(k,s){
+  function plantSVG(k,s,singleFruit=false){
     const G='#6FA35A',GD='#4F8443';
     const leaf=(x,y,r,rot,c)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r*0.5).toFixed(1)}" fill="${c||G}" transform="rotate(${rot} ${x} ${y})"/>`;
     if(s===0)return k==='amaryllis'?`<path d="M-9 1 Q-9 -10 0 -11 Q9 -10 9 1Z" fill="#B98A5E"/><path d="M0 -10 q-2 -6 0 -9 q2 3 0 9Z" fill="${G}"/>`
@@ -75,7 +75,7 @@
       let o=`<ellipse cx="0" cy="-2" rx="6" ry="5" fill="#7A4E2E"/><path d="M0 -3 Q1.500 ${-h*0.5} 0 ${-h}" stroke="#6E8A4A" stroke-width="${s===2?2.400:3.200}" fill="none" stroke-linecap="round"/>`;
       if(s===2)return o+L(-9,-h+4,-150,11)+L(9,-h+2,-30,11)+L(0,-h-6,-90,8);
       o+=L(-11,-h*0.55,-160)+L(11,-h*0.6,-20)+L(-11,-h+2,-145,13)+L(11,-h,-35,13)+L(-4,-h-9,-110,11)+L(5,-h-10,-70,11);
-      if(s===4)o+=[[-12,-h*0.55+8],[12,-h*0.6+9]].map(([x,y])=>`<path d="M${x} ${y-6} v3" stroke="${GD}" stroke-width="1.200"/><path d="M${x} ${y-3} c-4 0 -6 5 -6 9 a6 6 0 0 0 12 0 c0 -4 -2 -9 -6 -9Z" fill="#3F6B2E"/><ellipse cx="${x-2}" cy="${y+3}" rx="1.600" ry="2.600" fill="#6E9A4E"/>`).join('');
+      if(s===4&&!singleFruit)o+=[[-12,-h*0.55+8],[12,-h*0.6+9]].map(([x,y])=>`<path d="M${x} ${y-6} v3" stroke="${GD}" stroke-width="1.200"/><path d="M${x} ${y-3} c-4 0 -6 5 -6 9 a6 6 0 0 0 12 0 c0 -4 -2 -9 -6 -9Z" fill="#3F6B2E"/><ellipse cx="${x-2}" cy="${y+3}" rx="1.600" ry="2.600" fill="#6E9A4E"/>`).join('');
       return o}
     if(k==='mango'){
       const h=[0,0,26,42,50][s],R='#B5533C',L=(x,y,rot,c,r)=>`<ellipse cx="${x}" cy="${y}" rx="${r||13}" ry="${((r||13)*.26).toFixed(1)}" fill="${c||GD}" transform="rotate(${rot} ${x} ${y})"/>`;
@@ -83,7 +83,7 @@
       if(s===2)return o+L(-8,-h+2,-150,R,10)+L(8,-h+1,-30,R,10)+L(-3,-h-6,-105,'#C9744E',8)+L(4,-h-6,-75,'#C9744E',8);
       o+=L(-12,-h+4,-165)+L(12,-h+3,-15)+L(-10,-h-4,-140)+L(10,-h-5,-40)+L(-4,-h-10,-110,G)+L(5,-h-10,-70,G)+L(-12,-h*0.55,-160,G,11)+L(12,-h*0.58,-20,G,11);
       if(s===3)o+=L(0,-h-14,-90,R,8);
-      if(s===4)o+=`<defs><radialGradient id="mgB" cx=".72" cy=".18" r=".95"><stop offset="0" stop-color="#E4553A"/><stop offset=".4" stop-color="#F0913A"/><stop offset=".72" stop-color="#F6BF46"/><stop offset="1" stop-color="#B9C255"/></radialGradient></defs>`+[[-10,-h+13,-12],[11,-h+15,10]].map(([x,y,r])=>`<g transform="rotate(${r} ${x} ${y})"><path d="M${x} ${y-14} V${y-7}" stroke="#7A5A3E" stroke-width="1.100"/><path d="M${x} ${y-8} c4.500 0 6.500 4 6 9 c-.500 5 -3.500 7.500 -6.500 7.500 c-3.500 0 -5.500 -3 -5 -8 c.400 -4.500 2 -8.500 5.500 -8.500Z" fill="url(#mgB)"/><ellipse cx="${x-2}" cy="${y-2}" rx="1.200" ry="2.400" fill="#FFE7A0" opacity=".8"/></g>`).join('');
+      if(s===4&&!singleFruit)o+=`<defs><radialGradient id="mgB" cx=".72" cy=".18" r=".95"><stop offset="0" stop-color="#E4553A"/><stop offset=".4" stop-color="#F0913A"/><stop offset=".72" stop-color="#F6BF46"/><stop offset="1" stop-color="#B9C255"/></radialGradient></defs>`+[[-10,-h+13,-12],[11,-h+15,10]].map(([x,y,r])=>`<g transform="rotate(${r} ${x} ${y})"><path d="M${x} ${y-14} V${y-7}" stroke="#7A5A3E" stroke-width="1.100"/><path d="M${x} ${y-8} c4.500 0 6.500 4 6 9 c-.500 5 -3.500 7.500 -6.500 7.500 c-3.500 0 -5.500 -3 -5 -8 c.400 -4.500 2 -8.500 5.500 -8.500Z" fill="url(#mgB)"/><ellipse cx="${x-2}" cy="${y-2}" rx="1.200" ry="2.400" fill="#FFE7A0" opacity=".8"/></g>`).join('');
       return o}
     if(k==='lemon'||k==='mandarin'){
       const md=k==='mandarin',LG=md?'#4A7A3A':G,LD=md?'#3A6330':GD;
@@ -92,7 +92,7 @@
       if(s===2)return o+leaf(-8,-14,7,-25,GD)+leaf(8,-20,7,25,GD)+leaf(-7,-27,7,-35,G)+leaf(6,-33,7,35,G)+leaf(0,-36,6,-90,G);
       o+=`<circle cx="${-cr*0.55}" cy="${-h-cr*0.35}" r="${cr*0.72}" fill="${LD}"/><circle cx="${cr*0.6}" cy="${-h-cr*0.3}" r="${cr*0.7}" fill="${LD}"/><circle cx="0" cy="${-h-cr*0.75}" r="${cr}" fill="${LG}"/>`;
       if(s===3)o+=[[-9,-h-8],[8,-h-18],[1,-h-4],[-3,-h-24],[12,-h-4]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#FFFDF5"/><circle cx="${x}" cy="${y}" r="1" fill="#F2CE3A"/>`).join('');
-      if(s===4)o+=[[-13,-h-4],[10,-h-22],[2,-h-2],[-5,-h-27],[16,-h-5]].map(([x,y])=>md?`<circle cx="${x}" cy="${y}" r="5.400" fill="#F08A24"/><ellipse cx="${x-1.600}" cy="${y-1.800}" rx="1.600" ry="1.200" fill="#FFC27A"/><circle cx="${x}" cy="${y-5}" r=".9" fill="${LD}"/>`:`<path d="M${x} ${y-8} q1.400 1 1.300 1.800 c3 1.200 4 3.500 4 6.200 s-1 5 -4 6.200 q.100 .800 -1.300 1.800 q-1.400 -1 -1.300 -1.800 c-3 -1.200 -4 -3.500 -4 -6.200 s1 -5 4 -6.200 q-.100 -.800 1.300 -1.800Z" fill="#F4D23C"/><ellipse cx="${x-1.600}" cy="${y-2}" rx="1.400" ry="2.600" fill="#FCEB94"/>`).join('');
+      if(s===4&&!singleFruit)o+=[[-13,-h-4],[10,-h-22],[2,-h-2],[-5,-h-27],[16,-h-5]].map(([x,y])=>md?`<circle cx="${x}" cy="${y}" r="5.400" fill="#F08A24"/><ellipse cx="${x-1.600}" cy="${y-1.800}" rx="1.600" ry="1.200" fill="#FFC27A"/><circle cx="${x}" cy="${y-5}" r=".9" fill="${LD}"/>`:`<path d="M${x} ${y-8} q1.400 1 1.300 1.800 c3 1.200 4 3.500 4 6.200 s-1 5 -4 6.200 q.100 .800 -1.300 1.800 q-1.400 -1 -1.300 -1.800 c-3 -1.200 -4 -3.500 -4 -6.200 s1 -5 4 -6.200 q-.100 -.800 1.300 -1.800Z" fill="#F4D23C"/><ellipse cx="${x-1.600}" cy="${y-2}" rx="1.400" ry="2.600" fill="#FCEB94"/>`).join('');
       return o}
     // amaryllis
     const strap=(x,y,bend)=>`<path d="M0 0 Q${bend} ${y*0.55} ${x} ${y}" stroke="${G}" stroke-width="6.5" fill="none" stroke-linecap="round"/>`;
@@ -119,7 +119,7 @@
     const pet=['#EE7FA6','#F59BBB'];
     return `${k==='cactus'?'<path d="M-9 18 q0 -12 9 -12 q9 0 9 12Z" fill="#6E9F6B"/><g fill="#F4EBD5"><circle cx="-5" cy="13" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="0" cy="16" r="1"/></g>':lf(-2,14,-60)}<g transform="translate(0 -2)">${[...Array(8)].map((_,i)=>`<ellipse cx="0" cy="-7.500" rx="4" ry="7.500" fill="${pet[i%2]}" transform="rotate(${i*45})"/>`).join('')}<circle r="4" fill="#F7D35A"/><g fill="#E8A92E"><circle cx="-1.500" cy="-1" r=".8"/><circle cx="1.500" cy=".5" r=".8"/><circle cx="0" cy="1.800" r=".8"/></g></g>`;
   }
-  const starsSVG=(pos,glow)=>S.goals.filter(g=>g.doneAt).map((g,i)=>{const p=pos[i%pos.length];
+  const starsSVG=(pos,glow)=>skyGoals().map((g,i)=>{const p=pos[i];
     return `<g class="goal-star" data-act="star" data-id="${g.id}" role="button" aria-label="Достигнутая цель: ${esc(g.title)}" transform="translate(${p[0]} ${p[1]})"><circle class="sglow" r="18" fill="url(#${glow})"/><path d="${STAR_D}" fill="#FFE29A" stroke="#F0B43C" stroke-width="1.2"/></g>`}).join('');
   // the windowsill: a pot per goal, up to three; a pot appears when a goal is planted (through «+» → «Цель»)
   function renderWindow(){
@@ -131,21 +131,23 @@
         <ellipse cx="0" cy="1" rx="30" ry="4" fill="#000" opacity=".16"/>
         <path d="M-21 -34 L-17 -2 Q0 3 17 -2 L21 -34Z" fill="#BF6F4D"/><path d="M-21 -34 L-17 -2 Q-12 0 -8 .6 L-11 -34Z" fill="#fff" opacity=".12"/>
         <rect x="-25" y="-43" width="50" height="11" rx="3.5" fill="#CF8160"/><ellipse cx="0" cy="-42" rx="21" ry="3.2" fill="#4E3626"/>
-        ${g?`<g transform="translate(0 -42) scale(1.13)"><g class="wilt${wl}"${wl?` filter="url(#wilt${wl})" transform="rotate(${wl===1?5:9}) skewX(${wl===1?-5:-10})"`:''}>${plantSVG(g.plant,st)}</g></g>${wl===2?'<g fill="#B08A4E" opacity=".9"><ellipse cx="-30" cy="-1" rx="5" ry="2.200" transform="rotate(-18 -30 -1)"/><ellipse cx="31" cy="0" rx="4.500" ry="2" transform="rotate(22 31 0)"/></g>':''}${wl?'<g class="droop"><circle cx="-36" cy="-58" r="10" fill="#E9F1F5" stroke="#7FA4B8"/><path d="M-36 -64 q-5 6 -5 8 a5 5 0 0 0 10 0 q0 -2 -5 -8Z" fill="#7FA4B8"/></g>':''}`:''}
+        ${g?`<g transform="translate(0 -42) scale(1.13)"><g class="wilt${wl}"${wl?` filter="url(#wilt${wl})" transform="rotate(${wl===1?5:9}) skewX(${wl===1?-5:-10})"`:''}>${plantSVG(g.plant,st,!g.demo)}</g></g>${wl===2?'<g fill="#B08A4E" opacity=".9"><ellipse cx="-30" cy="-1" rx="5" ry="2.200" transform="rotate(-18 -30 -1)"/><ellipse cx="31" cy="0" rx="4.500" ry="2" transform="rotate(22 31 0)"/></g>':''}${wl?'<g class="droop"><circle cx="-36" cy="-58" r="10" fill="#E9F1F5" stroke="#7FA4B8"/><path d="M-36 -64 q-5 6 -5 8 a5 5 0 0 0 10 0 q0 -2 -5 -8Z" fill="#7FA4B8"/></g>':''}`:''}
         <g transform="translate(0 30)"><rect x="${-tw/2}" y="-10" width="${tw}" height="20" rx="5" fill="#FFFBF2" stroke="#C49A6C"/><text x="0" y="5" text-anchor="middle" font-family="Caveat,cursive" font-weight="700" font-size="14" fill="#5A4130"${(g?g.title.length:14)>(n===3?10:n===4?7:13)?` textLength="${tw-10}" lengthAdjust="spacingAndGlyphs"`:''}>${g?esc(short(g.title,n===3?14:17)):have?'+ Посадить цель':'Нужно семечко'}</text></g>
         ${st===4?'<g class="ripe"><circle cx="40" cy="-58" r="10" fill="#FFE29A" stroke="#F5C24A"/><text x="40" y="-53.5" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="13" fill="#7A4E2A">!</text></g>':''}
-      </g>`}).join('');
+      </g>${st===4&&g&&!g.demo&&FRUITS.includes(g.plant)?fruitOnBranch(g,cx,sc,i):''}`}).join('');
     $('winStars').innerHTML=starsSVG(WIN_STARS,'starR');
     renderGoalsSec();
   }
   // under the window: every goal — growing on the sill, waiting for a place, reached
   function renderGoalsSec(){
+    renderFruit();
     const t=now(),gs=activeGoals(),stars=S.goals.filter(g=>g.doneAt).length;
     const row=g=>{const ts=goalSteps(g),d=ts.filter(stepDone).length,wl=wiltOf(g),st=stageOf(g);
       return `<li><button class="grow" type="button" data-act="goal" data-id="${g.id}"><svg class="gi${g.plant?'':' gseed'}" viewBox="-22 -22 44 44" aria-hidden="true"${g.plant?` style="background:${FRUIT_BG[g.plant]||'var(--paper)'}"`:''}>${g.plant?`<g${wl?` filter="url(#wilt${wl})"`:''}>${fruitSVG(g.plant)}</g>`:'<use href="#f-seed" x="-17" y="-17" width="34" height="34"/>'}</svg>
         <span class="gt"><b>${esc(g.title)}</b><small>${d} из ${cnt(ts.length,'дела','дел','дел')} · ${g.due?(dayDiff(g.due,t)<0?'срок прошёл':'до '+fmtDay(g.due)):''}</small>${!g.plant?`<small class="gw">${sillGoals().length>=POTS?'Ждёт места на подоконнике':'Ждёт семечка'}</small>`:wl?`<small class="gw">${wl===2?'Растение чахнет':'Растение подвяло'}</small>`:''}</span>${ic('i-chev','chev')}</button></li>`};
     $('goalsList').innerHTML=gs.length?gs.map(row).join(''):'<li class="empty">Целей пока нет. Цель — несколько дел к одному сроку, ради чего-то большого.</li>';
-    $('goalsStars').textContent=stars?`Звёзд за окном: ${stars}`:'';
+    $('chooseStars').hidden=!stars;
+    $('goalsStars').textContent=stars?`На небе ${skyGoals().length} из ${stars}`:'';
   }
   // a new goal starts from «+» → «Цель»: a seed is needed first, and it costs feathers; what was typed becomes the goal's name
   let goalPre=null,potDemo=false; // potDemo: the demo panel shows every plant in bloom
@@ -225,7 +227,7 @@
         <button class="secondary" type="button" data-g="newRepeat">Добавить повторяющееся дело</button></form>
       <div class="glinks">${pickable.length?'<button class="link" type="button" data-g="pickstart">+ Взять дела из списков</button>':''}${ts.some(x=>!x.done)?'<button class="link" type="button" data-g="dist">Разложить дела по спискам</button>':''}</div>`}
       ${sill}
-      ${st===4?'<button class="primary" type="button" data-g="harvest">Зажечь звезду</button>':'<button class="secondary" type="button" data-g="talk">Поговорить о цели</button><div class="glinks"><button class="link" type="button" data-g="paste">Вставить план</button></div>'}
+      ${st===4?'<button class="primary" type="button" data-g="harvest">'+(FRUITS.includes(g.plant)?'Собрать урожай':'Зажечь звезду')+'</button>':'<button class="secondary" type="button" data-g="talk">Поговорить о цели</button><div class="glinks"><button class="link" type="button" data-g="paste">Вставить план</button></div>'}
       ${g.plant&&!goalUnpot?'<button class="link" type="button" data-g="unpotask" style="align-self:flex-start">Убрать с подоконника</button>':''}
       ${goalDel===g.id?`<div class="empty" style="text-align:left;align-items:flex-start">Удалить цель? Её дела останутся в списках.<div class="actions"><button class="secondary" type="button" data-g="del">Да, удалить</button><button class="secondary" type="button" data-g="keep">Оставить</button></div></div>`:'<button class="danger" type="button" data-g="askdel" style="align-self:flex-start">Удалить цель</button>'}
     </div>`;

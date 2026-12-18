@@ -180,3 +180,7 @@ async def main():
         await b.close()
 asyncio.run(main())
 
+
+if open('candidate.sha').read().strip()=='87db75e1847218c0c65720c38b019fbdece63667':
+    import subprocess,sys
+    subprocess.run([sys.executable,'tests/compare62.py'],check=True)

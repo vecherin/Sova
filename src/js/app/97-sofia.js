@@ -97,3 +97,32 @@ ${JSON.stringify(backupPack())}`}
     backupLoad:()=>{backupLoadChoose();return 'stop'}
   });
 
+
+  const releaseVersion='__VERSION__',seenVersion=KEY+'-news';
+  function showNews(){
+    const el=owlDialog('Что нового в '+releaseVersion,`
+      <ul class="news-list">
+        <li><b>Звёзды за окном</b>Открой «Цели» под окном. Если есть достигнутые цели, нажми «Выбрать звёзды».</li>
+        <li><b>Новые слова совы</b>Загляни к сове утром и вечером. Она по-разному встречает тебя и желает спокойной ночи.</li>
+        <li><b>Версия под рукой</b>Внизу «Списков» можно снова открыть это окно.</li>
+      </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
+    el.id='releaseNews';
+    const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};
+    $('newsOK').onclick=()=>{ack();el.close()};
+    el.oncancel=ack;
+  }
+  DEMO.news=()=>{
+    $('newsLink').textContent='Сова · '+releaseVersion+' · Что нового';
+    $('newsLink').onclick=showNews;
+    try{
+      if(!S.toured){localStorage.setItem(seenVersion,releaseVersion);return}
+      if(localStorage.getItem(seenVersion)===releaseVersion)return;
+    }catch(e){return}
+    const open=()=>{
+      const gate=$('install');
+      if(gate&&!gate.hidden){gate.querySelector('[data-skip]').addEventListener('click',showNews,{once:true});return}
+      showNews();
+    };
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});
+    else open();
+  };
