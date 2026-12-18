@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='cd64ac48',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='3173a92e',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -706,7 +706,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const pet=['#EE7FA6','#F59BBB'];
     return `${k==='cactus'?'<path d="M-9 18 q0 -12 9 -12 q9 0 9 12Z" fill="#6E9F6B"/><g fill="#F4EBD5"><circle cx="-5" cy="13" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="0" cy="16" r="1"/></g>':lf(-2,14,-60)}<g transform="translate(0 -2)">${[...Array(8)].map((_,i)=>`<ellipse cx="0" cy="-7.500" rx="4" ry="7.500" fill="${pet[i%2]}" transform="rotate(${i*45})"/>`).join('')}<circle r="4" fill="#F7D35A"/><g fill="#E8A92E"><circle cx="-1.500" cy="-1" r=".8"/><circle cx="1.500" cy=".5" r=".8"/><circle cx="0" cy="1.800" r=".8"/></g></g>`;
   }
-  const starsSVG=(pos,glow)=>S.goals.filter(g=>g.doneAt).map((g,i)=>{const p=pos[i%pos.length];
+  const starsSVG=(pos,glow)=>skyGoals().map((g,i)=>{const p=pos[i];
     return `<g class="goal-star" data-act="star" data-id="${g.id}" role="button" aria-label="Достигнутая цель: ${esc(g.title)}" transform="translate(${p[0]} ${p[1]})"><circle class="sglow" r="18" fill="url(#${glow})"/><path d="${STAR_D}" fill="#FFE29A" stroke="#F0B43C" stroke-width="1.2"/></g>`}).join('');
   // the windowsill: a pot per goal, up to three; a pot appears when a goal is planted (through «+» → «Цель»)
   function renderWindow(){
@@ -733,7 +733,8 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       return `<li><button class="grow" type="button" data-act="goal" data-id="${g.id}"><svg class="gi${g.plant?'':' gseed'}" viewBox="-22 -22 44 44" aria-hidden="true"${g.plant?` style="background:${FRUIT_BG[g.plant]||'var(--paper)'}"`:''}>${g.plant?`<g${wl?` filter="url(#wilt${wl})"`:''}>${fruitSVG(g.plant)}</g>`:'<use href="#f-seed" x="-17" y="-17" width="34" height="34"/>'}</svg>
         <span class="gt"><b>${esc(g.title)}</b><small>${d} из ${cnt(ts.length,'дела','дел','дел')} · ${g.due?(dayDiff(g.due,t)<0?'срок прошёл':'до '+fmtDay(g.due)):''}</small>${!g.plant?`<small class="gw">${sillGoals().length>=POTS?'Ждёт места на подоконнике':'Ждёт семечка'}</small>`:wl?`<small class="gw">${wl===2?'Растение чахнет':'Растение подвяло'}</small>`:''}</span>${ic('i-chev','chev')}</button></li>`};
     $('goalsList').innerHTML=gs.length?gs.map(row).join(''):'<li class="empty">Целей пока нет. Цель — несколько дел к одному сроку, ради чего-то большого.</li>';
-    $('goalsStars').textContent=stars?`Звёзд за окном: ${stars}`:'';
+    $('chooseStars').hidden=!stars;
+    $('goalsStars').textContent=stars?`На небе ${skyGoals().length} из ${stars}`:'';
   }
   // a new goal starts from «+» → «Цель»: a seed is needed first, and it costs feathers; what was typed becomes the goal's name
   let goalPre=null,potDemo=false; // potDemo: the demo panel shows every plant in bloom
@@ -1853,12 +1854,12 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   function G8(){const g=T.goal,x=goalTasks(g).find(y=>!y.done&&!y.repeat&&y.planned!==planDay());
     if(!x)return G9();
     say(`Первое дело — «${x.title}». Возьмём его ${closed()?'на завтра':'на сегодня'}?`);buttons([['Да',()=>{stepToToday(g,x);G9()}],['Не сейчас',G9]])}
-  function G9(){say(FRUITS.includes(T.goal.plant)?'Сделай все дела и сорви плод. В небе зажжётся звезда!':T.goal.plant?'Росток растёт, когда ты делаешь дела этой цели. Отстанем от срока — подвянет. Сделаешь все — за окном загорится звезда.':'Каждое сделанное дело приближает цель. Все сделаешь — загорится звезда за окном.');finishBtn('Готово')}
+  function G9(){say(FRUITS.includes(T.goal.plant)?'Сделай все дела и сорви плод. Получишь звезду!':T.goal.plant?'Росток растёт, когда ты делаешь дела этой цели. Отстанем от срока — подвянет. Сделаешь все — за окном загорится звезда.':'Каждое сделанное дело приближает цель. Все сделаешь — загорится звезда за окном.');finishBtn('Готово')}
   // Цель достигнута (Ж1–Ж2)
   function H1(){const g=T.goal;if(FRUITS.includes(g.plant))say('Плод созрел! Как ты себя чувствуешь?');else say(`Все дела сделаны${g.plant?', '+(BLOOM[g.plant]||'росток вырос'):''}! Цель «${g.title}» достигнута. Как ты себя чувствуешь?`);
     const talk=T,h=()=>{if(T!==talk)return;if(FRUITS.includes(g.plant))return fruitPrompt(g);H2()};buttons([['Горжусь собой',h],['Рада, что получилось',h],['Хочу новую цель',h],['Своё…',()=>textInput('Как ты себя чувствуешь',h)]])}
   function H2(){owlFace('love');const g=T.goal,bonus=5*goalSteps(g).length+(SEEDS[g.plant]&&SEEDS[g.plant].hard?HARD_BONUS:0);g.doneAt=now();gain(bonus);S.wins.push({day:today(),text:'Цель: '+g.title});save();
-    say('Я запомнила. За окном зажглась звезда — она там навсегда.');finishBtn(`Посмотреть · +${lv(20+bonus)}`)}
+    say(skyGoals().includes(g)?'За окном зажглась твоя звезда!':'Новая звезда ждёт в разделе «Выбрать звёзды».');finishBtn(`Посмотреть · +${lv(20+bonus)}`)}
   // Разговор о цели (К1–К3), раз в месяц или по желанию
   function K1(){const g=T.goal;say(`«${g.title}». Эта цель всё ещё твоя?`);
     buttons([['Да, иду дальше',K2],['Разобрать подробнее',()=>{closeTalk(false);coachGo(g.id)}],['Уже неважна',K3]])} // v49: the deep talk in the chat replaces «поменять дела или срок» — the coach does exactly that
@@ -1872,7 +1873,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   function Cbye(){say(pick(['Пока! Я рядом.','Ух-ху, до встречи!']));finishBtn('Закрыть')}
 
   // Утро
-  function U1(){say(pick(['Доброе утро! Как сегодня с силами?','Привет! Сколько сегодня сил?','Доброе утро! Сил сегодня много или не очень?']));
+  function U1(){say(talkLine('morning'));
     const setE=e=>{S.today.energy=e;S.energy=S.energy||{};S.energy[today()]=e};
     buttons([['Мало',()=>{setE('low');lowStreak()>=3?U2h():U2()}],['Средне',()=>{setE('mid');U4()}],['Много',()=>{setE('high');U4()}]])}
   function lowStreak(){let n=0;for(let i=0;i<14;i++){if((S.energy||{})[dayKey(now()-i*D)]==='low')n++;else break}return n}
@@ -1884,7 +1885,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     say(items.length?'Что из этого возьмём сегодня? Одного хватит.':'Напиши одно маленькое дело для себя на сегодня.');
     pickList(items,{multi:false,custom:true},ch=>{const it=ch[0];if(it.key==='new'){S.tasks.push({id:uid(),title:it.title,list:hl?hl.id:'inbox',due:null,reminder:null,reminded:false,repeat:false,steps:[],planned:planDay(),done:false,doneAt:null,created:now()})}else applyChoice(it);
       S.today.minimal=true;say('Хорошо. Сегодня только это, и это уже забота о себе.');later(U9,700)})}
-  function U2(){say(pick(['Понимаю. Тогда сегодня лёгкий день: одно дело, и этого достаточно.','Такое бывает. Давай возьмём одно дело. Больше сегодня и не нужно.']));
+  function U2(){say(talkLine('low'));
     buttons([['Давай',U3],['Нет, возьму больше',U4],['Сегодня отдохну',R1]])}
   function U3(){const c=candidates();say(c.length?'Какое одно дело возьмём?':'Напиши одно маленькое дело на сегодня.');pickList(c,{multi:false,custom:true,extra:['Сегодня без дел',R1]},ch=>{applyChoice(ch[0]);S.today.minimal=true;U9()})}
   function U4(){
@@ -1930,9 +1931,9 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     buttons([['Возьму его',()=>{x.planned=pd;S.today.minimal=true;U9()}],['Сегодня отдыхаю',R2]])}
   function R2(){S.rest=S.rest||{};S.rest[today()]=true;
     S.tasks.forEach(x=>{if(!x.repeat&&!x.done&&x.planned===today()){x.planned=null;unseeToday(x)}}); // chosen yesterday evening: back to their lists, quietly
-    say(pick(['Хорошо, отдыхай. Отдых — тоже забота о себе.','Договорились: сегодня выходной. Отдыхай!']));
+    say(talkLine('rest'));
     later(()=>{say('Я буду ждать завтра. Одно маленькое дело — и мне будет чем перекусить.');finishBtn('Завершить · +3 листа')},800)}
-  function U9(){say(S.today.minimal?'Одно дело — тоже полноценный день. Я рядом.':pick(['План готов. Я в тебя верю!','Отлично, я рядом весь день. Ух-ху!','Договорились. Удачного дня!']));finishBtn('Завершить · +3 листа')}
+  function U9(){say(S.today.minimal?'Одно дело — тоже полноценный день. Я рядом.':talkLine('plan'));finishBtn('Завершить · +3 листа')}
 
   // Вечер. Что спрашивать, зависит от того, как прошёл день:
   //  всё сделано или дел не было — настроение, затем завтра;
@@ -1948,12 +1949,12 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   function V1(){
     const d=eveData(),n=d.items.length,k=d.done.length;
     T.ev={day:today(),total:n,done:k,mood:null,sat:null,why:null,note:null};T.adj=0;
-    const hi=pick(['Добрый вечер!','Привет! Вот и вечер.']);
-    if(!k&&restDay(today())){T.ev.rest=true;say(`${hi} Сегодня у нас был выходной. Надеюсь, ты отдохнула.`);return later(V6,700)}
-    if(!n){say(`${hi} Сегодня мы не выбирали дел. Так тоже бывает.`);return later(()=>Vmood('Как ты?',V6))}
-    if(k===n){say(`${hi} Сегодня сделано всё: ${k} из ${n}. ${pick(['Я тобой горжусь.','Это было здорово.'])}`);return later(()=>Vmood('Как ты сейчас?',V6),700)}
+    const hi=talkLine('evening');
+    if(!k&&restDay(today())){T.ev.rest=true;say(`${hi} Надеюсь, ты отдохнула.`);return later(V6,700)}
+    if(!n){say(`${hi} Сегодня мы не выбирали дел.`);return later(()=>Vmood('Как ты?',V6))}
+    if(k===n){say(`${hi} Готово всё: ${k} из ${n}. ${pick(['Я тобой горжусь.','Это было здорово.'])}`);return later(()=>Vmood('Как ты сейчас?',V6),700)}
     if(k>0){say(`${hi} Сегодня сделано ${k} из ${n}: ${names(d.done)}.`);return later(Vsat,700)}
-    say(`${hi} Сегодня дела так и не сдвинулись. Я не ругаюсь, просто хочу знать, как ты.`);
+    say(`${hi} Рада тебя видеть.`);
     later(()=>Vmood('Как ты?',m=>BAD.includes(m)?Vsoft():Vwhy(()=>Vtails(V6))),700);
   }
   function Vsat(){say('Ты довольна днём?');
@@ -1992,7 +1993,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       ['Сделать поменьше',()=>textInput('Как сформулируем поменьше?',v=>{x.title=v;x.planned=tom;go()})],
       ['Убрать совсем',()=>{S.missed.push({id:uid(),title:x.title});S.tasks=S.tasks.filter(y=>y.id!==x.id);go()}]])}
   // nothing done and a hard evening: no questions, undone tasks wait for the week review
-  function Vsoft(){say(pick(['Ничего. Сегодня просто такой день. Дела не убегут, утром я про них напомню.','Отдыхай. Дела подождут, утром посмотрим, что взять.']));T.adj=-1;T.ev.soft=true;later(V6,800)}
+  function Vsoft(){say(talkLine('soft'));T.adj=-1;T.ev.soft=true;later(V6,800)}
   function eveLimit(){const e=T.ev;let n=3;if(BAD.includes(e.mood)||(e.total>0&&e.done===0)||(S.lightUntil&&now()<S.lightUntil))n=2;return Math.max(1,n+(T.adj||0))}
   // v46 (Ilya): before tomorrow — a line for the diary, optional, asked once per talk
   // v55: before the diary — reading: what page she reached, the log for the fire, a log from the woodpile on a day without reading
@@ -2016,7 +2017,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   }
   function V6(){if(libOn()&&!T.readAsked&&(libBooks('reading').length||S.lib.norm)){T.readAsked=true;return Vread(V6)}
     if(T.diaryAsked)return V6t();T.diaryAsked=true;
-    say(pick(['Что важного было сегодня? Пара слов — для дневника.','Запишем в дневник, что сегодня было важного?']));
+    say(talkLine('diary'));
     textInput('Что было важного',v=>{if(v){diaryAdd(v);say(pick(['Записала в дневник.','Сохранила. Дневник на полке слева.']))}later(V6t,v?600:200)},'Сегодня без записи')}
   function V6t(){
     const tom=tomKey(),lim=eveLimit(),have=()=>S.tasks.filter(x=>x.planned===tom&&!x.repeat);
@@ -2038,7 +2039,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     S.evenings=S.evenings.filter(e=>e.day!==T.ev.day);S.evenings.push(T.ev);if(S.evenings.length>60)S.evenings.shift();
     const m=T.ev.mood,ls=lanternState();
     if(ls==='on'||ls==='full')say(pick(['Мой фонарик сегодня горит. Спасибо — с ним спокойнее спится.','Фонарик горит, мне светло и уютно. Спасибо тебе!']));
-    say(m==='sad'?'Спокойной ночи. Завтра будет новый день, я буду рядом.':m==='tired'?'Отдыхай. Спокойной ночи, ух-ху.':pick(['Спокойной ночи! До завтра.','Ух-ху, сладких снов. Увидимся утром.']));
+    say(m==='sad'?'Спокойной ночи. Завтра будет новый день, я буду рядом.':m==='tired'?'Отдыхай. Спокойной ночи, ух-ху.':talkLine('night'));
     finishBtn('Завершить · +3 листа')}
 
   // Неделя
@@ -2998,7 +2999,7 @@ ${goalPart}
     return reward;
   }
   function fruitPrompt(g){
-    say('Сорвёшь плод — за окном зажжётся твоя звезда.');
+    say('Сорвёшь плод и получишь звезду.');
     box().innerHTML=`<button type="button" class="primary" data-pick><svg width="40" height="40" viewBox="-22 -22 44 44" aria-hidden="true">${fruitArt(g.plant,'pick')}</svg>Сорвать ${PLANTS[g.plant].toLowerCase()}</button>`;
     const b=box().querySelector('[data-pick]');
     b.onclick=()=>{
@@ -3029,11 +3030,11 @@ ${goalPart}
     if(!reward)return false;
     if(fromTalk){T.free=true;closeTalk(true)}else render();
     showPane(1);window.scrollTo(0,0);
-    $('say').textContent='Звезда зажглась! В корзинке '+PLANTS[g.plant].toLowerCase()+'. +'+lv(reward);
+    $('say').textContent='В корзинке '+PLANTS[g.plant].toLowerCase()+'. +'+lv(reward);
     const dialog=$('fruitDialog');
     dialog.innerHTML=`<h2 id="fruitTitle">${PLANTS[g.plant]} в корзинке!</h2>
       <div class="fruit-sun"><svg viewBox="-24 -23 48 48" aria-hidden="true">${fruitArt(g.plant,'celebrate')}</svg></div>
-      <p>Зажглась новая звезда! +${lv(reward)}</p>
+      <p>${skyGoals().includes(g)?'Зажглась новая звезда!':'Новая звезда ждёт в разделе «Выбрать звёзды».'} +${lv(reward)}</p>
       <form method="dialog"><button class="primary" type="submit" autofocus>Готово</button></form>`;
     dialog.onclose=()=>{
       for(const el of [Array.from($('winStars').querySelectorAll('.goal-star')).find(s=>s.dataset.id===String(g.id)),$('basketArt')]){
@@ -3043,6 +3044,121 @@ ${goalPart}
     };
     dialog.showModal();
     return true;
+  }
+
+  const SKY_LIMIT=7;
+  const reachedGoals=()=>S.goals.filter(g=>g.doneAt).sort((a,b)=>b.doneAt-a.doneAt);
+  function skyGoals(){
+    const all=reachedGoals();
+    if(!Array.isArray(S.sky))return all.slice(0,SKY_LIMIT);
+    const byId=new Map(all.map(g=>[g.id,g]));
+    return [...new Set(S.sky)].map(id=>byId.get(id)).filter(Boolean).slice(0,SKY_LIMIT);
+  }
+  function saveSky(ids){
+    const previous=S.sky;
+    if(ids===null)delete S.sky;else S.sky=ids;
+    if(save())return true;
+    if(previous===undefined)delete S.sky;else S.sky=previous;
+    return false;
+  }
+  function owlDialog(title,body){
+    const el=document.createElement('dialog');
+    el.className='owl-note';el.setAttribute('aria-labelledby','noteTitle');
+    el.innerHTML='<h2 id="noteTitle">'+title+'</h2>'+body;
+    const overflow=document.body.style.overflow;
+    el.addEventListener('close',()=>{document.body.style.overflow=overflow;el.remove()},{once:true});
+    document.body.appendChild(el);el.showModal();document.body.style.overflow='hidden';
+    return el;
+  }
+  $('chooseStars').onclick=()=>{
+    const all=reachedGoals(),sel=new Set(skyGoals().map(g=>g.id));
+    const el=owlDialog('Звёзды за окном',`
+      <p>Выбери до семи целей. Остальные останутся в этом списке.</p>
+      <strong id="skyCount" role="status"></strong>
+      <div class="sky-list">${all.map((g,i)=>`<label><input type="checkbox" value="${i}" ${sel.has(g.id)?'checked':''}><span>${esc(g.title)}<small>${new Date(g.doneAt).toLocaleDateString('ru-RU')}</small></span></label>`).join('')}</div>
+      <button class="link" id="skyAuto">Всегда показывать последние семь</button>
+      <div class="sky-buttons"><button class="ghost" id="skyCancel">Отмена</button><button class="primary" id="skySave">Сохранить</button></div>`);
+    const sync=()=>{
+      $('skyCount').textContent=sel.size===SKY_LIMIT?'Выбрано 7 из 7. Чтобы заменить, сними отметку.':'Выбрано '+sel.size+' из 7';
+      for(const check of el.querySelectorAll('input'))check.disabled=!check.checked&&sel.size>=SKY_LIMIT;
+    };
+    el.onchange=e=>{const id=all[+e.target.value].id;if(e.target.checked)sel.add(id);else sel.delete(id);sync()};
+    const apply=ids=>{
+      if(!saveSky(ids)){$('skyCount').textContent='Не удалось сохранить выбор. Попробуй ещё раз.';return}
+      el.close();renderWindow();
+    };
+    $('skySave').onclick=()=>apply([...sel]);
+    $('skyAuto').onclick=()=>apply(null);
+    $('skyCancel').onclick=()=>el.close();
+    sync();
+  };
+
+  const words={
+  "morning": [
+    "Доброе утро! Как сегодня с силами?",
+    "Ух-ху! Как ты сегодня, много сил?",
+    "Привет! Сколько сил на сегодня?",
+    "Доброе утро! Сегодня ты полна сил или пока сонная?",
+    "Я уже расправила крылья. А у тебя сколько сил?",
+    "С добрым утром! На сколько дел хватит сил?"
+  ],
+  "low": [
+    "Давай выберем одно лёгкое дело?",
+    "Может, сегодня хватит одного маленького шага?",
+    "Давай начнём с малого. Выберем одно дело?",
+    "Хочешь взять всего одно дело на сегодня?"
+  ],
+  "rest": [
+    "Хорошо, отдыхай. Я рядом.",
+    "Договорились, сегодня выходной!",
+    "Устроимся поуютнее. Сегодня отдыхаем.",
+    "Тогда отложим дела. Хорошего отдыха!"
+  ],
+  "plan": [
+    "План готов. Я в тебя верю!",
+    "Ух-ху! Договорились.",
+    "Запомнила. Хорошего дня!",
+    "Дела на сегодня выбраны. Я рядом.",
+    "Вот и договорились. Удачи тебе!"
+  ],
+  "evening": [
+    "Добрый вечер!",
+    "Вот и вечер.",
+    "Вечерний ух-ху!",
+    "Привет!",
+    "Уже вечер."
+  ],
+  "soft": [
+    "Я рядом. Давай немного передохнём.",
+    "Дела подождут. Сегодня можно просто отдохнуть.",
+    "Обнимаю крылом. Поговорим о делах завтра.",
+    "Давай посидим в тишине. Я побуду с тобой."
+  ],
+  "diary": [
+    "Что из сегодняшнего дня запишем в дневник?",
+    "Какой момент дня хочется запомнить?",
+    "О чём сегодня напишем в дневнике?",
+    "Что тебе сегодня запомнилось?"
+  ],
+  "night": [
+    "Спокойной ночи! До завтра.",
+    "Ух-ху, сладких снов. Увидимся утром.",
+    "Сладких снов. Я тоже скоро усну.",
+    "Пусть тебе приснится что-нибудь хорошее.",
+    "Спи крепко. До утра!"
+  ]
+};
+  // A shuffled priority per cycle, storing only recent indices on this device.
+  function talkLine(key){
+    const options=words[key],store=KEY+'-lines-'+key;
+    let used=[];
+    try{const a=JSON.parse(localStorage.getItem(store));if(Array.isArray(a))used=a.filter(i=>Number.isInteger(i)&&i>=0&&i<options.length)}catch(e){}
+    const ids=options.map((_,i)=>i);
+    let pool=ids.filter(i=>!used.includes(i));
+    if(!pool.length){pool=ids.filter(i=>i!==used[used.length-1]);used=[]}
+    const next=pick(pool);
+    try{localStorage.setItem(store,JSON.stringify([...used,next]))}catch(e){}
+    return options[next];
   }
 
   /* ---------- Sofia's build only: backup copy and a gentle reminder. Uses the DEMO hooks, which are empty in her build ---------- */
@@ -3144,13 +3260,44 @@ ${JSON.stringify(backupPack())}`}
     backupLoad:()=>{backupLoadChoose();return 'stop'}
   });
 
+
+  const releaseVersion='v62',seenVersion=KEY+'-news';
+  function showNews(){
+    const el=owlDialog('Что нового в '+releaseVersion,`
+      <ul class="news-list">
+        <li><b>Звёзды за окном</b>Открой «Цели» под окном. Если есть достигнутые цели, нажми «Выбрать звёзды».</li>
+        <li><b>Новые слова совы</b>Загляни к сове утром и вечером. Она по-разному встречает тебя и желает спокойной ночи.</li>
+        <li><b>Версия под рукой</b>Внизу «Списков» можно снова открыть это окно.</li>
+      </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
+    el.id='releaseNews';
+    const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};
+    $('newsOK').onclick=()=>{ack();el.close()};
+    el.oncancel=ack;
+  }
+  DEMO.news=()=>{
+    $('newsLink').textContent='Сова · '+releaseVersion+' · Что нового';
+    $('newsLink').onclick=showNews;
+    try{
+      if(!S.toured){localStorage.setItem(seenVersion,releaseVersion);return}
+      if(localStorage.getItem(seenVersion)===releaseVersion)return;
+    }catch(e){return}
+    const open=()=>{
+      const gate=$('install');
+      if(gate&&!gate.hidden){gate.querySelector('[data-skip]').addEventListener('click',showNews,{once:true});return}
+      showNews();
+    };
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});
+    else open();
+  };
+
   load();
   S.goals=S.goals||[];S.pantry=S.pantry||{};S.evenings=S.evenings||[];if(!S.lastFed)S.lastFed=Date.now()+(S.offset||0);if(S.sick===undefined)S.sick=null;
   if(typeof S.books==='number')delete S.books; // v55: the shop's book catalogue is gone; her own books live in the library
   if(DEMO.boot)DEMO.boot();
   S.goals.forEach(g=>{if(!g.due)g.due=dayKey((g.created||Date.now())+84*D)}); // every goal has a deadline (also in a restored copy)
   render();
-  showPane(0); // the owl is the middle screen: without this the room would open on the shop
+  showPane(0);
+  if(DEMO.news)DEMO.news(); // the owl is the middle screen: without this the room would open on the shop
   if(!S.toured)setTimeout(startTour,700);
   setInterval(()=>{if(!T&&!E)render()},20e3);
   // v51: back from the background — catch up at once (time moved on: evening, letters, sleep), not in up to 20 seconds
