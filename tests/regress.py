@@ -73,7 +73,12 @@ class Run:
             have = await self.js("()=>[...document.querySelectorAll('#answers button')].filter(b=>b.offsetParent).map(b=>b.innerText.trim())")
             inp = self.p.locator('#answers input:visible')
             if await inp.count():
-                await inp.first.fill('Тест'); await inp.first.press('Enter'); idle = 0; continue
+                if await inp.first.get_attribute('type')=='date':
+                    await inp.first.fill('2026-11-25')
+                    await self.p.locator('#answers form button[type=submit]').first.click()
+                else:
+                    await inp.first.fill('Тест'); await inp.first.press('Enter')
+                idle = 0; continue
             if not have:
                 idle += 1
                 if idle >= 2: return
@@ -333,6 +338,9 @@ async def sc_goals(r):
     await r.opt('Придумаем новые')
     await r.type_answer('Купить пряжу'); await r.type_answer('Связать половину'); await r.type_answer('Связать вторую половину'); await r.opt('Это все дела')
     await r.opt('Через два месяца')
+    for day in ['2026-11-12','2026-11-20','2026-12-01']:
+        await r.p.fill('#answers input[aria-label="Срок дела"]',day,timeout=5000)
+        await r.p.locator('#answers form button[type=submit]').click()
     await r.p.wait_for_timeout(2400); await r.opt('Потом'); await r.p.wait_for_timeout(700)  # v31: no seed — «В лавку / Потом»
     await r.snap('goal-chat', full=False)
     await r.drive(); await r.p.wait_for_timeout(400); await r.snap('goal-created')
@@ -351,6 +359,25 @@ async def sc_goals(r):
     await r.snap('all-steps', full=False)
     await r.click('#goalSheet [data-g="harvest"]'); await r.p.wait_for_timeout(700); await r.opt('Горжусь собой')
     await r.p.wait_for_timeout(600); await r.wait_finish(); await r.p.wait_for_timeout(400); await r.snap('star')
+    if await r.p.locator('#fruitShelf').count():
+        await r.click('#fruitDialog button')
+        assert not await r.p.locator('#basketRows button').count()
+        await r.click('.rdot[data-pane="0"]')
+        await r.p.wait_for_timeout(650)
+        await r.click('#hudHunger')
+        await r.click('#careFeed [data-fruit="lemon"]')
+        assert 'мясо' in await r.p.inner_text('#say')
+        await r.click('.rdot[data-pane="1"]')
+        await r.p.wait_for_timeout(650)
+        await r.click('[data-act="fruitShop"]')
+        await r.p.wait_for_timeout(650)
+        balance=int(await r.p.inner_text('#feathers'))
+        await r.click('#marketRows [data-fruit="lemon"]')
+        assert int(await r.p.inner_text('#feathers'))==balance+25
+        assert 'Лимон' not in await r.p.text_content('#basketRows')
+        await r.snap('fruit-sold', full=False)
+        await r.click('.rdot[data-pane="1"]')
+        await r.p.wait_for_timeout(600)
     # gather tasks of a list into a goal
     await r.click('.dk[data-view="lists"]'); await r.p.wait_for_timeout(300)
     await r.click('.lrow[data-view="list"]:not([data-list="inbox"])'); await r.p.wait_for_timeout(300)
@@ -360,7 +387,11 @@ async def sc_goals(r):
     await r.snap('gather', full=False)
     await r.click('[data-act="gatherGo"]'); await r.p.wait_for_timeout(1200)
     await r.type_answer('Порядок дома'); await r.opt('Для радости'); await r.type_answer('Дома чисто'); await r.opt('Страшновато, но хочу')
-    await r.p.wait_for_timeout(900); await r.opt('Через месяц'); await r.p.wait_for_timeout(2400); await r.opt('Потом')
+    await r.p.wait_for_timeout(900); await r.opt('Через месяц'); await r.p.wait_for_timeout(800)
+    for _ in range(3):
+        if not await r.p.locator('#answers input[type=date]').count(): break
+        await r.p.locator('#answers button.link').first.click()
+    await r.p.wait_for_timeout(1600); await r.opt('Потом')
     await r.drive(); await r.p.wait_for_timeout(400); await r.snap('gathered')
 
 async def sc_extras(r):
@@ -669,4 +700,3 @@ async def main():
         print(k, 'OK' if not v['log'] and not v['errors'] else v)
 
 asyncio.run(main())
-
