@@ -177,10 +177,44 @@ async def main():
         print('PASS v62 release notes, selection, restart, automatic mode, both themes')
         assert not errs,errs
         print("PASS",cache,"update, offline, harvest, sale, reopen")
+        await page.evaluate("""()=>{
+          const key='sova-sofia-v1',s=JSON.parse(localStorage.getItem(key));
+          s.lib={key:1,norm:10,books:[{id:'one',title:'Пример',author:'А',kind:'paper',status:'reading',pos:3,pages:120}],shelves:2,log:{},logs:3,streak:0,free:true};
+          localStorage.setItem(key,JSON.stringify(s))
+        }""")
+        await page.reload()
+        await page.click('#hearthLaunch')
+        room=page.frame_locator('#hearthFrame')
+        await room.locator('#libBtn').click()
+        await room.locator('#readBook').click()
+        await room.locator('#toggle').wait_for()
+        await page.wait_for_timeout(8100)
+        for theme in ['light','dark']:
+            await page.emulate_media(color_scheme=theme)
+            await page.screenshot(path='/tmp/s-room-'+theme+'.png')
+            assert await room.locator('#woodStack > g').count()==3
+            assert await room.locator('#chair').get_attribute('transform')
+        await room.locator('#timer').click()
+        await page.fill('#logIn','7')
+        await page.click('form[data-f=log] button[type=submit]')
+        assert (await state())['lib']['books'][0]['pos']==7
+        await page.locator('.rbody[data-act=book][data-id=one]').first.click()
+        await page.click('[data-b=read]')
+        await room.locator('#toggle').click()
+        await room.locator('#reset').click()
+        await room.locator('#near').click()
+        await room.locator('#enter').click()
+        await room.locator('#leave').click()
+        await room.locator('#toRoom').click()
+        await room.locator('#roomExit').click()
+        await page.reload()
+        assert (await state())['lib']['books'][0]['pos']==7
+        assert not errs,errs
+        print('PASS room, timer, rack, pages, library launch, greenhouse, navigation, reload')
         await b.close()
 asyncio.run(main())
 
 
-if open('candidate.sha').read().strip()=='87db75e1847218c0c65720c38b019fbdece63667':
+if open('candidate.sha').read().strip()=='7084dafa16671ce8eba26726c8ea24669023935c':
     import subprocess,sys
     subprocess.run([sys.executable,'tests/compare62.py'],check=True)
