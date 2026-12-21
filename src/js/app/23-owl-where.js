@@ -10,6 +10,7 @@
   const owlDayRaw=t=>{const d=new Date(t);let x=Math.round(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/D)*7919+13;x^=x>>>16;x=Math.imul(x,0x7feb352d);x^=x>>>15;x=Math.imul(x,0x846ca68b);x^=x>>>16;return (x>>>0)%5<2};
   const owlAwayDay=t=>owlDayRaw(t)&&!owlDayRaw(t-D);
   function owlAway(){
+    if(view==='home'&&pane===0&&S.toured&&!classicRoom)return false;
     if(!libOn()||tourOn||!S.onboarded||S.owlFound===today())return false;
     const t=now(),h=hourOf(t);if(h<18||h>=23||!owlAwayDay(t))return false;
     return owlCalm(status());

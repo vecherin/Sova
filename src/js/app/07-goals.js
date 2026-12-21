@@ -175,6 +175,7 @@
     $('say').hidden=shop;$('marsSay').hidden=!shop;$('owlName').textContent=shop?'Марс':owlAway()?'Комната':(S.owlName||'Сова');
     if(shop){renderShop();$('scene').dataset.marsSleep=marsAsleep()?'1':'0';if(paneEnter)marsMaybeAway();if(marsAway){$('owlName').textContent='Лавка';$('marsSay').textContent='В лавке никого. На прилавке звонок.'}else{if(!marsSay)marsSay=marsHello();$('marsSay').textContent=marsSay}}
     else{marsSay=null;if(pane===0&&sayOverride&&!tourOn){$('say').textContent=sayOverride;sayOverride=null}}
+    syncHomeRoom();
     paneEnter=false;
   }
   function setDots(){document.querySelectorAll('.rdot').forEach(d=>{const on=+d.dataset.pane===pane;d.classList.toggle('on',on);on?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current')});const gt=$('goalsThing');if(gt){view==='home'&&pane===1?gt.setAttribute('aria-current','page'):gt.removeAttribute('aria-current')}}

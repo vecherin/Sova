@@ -213,8 +213,9 @@ body{font-family:Nunito,sans-serif;overflow:hidden}h1{font-family:Lora,serif}
 &lt;/main&gt;&lt;div id="garden" inert&gt;&lt;/div&gt;
 &lt;script&gt;'use strict';
 const $=id=&gt;document.getElementById(id), all=s=&gt;Array.from(document.querySelectorAll(s))
-const bridge=parent.SovaRoom, safe=s=&gt;String(s).replaceAll('&amp;','&amp;amp;').replaceAll('&lt;','&amp;lt;').replaceAll('"','&amp;quot;')
+const bridge=window.frameElement.id==="homeRoom"?parent.SovaHome:parent.SovaRoom, safe=s=&gt;String(s).replaceAll('&amp;','&amp;amp;').replaceAll('&lt;','&amp;lt;').replaceAll('"','&amp;quot;')
 $('hearthTap').onclick=()=>bridge.action('fire')
+if(bridge.inline)$('roomExit').textContent='Забота и дом'
 $('roomExit').onclick=()=&gt;bridge.action('back')
 $('firewood').onclick=()=&gt;bridge.action('library')
 Array.from($('woodStack').children).slice(bridge.logs).forEach(n=&gt;n.remove())
@@ -702,6 +703,13 @@ const quick=$('clock').firstElementChild
  $('dismiss').onclick=()=&gt;library.close()
 draw()
 
+if(bridge.locked){
+ $('open').textContent='Лавка'
+ $('open').onclick=()=&gt;bridge.action('shop')
+ $('libBtn').hidden=true
+ $('shelf').onclick=()=&gt;bridge.action('shop')
+ $('shelf').onkeydown=e=&gt;{if(['Enter',' '].includes(e.key))bridge.action('shop')}
+}
 if(bridge.initial&gt;=0)begin(books[bridge.initial])
 &lt;/script&gt;
 &lt;/html&gt;

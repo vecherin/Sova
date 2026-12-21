@@ -20,7 +20,7 @@ run('baseline',`
 `);
 run('dist/sofia',`
  const d=$('hearthDialog');d.showModal=()=>d.open=true;d.close=()=>d.open=false;
- $('hearthLaunch').onclick();assert.ok(d.open);const r=window.SovaRoom;
+ assert.equal($('homeRoom').hidden,false);assert.ok(window.SovaHome.inline);openHearth();assert.ok(d.open);const r=window.SovaRoom;
  assert.equal(r.logs,3);assert.equal(r.books[1].digital,true);assert.equal(r.plants[0].ready,true);
  const write=localStorage.setItem;localStorage.setItem=()=>{throw Error('quota')};
  assert.equal(r.begin(0),false);assert.equal(S.lib.books[0].status,'want');localStorage.setItem=write;
@@ -44,7 +44,7 @@ const nodes={},element=()=>({children:[],style:{setProperty(){}},firstElementChi
  classList:{toggle(){},add(){},remove(){}},setAttribute(k,v){this[k]=v},before(){},after(){},append(){},focus(){},click(){this.onclick()},addEventListener(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){},insertAdjacentHTML(){},getBoundingClientRect(){return {top:0}},querySelector:element,querySelectorAll:()=>[element(),element()],getElementById:k=>nodes[k]??=element(),attachShadow(){return {...element(),host:{...element(),scrollTo(){}}}}});
 let t=100;
 const ctx={document:{...element(),createElement:element},performance:{now:()=>t},matchMedia:()=>({matches:false,addEventListener(){}}),setInterval(){},requestAnimationFrame(){},ResizeObserver:class{observe(){}},parent:{SovaRoom:{begin:()=>true,books:[{id:0,state:1,name:'Книга',total:123,page:1}],initial:0,archive:[{k:1,title:'Цель',steps:[]}],basket:[1,0,0,0],plants:[{ready:true,k:0,title:'Лимон'}],logs:3,fire:'lit'}}};
-ctx.window=ctx;vm.createContext(ctx);
+ctx.frameElement={id:'hearthFrame'};ctx.window=ctx;vm.createContext(ctx);
 for(const [,script] of scene.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(script,ctx);
 for(let f=0;f<600;f++){
  t+=20;vm.runInContext('frame()',ctx);
