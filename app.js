@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='be82b2ed',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='b7ee99df',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -3172,6 +3172,9 @@ ${goalPart}
     const active=view==='home'&&pane===0&&S.toured&&!tourOn;
     $('hearthLaunch').hidden=!active||!classicRoom;
     frame.hidden=!active||classicRoom;
+    $('homeWallet').hidden=frame.hidden;
+    $('homeLeaves').textContent=Math.round(S.feathers);
+    $('homeWallet').setAttribute('aria-label','Листья · '+Math.round(S.feathers)+'. Открыть лавку');
     if(frame.hidden)return;
     const sig=JSON.stringify([libOn(),libBooks(),S.lib?.logs,fireState(),S.goals,FRUITS.map(fruitCount),sillGoals().map(stageOf)]);
     if(window.SovaHome?.refresh)window.SovaHome.refresh();
