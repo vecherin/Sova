@@ -154,8 +154,14 @@
     ctx.push(pick(['Ух-ху! Просто захотелось поздороваться.','Щекотно!','А ты знала, что совы вертят головой почти по кругу?','Мы летаем бесшумно: у наших перьев мягкие края.']));
     return ctx[pokeN++%ctx.length];
   }
-  $('owlSvg').addEventListener('click',e=>{e.stopPropagation();const tickled=owlPoke();
-    $('say').textContent=tickled?TICKLE[tickleN++%TICKLE.length]:pokeLine();if($('care').hidden){$('care').hidden=false;careFeedOpen=false;careY=scrollY;renderCare()}});
+  function pokeOwlForCare(){
+    const tickled=owlPoke();
+    $('say').textContent=tickled?TICKLE[tickleN++%TICKLE.length]:pokeLine();
+    if($('care').hidden)openCare(false);
+  }
+  $('owlSvg').addEventListener('click',e=>{e.stopPropagation();pokeOwlForCare()});
+  $('careDismiss').onclick=closeCare;
+  $('care').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeCare()}});
   $('bubble').addEventListener('click',()=>pane===2?marsPoke():owlAway()?go('library'):openTalk('chat'));
   $('bubble').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pane===2?marsPoke():openTalk('chat')}});
   $('newListForm').addEventListener('submit',e=>{e.preventDefault();const v=$('newListInput').value.trim();if(!v)return;S.lists.push({id:uid(),name:v});$('newListInput').value='';$('newListForm').hidden=true;render()});

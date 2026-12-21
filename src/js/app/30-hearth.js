@@ -5,8 +5,15 @@
     const active=view==='home'&&pane===0&&S.toured&&!tourOn;
     $('hearthLaunch').hidden=!active||!classicRoom;
     frame.hidden=!active||classicRoom;
+    $('homeWallet').hidden=frame.hidden;
+    $('homeLeaves').textContent=Math.round(S.feathers);
+    $('homeWallet').setAttribute('aria-label','Листья · '+Math.round(S.feathers)+'. Открыть лавку');
+    const host=frame.hidden?$('classicRoomWrap'):$('homeCareLayer');
+    $('homeCareLayer').hidden=frame.hidden;
+    if($('care').parentNode!==host)host.appendChild($('care'));
     if(frame.hidden)return;
     const sig=JSON.stringify([libOn(),libBooks(),S.lib?.logs,fireState(),S.goals,FRUITS.map(fruitCount),sillGoals().map(stageOf)]);
+    if(window.SovaHome?.refresh)window.SovaHome.refresh();
     if(sig===roomSignature)return;
     roomSignature=sig;
     openHearth(null,true);
@@ -19,6 +26,17 @@
     const books=libBooks(),plants=sillGoals(),keys=['mandarin','avocado','mango','lemon','cactus'];
     const crop=g=>({title:g.title,k:keys.indexOf(g.plant),label:PLANTS[g.plant]||'Растение'});
     window[inline?'SovaHome':'SovaRoom']={
+      get mood(){return $('scene').dataset.mood||'ok'},
+      care(){
+        if(inline&&dialog.open&&pane===0&&!tourOn&&!S.gone)pokeOwlForCare();
+      },
+      dismissCare(){if(inline&&!$('care').hidden)closeCare()},
+      get dark(){return !!S.lightsOff},
+      get season(){return xmasOn(now())},
+      get ornaments(){return treeOn()},
+      get mode(){return S.xmas?.mode||'blink'},
+      lights(){document.querySelector('[data-act="lights"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))},
+      tree(){if(inline)openTree()},
       inline,locked:!libOn(),
       fire:fireState(),logs:S.lib?.logs||0,initial:books.findIndex(b=>b.id===bookId),
       books:books.map((b,id)=>({id,name:b.title,author:b.author||'',state:['want','reading','done'].indexOf(b.status),page:b.pos||0,total:pagesOf(b),digital:b.kind!=='paper'})),

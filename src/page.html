@@ -56,11 +56,12 @@
 
   <!-- HOME -->
   <div id="v-home" class="page">
-    <div class="top"><div class="date" id="date"></div><button type="button" class="secondary" style="width:auto;padding:6px 12px" id="hearthLaunch" hidden>Гостиная</button></div>
+    <div class="top"><div class="date" id="date"></div><button type="button" class="secondary" style="width:auto;padding:6px 12px" id="hearthLaunch" hidden>Гостиная</button><button class="hud-chip" type="button" data-act="go" data-view="shop" id="homeWallet" hidden aria-label="Листья. Открыть лавку"><svg class="hi" style="color:var(--accent)" aria-hidden="true"><use href="#i-leaf"/></svg><b id="homeLeaves"></b></button></div>
 
     <section class="scene" id="scene" data-mood="ok" aria-label="Комната совы: лавка, сова и окно">
+      <div id="homeCareLayer" hidden></div>
       <iframe title="Гостиная" id="homeRoom" hidden></iframe>
-      <div class="room-wrap">
+      <div class="room-wrap" id="classicRoomWrap">
       <div class="pager" id="pager">
 <!-- include: shop-pane.html -->
       <div class="pane" id="paneOwl">
@@ -214,6 +215,7 @@
       <div class="care" id="care" hidden>
         <div class="care-tag care-l" id="moodTag"><span class="tag-ico" id="moodIco" aria-hidden="true"></span><small>Настроение</small><b id="moodName"></b><span class="pips" id="moodPips"></span></div>
         <div class="care-tag care-r" id="hungerTag"><span class="tag-ico" aria-hidden="true"><svg><use href="#i-bowl"/></svg></span><small>Сытость</small><b id="hungerTxt"></b><span class="pips" id="hungerPips"></span></div>
+        <button id="careDismiss" type="button" aria-label="Закрыть заботу">×</button>
         <div class="care-feed" id="careFeed"></div>
       </div>
       </div>

@@ -11,7 +11,7 @@ run('dist/sofia',`
  assert.equal(S.diary[0].text,'Тест');
  assert.equal(skyGoals().length,7);assert.equal(skyGoals()[0].id,'s0');
  assert.equal(typeof $('newsOK').onclick,'function');
- $('newsOK').onclick();assert.equal(localStorage.getItem(seenVersion),'v62.1');
+ $('newsOK').onclick();assert.equal(localStorage.getItem(seenVersion),releaseVersion);
  assert.ok(saveSky(['s9','s4']));assert.deepEqual([...skyGoals()].map(g=>g.id).join(','),'s9,s4');
  assert.equal(bkParse(backupText()).data.sky.join(','),'s9,s4');
  const write=localStorage.setItem;localStorage.setItem=()=>{throw Error('quota')};
