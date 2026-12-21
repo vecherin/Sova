@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='a971bb28',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='5374b34d',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -3208,6 +3208,13 @@ ${goalPart}
         if(inline&&dialog.open&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();
       },
       dismissCare(){if(inline&&!$('care').hidden)closeCare()},
+      get scarf(){return !!S.scarf},
+      get hasYarn(){return !!(inline&&S.decor?.yarn&&!S.pause&&!S.gone)},
+      yarn(){
+        if(!this.hasYarn||!dialog.open||pane!==0||tourOn)return '';
+        $('say').textContent=yarnPlay();
+        return document.querySelector('.decor-yarn')?.classList.contains('roll')?'roll':'nudge';
+      },
       get dark(){return !!S.lightsOff},
       get season(){return xmasOn(now())},
       get ornaments(){return treeOn()},
@@ -3355,10 +3362,12 @@ ${JSON.stringify(backupPack())}`}
   });
 
 
-  const releaseVersion='v62.3',seenVersion=KEY+'-news';
+  const releaseVersion='v62.4',seenVersion=KEY+'-news';
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
+        <li><b>Сова.</b> Во сне приоткрывает один глаз от касания. Вернулись движения ушек и реакции в гостиной.</li>
+        <li><b>Гостиная.</b> Полоз кресла стал темнее, ёлка не задевает кресло при качании, а поленницу видно рядом с камином.</li>
         <li><b>Характер совы.</b> В новой гостиной она снова радуется, грустит, просит поесть, дуется и чихает. Сова реагирует на прикосновения, еду и лекарство. Во сне стоит и тихонько посапывает.</li>
         <li><b>Дома.</b> Проведи пальцем вправо к Марсу, влево — к окну. Нажми на сову, чтобы увидеть настроение, сытость и покормить её. Гирлянду можно погасить касанием. Сова снова спит стоя, а рядом с креслом появилась праздничная ёлка.</li>
         <li><b>Гостиная.</b> Теперь сова встречает тебя у камина сразу на главном экране. «Забота и дом» по-прежнему открывает привычную комнату. Когда откроется библиотека, нажми «Читать» в гостиной или в карточке книги. Нажми на таймер, чтобы записать страницу или процент. Из окна можно заглянуть в теплицу выполненных целей.</li>
