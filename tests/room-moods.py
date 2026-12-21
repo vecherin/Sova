@@ -25,16 +25,16 @@ def main():
         pg.set_default_timeout(7000)
         def boot(mood,hour=11,reduce=False):
             pg.emulate_media(reduced_motion='reduce' if reduce else 'no-preference')
-            pg.clock.set_fixed_time(datetime(2026,12,21,hour,15,tzinfo=timezone.utc))
+            pg.clock.set_fixed_time(datetime(2026,12,21,hour,15,0,9000,tzinfo=timezone.utc))  # deterministic first idle for the normal owl; clock still ticks
             pg.evaluate("""([mood])=>{const key='sova-sofia-v1',s=JSON.parse(localStorage.getItem(key)),today='2026-12-21';
               Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:today,day:today,offset:0,hunger:mood==='hungry'?0:80,
-                lastTick:Date.now(),lastFed:Date.now(),missStreak:0,pause:null,sick:null,pantry:{bug:2,mouse:1,fish:1,pill:1},tasks:[],letters:[],gone:null,
+                decor:{yarn:true},lastTick:Date.now(),lastFed:Date.now(),missStreak:0,pause:null,sick:null,pantry:{bug:2,mouse:1,fish:1,pill:1},tasks:[],letters:[],gone:null,
                 lib:{key:1,norm:10,books:[{id:'one',title:'Проверочная книга',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:3,streak:0,free:true}});
               if(mood==='happy'||mood==='sad'||mood==='sulky')
                s.tasks=[{id:'one',title:'Проверочная задача',list:'inbox',steps:[],done:mood==='happy',planned:today,created:Date.now(),doneAt:mood==='happy'?Date.now():null}];
               if(mood==='sick')s.sick={since:Date.now()};
               if(mood==='cozy'||mood==='trip')s.pause={kind:mood==='trip'?'trip':'sick',start:today,until:null};
-              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.3');
+              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.4');
             }""",[mood])
             pg.reload()
             if pg.locator('#install').is_visible():pg.locator('#install [data-skip]').click()
@@ -50,12 +50,36 @@ def main():
             pg.wait_for_timeout(ms)
             assert room.locator(sel).get_attribute('transform')!=original,sel
         fr=boot('ok')
+        # Real ACTS scheduler (no direct bridge injection): both tufts including their amber
+        # inner feathers move. Right tuft starts 80 ms later and mirrors the left.
+        fr.wait_for_function("document.getElementById('bird').dataset.reaction==='i-twitch'",timeout=14500)
+        data=fr.evaluate("""()=>['l','r'].map(side=>{
+          const el=document.querySelector('.ear-'+side), anim=el.getAnimations()[0];
+          const timing=anim.effect.getTiming(), frames=anim.effect.getKeyframes();anim.pause();
+          anim.currentTime=timing.delay+210;
+          return {delay:timing.delay,duration:timing.duration,angle:getComputedStyle(el).rotate,
+                  offset:frames[1].offset,pathCount:el.querySelectorAll('path').length}
+        })""")
+        assert data==[{'delay':0,'duration':700,'angle':'-16deg','offset':.3,'pathCount':2},
+                      {'delay':80,'duration':700,'angle':'16deg','offset':.3,'pathCount':2}],data
+        print('actual idle scheduler moved both amber-tipped tufts independently at original 0/80ms delay, ±16°, 700ms')
         moves(fr,'#face');moves(fr,'.wing-l')
         for _ in range(3):room.locator('#bird').tap(force=True)
         expect(room.locator('#bird')).to_have_attribute('data-reaction','tickle')
         opacity(fr,'#roomSmile',.86,1100)
         print('normal breath, wing and gaze + real triple-tap response')
-        fr=boot('happy');opacity(fr,'#roomSmile',.95,6000);moves(fr,'#bird',180)
+        fr=boot('happy')
+        assert fr.evaluate("getComputedStyle(document.getElementById('lifeBob')).animationName==='hop'")
+        assert fr.evaluate("getComputedStyle(document.getElementById('roomSmile')).animationDuration==='11s'")
+        a=fr.evaluate("getComputedStyle(document.getElementById('lifeBob')).transform")
+        pg.wait_for_timeout(200)
+        assert fr.evaluate("getComputedStyle(document.getElementById('lifeBob')).transform")!=a
+        # The purchased toy is visible and routed to the original counter: twice batting,
+        # then tangled. A sick or sleeping owl only nudges it, as before.
+        for act in ('play','play','tangle'):
+            room.locator('#roomYarn').tap()
+            expect(room.locator('#bird')).to_have_attribute('data-reaction',act)
+        assert fr.evaluate("getComputedStyle(document.querySelector('.life-thread')).animationName==='tangleIn'")
         print('happy closed smile and hop from a completed task')
         fr=boot('hungry');opacity(fr,'#beakOpen',.8);opacity(fr,'#roomPulse',.7,4500)
         room.locator('#bird').tap(force=True)
@@ -66,7 +90,10 @@ def main():
         print('hungry open beak and belly growl; snack swoop, chew, smile and inventory once')
         fr=boot('sad',15);opacity(fr,'#roomTear',.75)
         assert float(room.locator('#roomWorry').get_attribute('opacity'))>=.9
-        print('sad droop and falling tear')
+        room.locator('#bird').tap(force=True)
+        fr.wait_for_function("document.querySelector('.ear-r').getAnimations().length>0")
+        assert fr.evaluate("['l','r'].every(s=>document.querySelector('.ear-'+s).getAnimations()[0].effect.getTiming().delay===0)")
+        print('sad droop and tear; actual sad poke twitches both tufts simultaneously')
         fr=boot('sulky',20);opacity(fr,'#roomBrow',.8)
         f0=room.locator('#roomFume').get_attribute('opacity')
         assert float(f0)==0
@@ -83,7 +110,22 @@ def main():
         print('sick droop and sneeze, real pill restores health and triggers affectionate feedback')
         fr=boot('sleep',23);opacity(fr,'#roomZ',.58);opacity(fr,'.shut',.95)
         assert fr.evaluate("route===3.3 && !reading && !book")
-        print('standing sleep, breathing, closed eyes and floating z')
+        room.locator('#roomYarn').tap();expect(room.locator('#roomYarn')).to_have_class('nudge')
+        print('standing sleep, breathing, closed eyes, floating z and sleepy yarn nudge')
+        assert room.locator('.eye-l').get_attribute('opacity')=='0'
+        assert room.locator('.eye-r').get_attribute('opacity')=='0'
+        room.locator('#bird').tap(force=True)
+        expect(room.locator('#bird')).to_have_attribute('data-reaction','poke')
+        fr.wait_for_function("""()=>{const left=document.querySelector('.eye-l'),right=document.querySelector('.eye-r');
+          return left.getAttribute('opacity')==='0' && right.getAttribute('opacity')==='1'
+            && right.transform.baseVal.consolidate().matrix.d>.8}""",timeout=1400)
+        expect(room.locator('.shut').first).to_have_attribute('opacity','1')
+        expect(room.locator('.eye-r')).to_have_attribute('opacity','0',timeout=3300)
+        expect(room.locator('.eye-l')).to_have_attribute('opacity','0')
+        assert room.locator('#nearRocker path').count()==3
+        assert fr.evaluate("!!document.querySelector('#chair #nearRocker')")
+        print('sleep tap: only right eye opens wide, other stays shut, then both close; rocker is in chair')
+
         fr=boot('cozy');opacity(fr,'.blush',.54)
         fr=boot('trip');assert room.locator('#bird').get_attribute('opacity')=='0';opacity(fr,'#awayNote',.95)
         print('cozy and away preserve existing paused-state semantics')

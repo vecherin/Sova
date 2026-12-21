@@ -241,3 +241,5 @@ subprocess.run([sys.executable,'tests/home-care.py'],check=True,
                env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
 
 subprocess.run([sys.executable,'tests/room-moods.py'],check=True)
+
+subprocess.run([sys.executable,'tests/fire-bridge.py'],check=True)
