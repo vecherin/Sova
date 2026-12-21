@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='11b4ff4e',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='a971bb28',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -2160,8 +2160,10 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     sad:[['i-sniff',900]],sulky:[['i-glance',2400]],hungry:[['i-bowl',2200]],sick:[['i-sneeze',900]],sleep:[['i-twitch',800],['i-snore',2400]],angry:[]};
   const ACT_CLS=['poke','tickle','eat','heal','play','tangle','spark','love','fed','yawn','stretch','depart','arrive'].concat(...Object.values(ACTS).map(a=>a.map(x=>x[0])));
   let actTimer=null,actUntil=0;
-  function owlAct(cls,ms){
+  function owlAct(cls,ms,detail){
     const sc=$('scene');sc.classList.remove(...ACT_CLS);void sc.offsetWidth;sc.classList.add(cls);
+    // The visible new room receives the same event, never a parallel action.
+    if(window.SovaHome?.active)window.SovaHome.react?.(cls,ms,detail);
     actUntil=performance.now()+ms;clearTimeout(actTimer);actTimer=setTimeout(()=>sc.classList.remove(cls),ms);
   }
   function idleLoop(){
@@ -2214,7 +2216,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       sc.appendChild(h);setTimeout(()=>h.remove(),1500+i*180)}
   }
   // food flies to the beak (munch), she watches it come, snaps and chews; then a heart
-  function owlEat(k){munch(k);owlAct('eat',2300);setTimeout(()=>{if($('scene').dataset.mood!=='sleep')owlAct('fed',2600)},2300);setTimeout(()=>heartPop(k==='fish'?3:k==='mouse'?2:1),1750)}
+  function owlEat(k){if(!window.SovaHome?.active)munch(k);owlAct('eat',2300,k);setTimeout(()=>{if($('scene').dataset.mood!=='sleep')owlAct('fed',2600)},2300);setTimeout(()=>heartPop(k==='fish'?3:k==='mouse'?2:1),1750)}
   function owlHeal(){owlAct('heal',950);setTimeout(()=>heartPop(2),350)}
 
   /* ---------- Mars, the gentleman cat who keeps the shop ---------- */
@@ -3186,7 +3188,8 @@ ${goalPart}
     if($('care').parentNode!==host)host.appendChild($('care'));
     if(frame.hidden)return;
     const sig=JSON.stringify([libOn(),libBooks(),S.lib?.logs,fireState(),S.goals,FRUITS.map(fruitCount),sillGoals().map(stageOf)]);
-    if(window.SovaHome?.refresh)window.SovaHome.refresh();
+    window.SovaHome?.refresh?.();
+    window.SovaHome?.wake?.();
     if(sig===roomSignature)return;
     roomSignature=sig;
     openHearth(null,true);
@@ -3199,9 +3202,10 @@ ${goalPart}
     const books=libBooks(),plants=sillGoals(),keys=['mandarin','avocado','mango','lemon','cactus'];
     const crop=g=>({title:g.title,k:keys.indexOf(g.plant),label:PLANTS[g.plant]||'Растение'});
     window[inline?'SovaHome':'SovaRoom']={
+      get active(){return dialog.open&&(!inline||pane===0)},
       get mood(){return $('scene').dataset.mood||'ok'},
       care(){
-        if(inline&&dialog.open&&pane===0&&!tourOn&&!S.gone)pokeOwlForCare();
+        if(inline&&dialog.open&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();
       },
       dismissCare(){if(inline&&!$('care').hidden)closeCare()},
       get dark(){return !!S.lightsOff},
@@ -3351,10 +3355,11 @@ ${JSON.stringify(backupPack())}`}
   });
 
 
-  const releaseVersion='v62.2',seenVersion=KEY+'-news';
+  const releaseVersion='v62.3',seenVersion=KEY+'-news';
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
+        <li><b>Характер совы.</b> В новой гостиной она снова радуется, грустит, просит поесть, дуется и чихает. Сова реагирует на прикосновения, еду и лекарство. Во сне стоит и тихонько посапывает.</li>
         <li><b>Дома.</b> Проведи пальцем вправо к Марсу, влево — к окну. Нажми на сову, чтобы увидеть настроение, сытость и покормить её. Гирлянду можно погасить касанием. Сова снова спит стоя, а рядом с креслом появилась праздничная ёлка.</li>
         <li><b>Гостиная.</b> Теперь сова встречает тебя у камина сразу на главном экране. «Забота и дом» по-прежнему открывает привычную комнату. Когда откроется библиотека, нажми «Читать» в гостиной или в карточке книги. Нажми на таймер, чтобы записать страницу или процент. Из окна можно заглянуть в теплицу выполненных целей.</li>
         <li><b>Звёзды за окном</b>Открой «Цели» под окном. Если есть достигнутые цели, нажми «Выбрать звёзды».</li>
