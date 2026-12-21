@@ -1,0 +1,101 @@
+"""Runtime smoke of the new owl rig, using only fake state on a loopback origin.
+After python3 build.py sofia: CHROME=/path/to/chromium python3 tests/room-moods.py
+"""
+from datetime import datetime, timezone
+from functools import partial
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+import os
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright,expect
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*args):pass
+
+def main():
+    directory=Path(__file__).resolve().parents[1]/'dist/sofia'
+    with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(directory))) as server,sync_playwright() as pw:
+        Thread(target=server.serve_forever,daemon=True).start()
+        b=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--no-sandbox','--disable-dev-shm-usage'])
+        context=b.new_context(has_touch=True,is_mobile=True,viewport={'width':390,'height':844},timezone_id='UTC',service_workers='block',locale='ru')
+        pg=context.new_page()
+        errors=[];pg.on('pageerror',lambda e: errors.append(str(e)))
+        pg.goto('http://127.0.0.1:'+str(server.server_port)+'/')
+        room=pg.frame_locator('#homeRoom')
+        pg.set_default_timeout(7000)
+        def boot(mood,hour=11,reduce=False):
+            pg.emulate_media(reduced_motion='reduce' if reduce else 'no-preference')
+            pg.clock.set_fixed_time(datetime(2026,12,21,hour,15,tzinfo=timezone.utc))
+            pg.evaluate("""([mood])=>{const key='sova-sofia-v1',s=JSON.parse(localStorage.getItem(key)),today='2026-12-21';
+              Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:today,day:today,offset:0,hunger:mood==='hungry'?0:80,
+                lastTick:Date.now(),lastFed:Date.now(),missStreak:0,pause:null,sick:null,pantry:{bug:2,mouse:1,fish:1,pill:1},tasks:[],letters:[],gone:null,
+                lib:{key:1,norm:10,books:[{id:'one',title:'Проверочная книга',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:3,streak:0,free:true}});
+              if(mood==='happy'||mood==='sad'||mood==='sulky')
+               s.tasks=[{id:'one',title:'Проверочная задача',list:'inbox',steps:[],done:mood==='happy',planned:today,created:Date.now(),doneAt:mood==='happy'?Date.now():null}];
+              if(mood==='sick')s.sick={since:Date.now()};
+              if(mood==='cozy'||mood==='trip')s.pause={kind:mood==='trip'?'trip':'sick',start:today,until:null};
+              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.3');
+            }""",[mood])
+            pg.reload()
+            if pg.locator('#install').is_visible():pg.locator('#install [data-skip]').click()
+            fr=pg.locator('#homeRoom').element_handle().content_frame()
+            fr.wait_for_function('document.getElementById("bird")?.dataset.mood')
+            expect(room.locator('#bird')).to_have_attribute('data-mood',mood)
+            fr.wait_for_function('route===3.3',timeout=6500)
+            return fr
+        def opacity(fr,sel,val,timeout=6000):
+            fr.wait_for_function('([sel,min])=>parseFloat(document.querySelector(sel)?.getAttribute("opacity"))>=min',arg=[sel,val],timeout=timeout)
+        def moves(fr,sel,ms=280):
+            original=room.locator(sel).get_attribute('transform')
+            pg.wait_for_timeout(ms)
+            assert room.locator(sel).get_attribute('transform')!=original,sel
+        fr=boot('ok')
+        moves(fr,'#face');moves(fr,'.wing-l')
+        for _ in range(3):room.locator('#bird').tap(force=True)
+        expect(room.locator('#bird')).to_have_attribute('data-reaction','tickle')
+        opacity(fr,'#roomSmile',.86,1100)
+        print('normal breath, wing and gaze + real triple-tap response')
+        fr=boot('happy');opacity(fr,'#roomSmile',.95,6000);moves(fr,'#bird',180)
+        print('happy closed smile and hop from a completed task')
+        fr=boot('hungry');opacity(fr,'#beakOpen',.8);opacity(fr,'#roomPulse',.7,4500)
+        room.locator('#bird').tap(force=True)
+        pg.get_by_role('button',name='Покормить',exact=True).tap();pg.get_by_role('button',name='Дать: Жучок').tap()
+        expect(room.locator('#bird')).to_have_attribute('data-reaction','eat')
+        opacity(fr,'#roomSnack',.8,750);opacity(fr,'#beakOpen',.4,1100);opacity(fr,'#roomSmile',.8,1500)
+        assert pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1')).pantry.bug")==1
+        print('hungry open beak and belly growl; snack swoop, chew, smile and inventory once')
+        fr=boot('sad',15);opacity(fr,'#roomTear',.75)
+        assert float(room.locator('#roomWorry').get_attribute('opacity'))>=.9
+        print('sad droop and falling tear')
+        fr=boot('sulky',20);opacity(fr,'#roomBrow',.8)
+        f0=room.locator('#roomFume').get_attribute('opacity')
+        assert float(f0)==0
+        # The planner does not choose angry. Preview ONLY the DOM emotion on fake data.
+        pg.locator('#scene').evaluate("(el)=>el.dataset.mood='angry'")
+        expect(room.locator('#bird')).to_have_attribute('data-mood','angry');opacity(fr,'#roomFume',.75);moves(fr,'#bird',310)
+        print('sulky static frown/ruffle + huff without steam; legacy angry preview distinct steam/stomp')
+        fr=boot('sick');opacity(fr,'#roomWorry',.8);room.locator('#bird').tap(force=True)
+        opacity(fr,'#roomSneeze',.75,1300)
+        pg.get_by_role('button',name='Вылечить',exact=True).tap();pg.get_by_role('button',name='Дать лекарство').tap()
+        expect(room.locator('#bird')).to_have_attribute('data-reaction','heal')
+        opacity(fr,'#roomHeart',.6,1300)
+        assert pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1')).sick") is None
+        print('sick droop and sneeze, real pill restores health and triggers affectionate feedback')
+        fr=boot('sleep',23);opacity(fr,'#roomZ',.58);opacity(fr,'.shut',.95)
+        assert fr.evaluate("route===3.3 && !reading && !book")
+        print('standing sleep, breathing, closed eyes and floating z')
+        fr=boot('cozy');opacity(fr,'.blush',.54)
+        fr=boot('trip');assert room.locator('#bird').get_attribute('opacity')=='0';opacity(fr,'#awayNote',.95)
+        print('cozy and away preserve existing paused-state semantics')
+        fr=boot('hungry',reduce=True);opacity(fr,'#beakOpen',.8)
+        pose=room.locator('#bird').get_attribute('transform');pg.wait_for_timeout(555);assert room.locator('#bird').get_attribute('transform')==pose
+        assert room.locator('#roomPulse').get_attribute('opacity')=='0'
+        print('reduce motion: hungry pose remains expressive without moving')
+        fr=boot('ok');pg.locator('.rdot[data-pane="2"]').tap()
+        pg.wait_for_timeout(120);assert fr.evaluate('raf===null')
+        pg.locator('.rdot[data-pane="0"]').tap();fr=pg.locator('#homeRoom').element_handle().content_frame();fr.wait_for_function('raf!==null')
+        print('inactive iframe stops drawing; returning resumes it')
+        assert not errors,errors
+        b.close()
+
+if __name__=='__main__':main()

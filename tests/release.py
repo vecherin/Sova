@@ -239,3 +239,5 @@ if open('candidate.sha').read().strip()=='6fd23906cc4635ba0ee155098d5e2a1bed2d2c
 import subprocess, sys
 subprocess.run([sys.executable,'tests/home-care.py'],check=True,
                env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
+
+subprocess.run([sys.executable,'tests/room-moods.py'],check=True)
