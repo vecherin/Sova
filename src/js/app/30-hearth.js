@@ -1,12 +1,26 @@
   // The room is a view. Only the planner owns persistent data and rewards.
-  function openHearth(bookId){
-    if(!libOn())return;
-    const dialog=$('hearthDialog'),frame=$('hearthFrame');
-    if(dialog.open)return;
+  let classicRoom=false,roomSignature='';
+  function syncHomeRoom(){
+    const frame=$('homeRoom');
+    const active=view==='home'&&pane===0&&S.toured&&!tourOn;
+    $('hearthLaunch').hidden=!active||!classicRoom;
+    frame.hidden=!active||classicRoom;
+    if(frame.hidden)return;
+    const sig=JSON.stringify([libOn(),libBooks(),S.lib?.logs,fireState(),S.goals,FRUITS.map(fruitCount),sillGoals().map(stageOf)]);
+    if(sig===roomSignature)return;
+    roomSignature=sig;
+    openHearth(null,true);
+  }
+  function openHearth(bookId,inline=false){
+    if(!inline&&!libOn())return;
+    const frame=$(inline?'homeRoom':'hearthFrame');
+    const dialog=inline?{get open(){return !frame.hidden&&view==='home'},close(){},showModal(){}}:$('hearthDialog');
+    if(!inline&&dialog.open)return;
     const books=libBooks(),plants=sillGoals(),keys=['mandarin','avocado','mango','lemon','cactus'];
     const crop=g=>({title:g.title,k:keys.indexOf(g.plant),label:PLANTS[g.plant]||'Растение'});
-    window.SovaRoom={
-      fire:fireState(),logs:S.lib.logs||0,initial:books.findIndex(b=>b.id===bookId),
+    window[inline?'SovaHome':'SovaRoom']={
+      inline,locked:!libOn(),
+      fire:fireState(),logs:S.lib?.logs||0,initial:books.findIndex(b=>b.id===bookId),
       books:books.map((b,id)=>({id,name:b.title,author:b.author||'',state:['want','reading','done'].indexOf(b.status),page:b.pos||0,total:pagesOf(b),digital:b.kind!=='paper'})),
       archive:reachedGoals().map(g=>({...crop(g),date:new Date(g.doneAt).toLocaleDateString('ru-RU'),steps:goalSteps(g).map(x=>x.title)})),
       plants:plants.map(g=>({...crop(g),ready:stageOf(g)===4&&FRUITS.includes(g.plant)})),
@@ -20,7 +34,12 @@
       action(mode,i){
         if(!dialog.open)return;
         dialog.close();
-        if(mode==='back')return;
+        if(mode==='back'){
+          if(inline){classicRoom=true;lastKey='';render();showPane(0)}
+          return;
+        }
+        if(mode==='shop')return go('shop');
+        if(!libOn()&&!['harvest','goal','basket'].includes(mode))return go('shop');
         if(['harvest','goal','basket'].includes(mode)){
           go('home');showPane(1);
           const g=plants[i];
@@ -39,4 +58,4 @@
     frame.srcdoc=$('hearthTemplate').content.textContent;
     dialog.showModal();
   }
-  $('hearthLaunch').onclick=()=>openHearth();
+  $('hearthLaunch').onclick=()=>{classicRoom=false;lastKey='';render()};

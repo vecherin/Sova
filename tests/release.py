@@ -120,13 +120,25 @@ async def main():
         await upgrade.set_offline(True)
         await page.reload()
         await page.wait_for_selector('#releaseNews[open]')
-        assert 'v62' in await page.inner_text('#releaseNews')
+        assert 'v62.1' in await page.inner_text('#releaseNews')
         for theme in ['light','dark']:
             await page.emulate_media(color_scheme=theme)
             await page.screenshot(path='/tmp/s-news-'+theme+'.png')
         await page.click('#newsOK')
         await page.reload()
         assert not await page.locator('#releaseNews').count()
+        home=page.frame_locator('#homeRoom')
+        await home.locator('#roomExit').wait_for()
+        assert await page.is_visible('#homeRoom')
+        assert await page.is_visible('.dk[data-view=lists]')
+        await home.locator('#roomExit').click()
+        await page.wait_for_selector('#walletChip')
+        await page.click('#hearthLaunch')
+        await home.locator('#roomExit').wait_for()
+        await page.click('.dk[data-view=calendar]')
+        await page.click('#v-calendar [data-view=home]')
+        await home.locator('#roomExit').wait_for()
+        print('PASS v62.1 offline default home without key, care, dock, calendar return')
         print("after upgrade",await page.evaluate("localStorage.getItem('sova-sofia-v1-build')"),await page.title(),errs)
         assert (await state())['owlName']=='Филя'
         assert await page.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data.tasks[0].title==='Глава'")
@@ -183,8 +195,10 @@ async def main():
           localStorage.setItem(key,JSON.stringify(s))
         }""")
         await page.reload()
-        await page.click('#hearthLaunch')
-        room=page.frame_locator('#hearthFrame')
+        room=page.frame_locator('#homeRoom')
+        await room.locator('#roomExit').wait_for()
+        assert await page.is_visible('#homeRoom')
+        await page.screenshot(path='/tmp/s-home.png')
         await room.locator('#libBtn').click()
         await room.locator('#readBook').click()
         await room.locator('#toggle').wait_for()
@@ -200,6 +214,7 @@ async def main():
         assert (await state())['lib']['books'][0]['pos']==7
         await page.locator('.rbody[data-act=book][data-id=one]').first.click()
         await page.click('[data-b=read]')
+        room=page.frame_locator('#hearthFrame')
         await room.locator('#toggle').click()
         await room.locator('#reset').click()
         await room.locator('#near').click()
@@ -215,6 +230,6 @@ async def main():
 asyncio.run(main())
 
 
-if open('candidate.sha').read().strip()=='7084dafa16671ce8eba26726c8ea24669023935c':
+if open('candidate.sha').read().strip()=='6fd23906cc4635ba0ee155098d5e2a1bed2d2c62':
     import subprocess,sys
     subprocess.run([sys.executable,'tests/compare62.py'],check=True)

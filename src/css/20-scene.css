@@ -177,3 +177,7 @@
 @keyframes blinkFly{0%,100%{opacity:1}50%{opacity:.45}}
 .jar-cap{font-weight:700;min-height:2.6em;margin:10px 0 0;line-height:1.35}
 @media (prefers-reduced-motion:reduce){.jar-big .bfly,.jar-big .bfly .bdot{animation:none}}
+
+#homeRoom{display:block;width:100%;height:clamp(420px,64vh,690px);height:clamp(420px,64dvh,690px);border:0;background:#211e27}
+#homeRoom[hidden]{display:none}
+#homeRoom:not([hidden]) + .room-wrap{position:absolute;inset:0 0 auto;visibility:hidden;pointer-events:none}
