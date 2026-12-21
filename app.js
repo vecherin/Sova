@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='e3e5dfcd',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='be82b2ed',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -3174,6 +3174,7 @@ ${goalPart}
     frame.hidden=!active||classicRoom;
     if(frame.hidden)return;
     const sig=JSON.stringify([libOn(),libBooks(),S.lib?.logs,fireState(),S.goals,FRUITS.map(fruitCount),sillGoals().map(stageOf)]);
+    if(window.SovaHome?.refresh)window.SovaHome.refresh();
     if(sig===roomSignature)return;
     roomSignature=sig;
     openHearth(null,true);
@@ -3186,6 +3187,13 @@ ${goalPart}
     const books=libBooks(),plants=sillGoals(),keys=['mandarin','avocado','mango','lemon','cactus'];
     const crop=g=>({title:g.title,k:keys.indexOf(g.plant),label:PLANTS[g.plant]||'Растение'});
     window[inline?'SovaHome':'SovaRoom']={
+      get mood(){return status().mood},
+      get dark(){return !!S.lightsOff},
+      get season(){return xmasOn(now())},
+      get ornaments(){return treeOn()},
+      get mode(){return S.xmas?.mode||'blink'},
+      lights(){document.querySelector('[data-act="lights"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))},
+      tree(){if(inline)openTree()},
       inline,locked:!libOn(),
       fire:fireState(),logs:S.lib?.logs||0,initial:books.findIndex(b=>b.id===bookId),
       books:books.map((b,id)=>({id,name:b.title,author:b.author||'',state:['want','reading','done'].indexOf(b.status),page:b.pos||0,total:pagesOf(b),digital:b.kind!=='paper'})),
@@ -3327,10 +3335,11 @@ ${JSON.stringify(backupPack())}`}
   });
 
 
-  const releaseVersion='v62.1',seenVersion=KEY+'-news';
+  const releaseVersion='v62.2',seenVersion=KEY+'-news';
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
+        <li><b>Дома.</b> Проведи пальцем вправо к Марсу, влево — к окну. Гирлянду можно погасить касанием. Сова снова спит стоя, а рядом с креслом появилась праздничная ёлка.</li>
         <li><b>Гостиная.</b> Теперь сова встречает тебя у камина сразу на главном экране. «Забота и дом» открывает привычную комнату, кормление и дверь. Когда откроется библиотека, нажми «Читать» в гостиной или в карточке книги. Нажми на таймер, чтобы записать страницу или процент. Из окна можно заглянуть в теплицу выполненных целей.</li>
         <li><b>Звёзды за окном</b>Открой «Цели» под окном. Если есть достигнутые цели, нажми «Выбрать звёзды».</li>
         <li><b>Новые слова совы</b>Загляни к сове утром и вечером. Она по-разному встречает тебя и желает спокойной ночи.</li>
