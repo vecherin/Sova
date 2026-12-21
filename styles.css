@@ -946,7 +946,7 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .lib-scene.blaze .owl-lit,.lib-scene.blaze .firelight{animation:litFlare 1.4s ease-out}
 @keyframes litFlare{0%{opacity:1}15%{opacity:1;filter:brightness(1.6)}100%{opacity:1}}
 .lib-scene.throw .ready-log{animation:throwArc .6s cubic-bezier(.45,0,.6,1) forwards}
-@keyframes throwArc{0%{transform:none;opacity:1}45%{transform:translate(-18px,-46px) rotate(-60deg)}85%{transform:translate(-34px,-12px) rotate(-130deg) scale(.8);opacity:1}100%{transform:translate(-36px,-6px) rotate(-150deg) scale(.6);opacity:0}}
+@keyframes throwArc{0%{transform:none;opacity:1}45%{transform:translate(-40px,-50px) rotate(-60deg)}85%{transform:translate(-77px,-16px) rotate(-130deg) scale(.8);opacity:1}100%{transform:translate(-79px,-10px) rotate(-150deg) scale(.6);opacity:0}}
 .lib-scene .tap-hint{display:none}
 .lib-scene .tap-hint{display:none!important} /* v58: the norm log flies in by itself — no hint needed */
 .lib-scene .rl-ring{transform-box:fill-box;transform-origin:center;animation:ringPulse 1.4s ease-out infinite}
@@ -1253,6 +1253,27 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .fruit-food{flex-basis:100%;text-align:center;border-top:1px solid #c8b69e;padding-top:5px;font-size:14px}
 .fruit-food>div{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:4px}
 .fruit-food .pan{flex:1 1 60px;max-width:84px;min-height:48px;color:#422b1b;background:#ffedc8;border-color:#bf9058}
+
+.sky-link{display:block;margin:6px auto 10px;min-height:44px}
+dialog.owl-note{width:min(92vw,390px);max-height:86vh;max-height:86dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:24px;padding:20px;background:var(--surface);color:var(--ink);font:600 16px/1.4 var(--body);box-shadow:0 12px 50px #20130f38}
+.owl-note::backdrop{background:#21160fc2}
+.owl-note h2{font:700 22px var(--display);text-align:center;margin:0 0 12px}
+.owl-note p,.owl-note small{color:var(--muted);margin:6px 0}
+.owl-note .primary{min-height:44px;width:100%}
+.news-list{list-style:none;padding:0;margin:0 0 12px}
+.news-list li{position:relative;padding:12px 0 12px 26px;border-top:1px solid var(--line)}
+.news-list li::before{content:'✦';position:absolute;left:1px;color:var(--accent-ink);font-size:20px}
+.news-list b,.sky-list small{display:block}
+.news-list b{color:var(--accent-ink);margin-bottom:3px}
+.sky-list{max-height:38vh;overflow:auto;overscroll-behavior:contain;margin:10px 0;border-block:1px solid var(--line)}
+.sky-list label{display:flex;gap:12px;align-items:center;padding:8px 4px;overflow-wrap:anywhere}
+.sky-list label+label{border-top:1px solid var(--line)}
+.sky-list small{font-size:13px;margin:0}
+.sky-list input[type=checkbox]{appearance:auto;width:22px;height:22px;flex:none;accent-color:var(--accent-ink)}
+.sky-buttons{display:flex;gap:10px;margin-top:8px}
+.sky-buttons button{flex:1}
+#skyAuto{min-height:44px;width:100%}
+#skyCount{font-size:14px;color:var(--accent-ink)}
 
 /* Bottom sheets: task editor, feeding */
 .field{display:flex;flex-direction:column;gap:6px}
