@@ -120,7 +120,8 @@ async def main():
         await upgrade.set_offline(True)
         await page.reload()
         await page.wait_for_selector('#releaseNews[open]')
-        assert 'v62.1' in await page.inner_text('#releaseNews')
+        version=re.search(r"const releaseVersion='([^']+)'",(folder/'app.js').read_text())[1]
+        assert version in await page.inner_text('#releaseNews')
         for theme in ['light','dark']:
             await page.emulate_media(color_scheme=theme)
             await page.screenshot(path='/tmp/s-news-'+theme+'.png')
@@ -138,7 +139,7 @@ async def main():
         await page.click('.dk[data-view=calendar]')
         await page.click('#v-calendar [data-view=home]')
         await home.locator('#roomExit').wait_for()
-        print('PASS v62.1 offline default home without key, care, dock, calendar return')
+        print('PASS offline default home without key, care, dock, calendar return')
         print("after upgrade",await page.evaluate("localStorage.getItem('sova-sofia-v1-build')"),await page.title(),errs)
         assert (await state())['owlName']=='Филя'
         assert await page.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data.tasks[0].title==='Глава'")
@@ -233,3 +234,8 @@ asyncio.run(main())
 if open('candidate.sha').read().strip()=='6fd23906cc4635ba0ee155098d5e2a1bed2d2c62':
     import subprocess,sys
     subprocess.run([sys.executable,'tests/compare62.py'],check=True)
+
+# Mobile touch and care regression, against the same candidate and HTTP server.
+import subprocess, sys
+subprocess.run([sys.executable,'tests/home-care.py'],check=True,
+               env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
