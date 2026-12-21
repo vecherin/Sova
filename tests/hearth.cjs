@@ -40,8 +40,8 @@ run('baseline',`
 const controls=s=>new Set([...s.matchAll(/data-act="([^"]+)"/g)].map(m=>m[1]));
 assert.deepEqual([...controls(read('baseline'))].filter(x=>!controls(candidate).has(x)),[]);
 assert.equal(scene.match(/ id="back"/g).length,1);
-const nodes={},element=()=>({children:[],style:{setProperty(){}},firstElementChild:{setAttribute(){}},firstChild:{},lastChild:{},content:{cloneNode(){}},clientWidth:390,clientHeight:700,scrollTop:0,
- classList:{toggle(){},add(){},remove(){}},setAttribute(k,v){this[k]=v},before(){},after(){},append(){},focus(){},click(){this.onclick()},addEventListener(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){},insertAdjacentHTML(){},getBoundingClientRect(){return {top:0}},querySelector:element,querySelectorAll:()=>[element(),element()],getElementById:k=>nodes[k]??=element(),attachShadow(){return {...element(),host:{...element(),scrollTo(){}}}}});
+const nodes={},element=()=>({dataset:{},children:[],style:{setProperty(){}},firstElementChild:{setAttribute(){}},firstChild:{},lastChild:{},content:{cloneNode(){}},clientWidth:390,clientHeight:700,scrollTop:0,
+ classList:{toggle(){},add(){},remove(){},contains(){return false}},setAttribute(k,v){this[k]=v},before(){},after(){},append(){},focus(){},click(){this.onclick()},addEventListener(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){},insertAdjacentHTML(){},getBoundingClientRect(){return {top:0}},querySelector:element,querySelectorAll:()=>[element(),element()],getElementById:k=>nodes[k]??=element(),attachShadow(){return {...element(),host:{...element(),scrollTo(){}}}}});
 let t=100;
 const ctx={document:{...element(),createElement:element},performance:{now:()=>t},matchMedia:()=>({matches:false,addEventListener(){}}),setInterval(){},requestAnimationFrame(){},ResizeObserver:class{observe(){}},parent:{SovaRoom:{begin:()=>true,books:[{id:0,state:1,name:'Книга',total:123,page:1}],initial:0,archive:[{k:1,title:'Цель',steps:[]}],basket:[1,0,0,0],plants:[{ready:true,k:0,title:'Лимон'}],logs:3,fire:'lit'}}};
 ctx.frameElement={id:'hearthFrame'};ctx.window=ctx;vm.createContext(ctx);

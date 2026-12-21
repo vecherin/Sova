@@ -8,8 +8,10 @@
     sad:[['i-sniff',900]],sulky:[['i-glance',2400]],hungry:[['i-bowl',2200]],sick:[['i-sneeze',900]],sleep:[['i-twitch',800],['i-snore',2400]],angry:[]};
   const ACT_CLS=['poke','tickle','eat','heal','play','tangle','spark','love','fed','yawn','stretch','depart','arrive'].concat(...Object.values(ACTS).map(a=>a.map(x=>x[0])));
   let actTimer=null,actUntil=0;
-  function owlAct(cls,ms){
+  function owlAct(cls,ms,detail){
     const sc=$('scene');sc.classList.remove(...ACT_CLS);void sc.offsetWidth;sc.classList.add(cls);
+    // The visible new room receives the same event, never a parallel action.
+    if(window.SovaHome?.active)window.SovaHome.react?.(cls,ms,detail);
     actUntil=performance.now()+ms;clearTimeout(actTimer);actTimer=setTimeout(()=>sc.classList.remove(cls),ms);
   }
   function idleLoop(){
@@ -62,6 +64,6 @@
       sc.appendChild(h);setTimeout(()=>h.remove(),1500+i*180)}
   }
   // food flies to the beak (munch), she watches it come, snaps and chews; then a heart
-  function owlEat(k){munch(k);owlAct('eat',2300);setTimeout(()=>{if($('scene').dataset.mood!=='sleep')owlAct('fed',2600)},2300);setTimeout(()=>heartPop(k==='fish'?3:k==='mouse'?2:1),1750)}
+  function owlEat(k){if(!window.SovaHome?.active)munch(k);owlAct('eat',2300,k);setTimeout(()=>{if($('scene').dataset.mood!=='sleep')owlAct('fed',2600)},2300);setTimeout(()=>heartPop(k==='fish'?3:k==='mouse'?2:1),1750)}
   function owlHeal(){owlAct('heal',950);setTimeout(()=>heartPop(2),350)}
 

@@ -1,5 +1,5 @@
 """Regression through a touch-capable browser at the real PWA entrypoint; only synthetic local data.
-Usage: build.py sofia first. CHROME optional; BASELINE points to unpacked v62.1.
+Usage: build.py sofia first. CHROME optional; BASELINE points to unpacked v62.2.
 """
 import http.server,os,pathlib,threading,datetime
 from playwright.sync_api import sync_playwright
@@ -26,11 +26,11 @@ def main():
           Object.assign(s,{owlName:'Филя — тест',toured:true,onboarded:true,hunger:35,feathers:77,lastFed:Date.now(),
             pantry:{bug:2,fruit_mango:1},tasks:[{id:'q',title:'Проверка',list:'inbox',steps:[],done:false}],diary:[{text:'Тестовая запись'}],
             lib:{key:1,norm:10,books:[{id:'a',title:'Тестовая книга',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:3,streak:0,free:true}});
-          localStorage.setItem(k,JSON.stringify(s));localStorage.setItem(k+'-news','v62.1');
+          localStorage.setItem(k,JSON.stringify(s));localStorage.setItem(k+'-news','v62.2');
         }""")
         before=read();directory[0]=str(ROOT/'dist/sofia');page.reload()
         if page.locator('#install').is_visible():page.locator('#install [data-skip]').click()
-        page.locator('#newsOK').click(); assert 'v62.2' in page.locator('#newsLink').inner_text()
+        page.locator('#newsOK').click(); assert 'v62.3' in page.locator('#newsLink').inner_text()
         assert page.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")==before
         fields=['tasks','diary','pantry','hunger','feathers','owlName'];assert all(read()[k]==before[k] for k in fields)
         f=page.frame_locator('#homeRoom');f.locator('#bird').wait_for()
@@ -79,6 +79,6 @@ def main():
         f.locator('#bird').tap();assert page.locator('#moodName').text_content()=='Спит';page.locator('#careDismiss').tap()
         f.locator('#libBtn').tap();assert f.locator('#library').is_visible()
         assert not errors,errors
-        print('PASS 390x844 touch: v62.1 backup+upgrade, same-origin storage, care/feed once, wallet, lights twice, seasonal tree, both swipes and reverses, same zoom on tap, old room/return, night pose, library access, no page errors.')
+        print('PASS 390x844 touch: v62.2 backup+upgrade, same-origin storage, care/feed once, wallet, lights twice, seasonal tree, both swipes and reverses, same zoom on tap, old room/return, night pose, library access, no page errors.')
         ctx.close();b.close()
 if __name__=='__main__':main()

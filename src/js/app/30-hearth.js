@@ -13,7 +13,8 @@
     if($('care').parentNode!==host)host.appendChild($('care'));
     if(frame.hidden)return;
     const sig=JSON.stringify([libOn(),libBooks(),S.lib?.logs,fireState(),S.goals,FRUITS.map(fruitCount),sillGoals().map(stageOf)]);
-    if(window.SovaHome?.refresh)window.SovaHome.refresh();
+    window.SovaHome?.refresh?.();
+    window.SovaHome?.wake?.();
     if(sig===roomSignature)return;
     roomSignature=sig;
     openHearth(null,true);
@@ -26,9 +27,10 @@
     const books=libBooks(),plants=sillGoals(),keys=['mandarin','avocado','mango','lemon','cactus'];
     const crop=g=>({title:g.title,k:keys.indexOf(g.plant),label:PLANTS[g.plant]||'Растение'});
     window[inline?'SovaHome':'SovaRoom']={
+      get active(){return dialog.open&&(!inline||pane===0)},
       get mood(){return $('scene').dataset.mood||'ok'},
       care(){
-        if(inline&&dialog.open&&pane===0&&!tourOn&&!S.gone)pokeOwlForCare();
+        if(inline&&dialog.open&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();
       },
       dismissCare(){if(inline&&!$('care').hidden)closeCare()},
       get dark(){return !!S.lightsOff},
