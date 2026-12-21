@@ -33,6 +33,13 @@
         if(inline&&dialog.open&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();
       },
       dismissCare(){if(inline&&!$('care').hidden)closeCare()},
+      get scarf(){return !!S.scarf},
+      get hasYarn(){return !!(inline&&S.decor?.yarn&&!S.pause&&!S.gone)},
+      yarn(){
+        if(!this.hasYarn||!dialog.open||pane!==0||tourOn)return '';
+        $('say').textContent=yarnPlay();
+        return document.querySelector('.decor-yarn')?.classList.contains('roll')?'roll':'nudge';
+      },
       get dark(){return !!S.lightsOff},
       get season(){return xmasOn(now())},
       get ornaments(){return treeOn()},

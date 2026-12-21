@@ -30,7 +30,7 @@ def main():
         }""")
         before=read();directory[0]=str(ROOT/'dist/sofia');page.reload()
         if page.locator('#install').is_visible():page.locator('#install [data-skip]').click()
-        page.locator('#newsOK').click(); assert 'v62.3' in page.locator('#newsLink').inner_text()
+        page.locator('#newsOK').click(); assert 'v62.4' in page.locator('#newsLink').inner_text()
         assert page.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")==before
         fields=['tasks','diary','pantry','hunger','feathers','owlName'];assert all(read()[k]==before[k] for k in fields)
         f=page.frame_locator('#homeRoom');f.locator('#bird').wait_for()
