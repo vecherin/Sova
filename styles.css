@@ -240,6 +240,10 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .jar-cap{font-weight:700;min-height:2.6em;margin:10px 0 0;line-height:1.35}
 @media (prefers-reduced-motion:reduce){.jar-big .bfly,.jar-big .bfly .bdot{animation:none}}
 
+#homeRoom{display:block;width:100%;height:clamp(420px,64vh,690px);height:clamp(420px,64dvh,690px);border:0;background:#211e27}
+#homeRoom[hidden]{display:none}
+#homeRoom:not([hidden]) + .room-wrap{position:absolute;inset:0 0 auto;visibility:hidden;pointer-events:none}
+
 /* Mars's shop (the left screen of the room), the streak lantern, the bookshelf */
 .today[hidden],.shopsec[hidden]{display:none}
 .shopsec{display:flex;flex-direction:column;gap:10px}

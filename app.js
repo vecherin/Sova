@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='d3667701',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='e3e5dfcd',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -384,7 +384,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     ['home','calendar','mail','lists','list','diary','hall','library'].forEach(v=>$('v-'+v).hidden=view!==v);
     $('feathers').textContent=Math.round(S.feathers);
     document.querySelectorAll('.dk[data-view]').forEach(d=>{if(d.dataset.view===view||(view==='list'&&d.dataset.view==='lists'))d.setAttribute('aria-current','page');else d.removeAttribute('aria-current')});
-    $('hearthLaunch').hidden=!libOn();
+    if(view!=='home')classicRoom=false;
     if(view==='home')renderHome(st,t,isClosed);
     if(view==='calendar')renderCalendar(t,isClosed);
     if(view==='mail')renderMail(t);
@@ -763,6 +763,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     $('say').hidden=shop;$('marsSay').hidden=!shop;$('owlName').textContent=shop?'Марс':owlAway()?'Комната':(S.owlName||'Сова');
     if(shop){renderShop();$('scene').dataset.marsSleep=marsAsleep()?'1':'0';if(paneEnter)marsMaybeAway();if(marsAway){$('owlName').textContent='Лавка';$('marsSay').textContent='В лавке никого. На прилавке звонок.'}else{if(!marsSay)marsSay=marsHello();$('marsSay').textContent=marsSay}}
     else{marsSay=null;if(pane===0&&sayOverride&&!tourOn){$('say').textContent=sayOverride;sayOverride=null}}
+    syncHomeRoom();
     paneEnter=false;
   }
   function setDots(){document.querySelectorAll('.rdot').forEach(d=>{const on=+d.dataset.pane===pane;d.classList.toggle('on',on);on?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current')});const gt=$('goalsThing');if(gt){view==='home'&&pane===1?gt.setAttribute('aria-current','page'):gt.removeAttribute('aria-current')}}
@@ -2697,6 +2698,7 @@ ${goalPart}
   const owlDayRaw=t=>{const d=new Date(t);let x=Math.round(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/D)*7919+13;x^=x>>>16;x=Math.imul(x,0x7feb352d);x^=x>>>15;x=Math.imul(x,0x846ca68b);x^=x>>>16;return (x>>>0)%5<2};
   const owlAwayDay=t=>owlDayRaw(t)&&!owlDayRaw(t-D);
   function owlAway(){
+    if(view==='home'&&pane===0&&S.toured&&!classicRoom)return false;
     if(!libOn()||tourOn||!S.onboarded||S.owlFound===today())return false;
     const t=now(),h=hourOf(t);if(h<18||h>=23||!owlAwayDay(t))return false;
     return owlCalm(status());
@@ -3164,14 +3166,28 @@ ${goalPart}
   }
 
   // The room is a view. Only the planner owns persistent data and rewards.
-  function openHearth(bookId){
-    if(!libOn())return;
-    const dialog=$('hearthDialog'),frame=$('hearthFrame');
-    if(dialog.open)return;
+  let classicRoom=false,roomSignature='';
+  function syncHomeRoom(){
+    const frame=$('homeRoom');
+    const active=view==='home'&&pane===0&&S.toured&&!tourOn;
+    $('hearthLaunch').hidden=!active||!classicRoom;
+    frame.hidden=!active||classicRoom;
+    if(frame.hidden)return;
+    const sig=JSON.stringify([libOn(),libBooks(),S.lib?.logs,fireState(),S.goals,FRUITS.map(fruitCount),sillGoals().map(stageOf)]);
+    if(sig===roomSignature)return;
+    roomSignature=sig;
+    openHearth(null,true);
+  }
+  function openHearth(bookId,inline=false){
+    if(!inline&&!libOn())return;
+    const frame=$(inline?'homeRoom':'hearthFrame');
+    const dialog=inline?{get open(){return !frame.hidden&&view==='home'},close(){},showModal(){}}:$('hearthDialog');
+    if(!inline&&dialog.open)return;
     const books=libBooks(),plants=sillGoals(),keys=['mandarin','avocado','mango','lemon','cactus'];
     const crop=g=>({title:g.title,k:keys.indexOf(g.plant),label:PLANTS[g.plant]||'Растение'});
-    window.SovaRoom={
-      fire:fireState(),logs:S.lib.logs||0,initial:books.findIndex(b=>b.id===bookId),
+    window[inline?'SovaHome':'SovaRoom']={
+      inline,locked:!libOn(),
+      fire:fireState(),logs:S.lib?.logs||0,initial:books.findIndex(b=>b.id===bookId),
       books:books.map((b,id)=>({id,name:b.title,author:b.author||'',state:['want','reading','done'].indexOf(b.status),page:b.pos||0,total:pagesOf(b),digital:b.kind!=='paper'})),
       archive:reachedGoals().map(g=>({...crop(g),date:new Date(g.doneAt).toLocaleDateString('ru-RU'),steps:goalSteps(g).map(x=>x.title)})),
       plants:plants.map(g=>({...crop(g),ready:stageOf(g)===4&&FRUITS.includes(g.plant)})),
@@ -3185,7 +3201,12 @@ ${goalPart}
       action(mode,i){
         if(!dialog.open)return;
         dialog.close();
-        if(mode==='back')return;
+        if(mode==='back'){
+          if(inline){classicRoom=true;lastKey='';render();showPane(0)}
+          return;
+        }
+        if(mode==='shop')return go('shop');
+        if(!libOn()&&!['harvest','goal','basket'].includes(mode))return go('shop');
         if(['harvest','goal','basket'].includes(mode)){
           go('home');showPane(1);
           const g=plants[i];
@@ -3204,7 +3225,7 @@ ${goalPart}
     frame.srcdoc=$('hearthTemplate').content.textContent;
     dialog.showModal();
   }
-  $('hearthLaunch').onclick=()=>openHearth();
+  $('hearthLaunch').onclick=()=>{classicRoom=false;lastKey='';render()};
 
   /* ---------- Sofia's build only: backup copy and a gentle reminder. Uses the DEMO hooks, which are empty in her build ---------- */
   const BACKUP_EVERY=14*D;
@@ -3306,11 +3327,11 @@ ${JSON.stringify(backupPack())}`}
   });
 
 
-  const releaseVersion='v62',seenVersion=KEY+'-news';
+  const releaseVersion='v62.1',seenVersion=KEY+'-news';
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li><b>Гостиная.</b> Когда открыта библиотека, нажми «У камина» на главной или «Читать» в карточке книги. Нажми на таймер, чтобы записать страницу или процент. Из окна можно заглянуть в теплицу выполненных целей.</li>
+        <li><b>Гостиная.</b> Теперь сова встречает тебя у камина сразу на главном экране. «Забота и дом» открывает привычную комнату, кормление и дверь. Когда откроется библиотека, нажми «Читать» в гостиной или в карточке книги. Нажми на таймер, чтобы записать страницу или процент. Из окна можно заглянуть в теплицу выполненных целей.</li>
         <li><b>Звёзды за окном</b>Открой «Цели» под окном. Если есть достигнутые цели, нажми «Выбрать звёзды».</li>
         <li><b>Новые слова совы</b>Загляни к сове утром и вечером. Она по-разному встречает тебя и желает спокойной ночи.</li>
         <li><b>Версия под рукой</b>Внизу «Списков» можно снова открыть это окно.</li>
