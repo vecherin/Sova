@@ -56,7 +56,7 @@
 
   <!-- HOME -->
   <div id="v-home" class="page">
-    <div class="top"><div class="date" id="date"></div></div>
+    <div class="top"><div class="date" id="date"></div><button type="button" class="secondary" style="width:auto;padding:6px 12px" id="hearthLaunch" hidden>У камина</button></div>
 
     <section class="scene" id="scene" data-mood="ok" aria-label="Комната совы: лавка, сова и окно">
       <div class="room-wrap">
@@ -242,6 +242,7 @@
     <section class="goalssec" id="goalsSec" aria-labelledby="goalsH" hidden>
       <section id="fruitShelf" hidden><div class="basket-head"><h3 class="fruit-title"><span id="basketArt"></span>Корзинка</h3><button class="fruit-btn" type="button" data-act="fruitShop">В магазин</button></div><ul class="fruit-rows" id="basketRows"></ul></section>
       <div class="sec-head"><h2 id="goalsH">Цели</h2><span class="count" id="goalsStars"></span></div>
+      <button class="link sky-link" type="button" id="chooseStars" hidden>Выбрать звёзды</button>
       <ul class="lgroup" id="goalsList"></ul>
       <button class="secondary" type="button" data-act="newGoal">+ Новая цель</button>
       <div class="glinks"><button class="link" type="button" data-act="coach">Разобрать подробнее</button><button class="link" type="button" data-act="pastePlan">Вставить план</button><button class="link" type="button" data-act="coachCall">Позвать сову-коуча</button></div>
@@ -420,6 +421,7 @@
 </div>
 
 <dialog id="fruitDialog" aria-labelledby="fruitTitle"></dialog>
+<!-- include: hearth.html -->
 <script src="app.js"></script>
 
 

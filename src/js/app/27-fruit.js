@@ -73,7 +73,7 @@
     return reward;
   }
   function fruitPrompt(g){
-    say('Сорвёшь плод — за окном зажжётся твоя звезда.');
+    say('Сорвёшь плод и получишь звезду.');
     box().innerHTML=`<button type="button" class="primary" data-pick><svg width="40" height="40" viewBox="-22 -22 44 44" aria-hidden="true">${fruitArt(g.plant,'pick')}</svg>Сорвать ${PLANTS[g.plant].toLowerCase()}</button>`;
     const b=box().querySelector('[data-pick]');
     b.onclick=()=>{
@@ -104,11 +104,11 @@
     if(!reward)return false;
     if(fromTalk){T.free=true;closeTalk(true)}else render();
     showPane(1);window.scrollTo(0,0);
-    $('say').textContent='Звезда зажглась! В корзинке '+PLANTS[g.plant].toLowerCase()+'. +'+lv(reward);
+    $('say').textContent='В корзинке '+PLANTS[g.plant].toLowerCase()+'. +'+lv(reward);
     const dialog=$('fruitDialog');
     dialog.innerHTML=`<h2 id="fruitTitle">${PLANTS[g.plant]} в корзинке!</h2>
       <div class="fruit-sun"><svg viewBox="-24 -23 48 48" aria-hidden="true">${fruitArt(g.plant,'celebrate')}</svg></div>
-      <p>Зажглась новая звезда! +${lv(reward)}</p>
+      <p>${skyGoals().includes(g)?'Зажглась новая звезда!':'Новая звезда ждёт в разделе «Выбрать звёзды».'} +${lv(reward)}</p>
       <form method="dialog"><button class="primary" type="submit" autofocus>Готово</button></form>`;
     dialog.onclose=()=>{
       for(const el of [Array.from($('winStars').querySelectorAll('.goal-star')).find(s=>s.dataset.id===String(g.id)),$('basketArt')]){

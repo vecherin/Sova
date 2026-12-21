@@ -27,6 +27,7 @@
     ['home','calendar','mail','lists','list','diary','hall','library'].forEach(v=>$('v-'+v).hidden=view!==v);
     $('feathers').textContent=Math.round(S.feathers);
     document.querySelectorAll('.dk[data-view]').forEach(d=>{if(d.dataset.view===view||(view==='list'&&d.dataset.view==='lists'))d.setAttribute('aria-current','page');else d.removeAttribute('aria-current')});
+    $('hearthLaunch').hidden=!libOn();
     if(view==='home')renderHome(st,t,isClosed);
     if(view==='calendar')renderCalendar(t,isClosed);
     if(view==='mail')renderMail(t);

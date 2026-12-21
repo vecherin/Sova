@@ -119,7 +119,7 @@
     const pet=['#EE7FA6','#F59BBB'];
     return `${k==='cactus'?'<path d="M-9 18 q0 -12 9 -12 q9 0 9 12Z" fill="#6E9F6B"/><g fill="#F4EBD5"><circle cx="-5" cy="13" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="0" cy="16" r="1"/></g>':lf(-2,14,-60)}<g transform="translate(0 -2)">${[...Array(8)].map((_,i)=>`<ellipse cx="0" cy="-7.500" rx="4" ry="7.500" fill="${pet[i%2]}" transform="rotate(${i*45})"/>`).join('')}<circle r="4" fill="#F7D35A"/><g fill="#E8A92E"><circle cx="-1.500" cy="-1" r=".8"/><circle cx="1.500" cy=".5" r=".8"/><circle cx="0" cy="1.800" r=".8"/></g></g>`;
   }
-  const starsSVG=(pos,glow)=>S.goals.filter(g=>g.doneAt).map((g,i)=>{const p=pos[i%pos.length];
+  const starsSVG=(pos,glow)=>skyGoals().map((g,i)=>{const p=pos[i];
     return `<g class="goal-star" data-act="star" data-id="${g.id}" role="button" aria-label="Достигнутая цель: ${esc(g.title)}" transform="translate(${p[0]} ${p[1]})"><circle class="sglow" r="18" fill="url(#${glow})"/><path d="${STAR_D}" fill="#FFE29A" stroke="#F0B43C" stroke-width="1.2"/></g>`}).join('');
   // the windowsill: a pot per goal, up to three; a pot appears when a goal is planted (through «+» → «Цель»)
   function renderWindow(){
@@ -146,7 +146,8 @@
       return `<li><button class="grow" type="button" data-act="goal" data-id="${g.id}"><svg class="gi${g.plant?'':' gseed'}" viewBox="-22 -22 44 44" aria-hidden="true"${g.plant?` style="background:${FRUIT_BG[g.plant]||'var(--paper)'}"`:''}>${g.plant?`<g${wl?` filter="url(#wilt${wl})"`:''}>${fruitSVG(g.plant)}</g>`:'<use href="#f-seed" x="-17" y="-17" width="34" height="34"/>'}</svg>
         <span class="gt"><b>${esc(g.title)}</b><small>${d} из ${cnt(ts.length,'дела','дел','дел')} · ${g.due?(dayDiff(g.due,t)<0?'срок прошёл':'до '+fmtDay(g.due)):''}</small>${!g.plant?`<small class="gw">${sillGoals().length>=POTS?'Ждёт места на подоконнике':'Ждёт семечка'}</small>`:wl?`<small class="gw">${wl===2?'Растение чахнет':'Растение подвяло'}</small>`:''}</span>${ic('i-chev','chev')}</button></li>`};
     $('goalsList').innerHTML=gs.length?gs.map(row).join(''):'<li class="empty">Целей пока нет. Цель — несколько дел к одному сроку, ради чего-то большого.</li>';
-    $('goalsStars').textContent=stars?`Звёзд за окном: ${stars}`:'';
+    $('chooseStars').hidden=!stars;
+    $('goalsStars').textContent=stars?`На небе ${skyGoals().length} из ${stars}`:'';
   }
   // a new goal starts from «+» → «Цель»: a seed is needed first, and it costs feathers; what was typed becomes the goal's name
   let goalPre=null,potDemo=false; // potDemo: the demo panel shows every plant in bloom

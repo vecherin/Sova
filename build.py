@@ -39,10 +39,12 @@ def parts(pattern):
 css = '\n'.join(read(f).rstrip() + '\n' for f in parts('css/*.css'))
 open(os.path.join(OUT, 'styles.css'), 'w', encoding='utf8').write(css)
 
+VERSION = os.environ.get('VERSION', 'v62')
 # scripts: early scripts run on their own, the app shares one closure
 early = '\n'.join(read(f) for f in parts('js/early/*.js'))
 app = '\n'.join(read(f).rstrip() + '\n' for f in parts('js/app/*.js'))
 js = early + '\n(function(){\n' + app + '})();\n'
+js = js.replace('__VERSION__',VERSION)
 js = js.replace('__BUILD__', hashlib.sha1(js.encode()).hexdigest()[:8])  # build id: the owl keeps a copy before a new version runs
 open(os.path.join(OUT, 'app.js'), 'w', encoding='utf8').write(js)
 
@@ -74,7 +76,7 @@ open(os.path.join(OUT, 'single.html'), 'w', encoding='utf8').write(single)
 
 # ---------- Sofia's build: a real app page, manifest, fonts, icons, offline cache
 if not dev:
-    VERSION = os.environ.get('VERSION', 'v61')
+    # VERSION is shared with the release notes.
     for f in ['single.html']:
         if os.path.exists(os.path.join(OUT, f)): os.remove(os.path.join(OUT, f))
     body = page

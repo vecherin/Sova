@@ -12,12 +12,12 @@
   function V1(){
     const d=eveData(),n=d.items.length,k=d.done.length;
     T.ev={day:today(),total:n,done:k,mood:null,sat:null,why:null,note:null};T.adj=0;
-    const hi=pick(['Добрый вечер!','Привет! Вот и вечер.']);
-    if(!k&&restDay(today())){T.ev.rest=true;say(`${hi} Сегодня у нас был выходной. Надеюсь, ты отдохнула.`);return later(V6,700)}
-    if(!n){say(`${hi} Сегодня мы не выбирали дел. Так тоже бывает.`);return later(()=>Vmood('Как ты?',V6))}
-    if(k===n){say(`${hi} Сегодня сделано всё: ${k} из ${n}. ${pick(['Я тобой горжусь.','Это было здорово.'])}`);return later(()=>Vmood('Как ты сейчас?',V6),700)}
+    const hi=talkLine('evening');
+    if(!k&&restDay(today())){T.ev.rest=true;say(`${hi} Надеюсь, ты отдохнула.`);return later(V6,700)}
+    if(!n){say(`${hi} Сегодня мы не выбирали дел.`);return later(()=>Vmood('Как ты?',V6))}
+    if(k===n){say(`${hi} Готово всё: ${k} из ${n}. ${pick(['Я тобой горжусь.','Это было здорово.'])}`);return later(()=>Vmood('Как ты сейчас?',V6),700)}
     if(k>0){say(`${hi} Сегодня сделано ${k} из ${n}: ${names(d.done)}.`);return later(Vsat,700)}
-    say(`${hi} Сегодня дела так и не сдвинулись. Я не ругаюсь, просто хочу знать, как ты.`);
+    say(`${hi} Рада тебя видеть.`);
     later(()=>Vmood('Как ты?',m=>BAD.includes(m)?Vsoft():Vwhy(()=>Vtails(V6))),700);
   }
   function Vsat(){say('Ты довольна днём?');
@@ -56,7 +56,7 @@
       ['Сделать поменьше',()=>textInput('Как сформулируем поменьше?',v=>{x.title=v;x.planned=tom;go()})],
       ['Убрать совсем',()=>{S.missed.push({id:uid(),title:x.title});S.tasks=S.tasks.filter(y=>y.id!==x.id);go()}]])}
   // nothing done and a hard evening: no questions, undone tasks wait for the week review
-  function Vsoft(){say(pick(['Ничего. Сегодня просто такой день. Дела не убегут, утром я про них напомню.','Отдыхай. Дела подождут, утром посмотрим, что взять.']));T.adj=-1;T.ev.soft=true;later(V6,800)}
+  function Vsoft(){say(talkLine('soft'));T.adj=-1;T.ev.soft=true;later(V6,800)}
   function eveLimit(){const e=T.ev;let n=3;if(BAD.includes(e.mood)||(e.total>0&&e.done===0)||(S.lightUntil&&now()<S.lightUntil))n=2;return Math.max(1,n+(T.adj||0))}
   // v46 (Ilya): before tomorrow — a line for the diary, optional, asked once per talk
   // v55: before the diary — reading: what page she reached, the log for the fire, a log from the woodpile on a day without reading
@@ -80,7 +80,7 @@
   }
   function V6(){if(libOn()&&!T.readAsked&&(libBooks('reading').length||S.lib.norm)){T.readAsked=true;return Vread(V6)}
     if(T.diaryAsked)return V6t();T.diaryAsked=true;
-    say(pick(['Что важного было сегодня? Пара слов — для дневника.','Запишем в дневник, что сегодня было важного?']));
+    say(talkLine('diary'));
     textInput('Что было важного',v=>{if(v){diaryAdd(v);say(pick(['Записала в дневник.','Сохранила. Дневник на полке слева.']))}later(V6t,v?600:200)},'Сегодня без записи')}
   function V6t(){
     const tom=tomKey(),lim=eveLimit(),have=()=>S.tasks.filter(x=>x.planned===tom&&!x.repeat);
@@ -102,6 +102,6 @@
     S.evenings=S.evenings.filter(e=>e.day!==T.ev.day);S.evenings.push(T.ev);if(S.evenings.length>60)S.evenings.shift();
     const m=T.ev.mood,ls=lanternState();
     if(ls==='on'||ls==='full')say(pick(['Мой фонарик сегодня горит. Спасибо — с ним спокойнее спится.','Фонарик горит, мне светло и уютно. Спасибо тебе!']));
-    say(m==='sad'?'Спокойной ночи. Завтра будет новый день, я буду рядом.':m==='tired'?'Отдыхай. Спокойной ночи, ух-ху.':pick(['Спокойной ночи! До завтра.','Ух-ху, сладких снов. Увидимся утром.']));
+    say(m==='sad'?'Спокойной ночи. Завтра будет новый день, я буду рядом.':m==='tired'?'Отдыхай. Спокойной ночи, ух-ху.':talkLine('night'));
     finishBtn('Завершить · +3 листа')}
 

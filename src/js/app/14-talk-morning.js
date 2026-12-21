@@ -1,5 +1,5 @@
   // Утро
-  function U1(){say(pick(['Доброе утро! Как сегодня с силами?','Привет! Сколько сегодня сил?','Доброе утро! Сил сегодня много или не очень?']));
+  function U1(){say(talkLine('morning'));
     const setE=e=>{S.today.energy=e;S.energy=S.energy||{};S.energy[today()]=e};
     buttons([['Мало',()=>{setE('low');lowStreak()>=3?U2h():U2()}],['Средне',()=>{setE('mid');U4()}],['Много',()=>{setE('high');U4()}]])}
   function lowStreak(){let n=0;for(let i=0;i<14;i++){if((S.energy||{})[dayKey(now()-i*D)]==='low')n++;else break}return n}
@@ -11,7 +11,7 @@
     say(items.length?'Что из этого возьмём сегодня? Одного хватит.':'Напиши одно маленькое дело для себя на сегодня.');
     pickList(items,{multi:false,custom:true},ch=>{const it=ch[0];if(it.key==='new'){S.tasks.push({id:uid(),title:it.title,list:hl?hl.id:'inbox',due:null,reminder:null,reminded:false,repeat:false,steps:[],planned:planDay(),done:false,doneAt:null,created:now()})}else applyChoice(it);
       S.today.minimal=true;say('Хорошо. Сегодня только это, и это уже забота о себе.');later(U9,700)})}
-  function U2(){say(pick(['Понимаю. Тогда сегодня лёгкий день: одно дело, и этого достаточно.','Такое бывает. Давай возьмём одно дело. Больше сегодня и не нужно.']));
+  function U2(){say(talkLine('low'));
     buttons([['Давай',U3],['Нет, возьму больше',U4],['Сегодня отдохну',R1]])}
   function U3(){const c=candidates();say(c.length?'Какое одно дело возьмём?':'Напиши одно маленькое дело на сегодня.');pickList(c,{multi:false,custom:true,extra:['Сегодня без дел',R1]},ch=>{applyChoice(ch[0]);S.today.minimal=true;U9()})}
   function U4(){
@@ -57,6 +57,6 @@
     buttons([['Возьму его',()=>{x.planned=pd;S.today.minimal=true;U9()}],['Сегодня отдыхаю',R2]])}
   function R2(){S.rest=S.rest||{};S.rest[today()]=true;
     S.tasks.forEach(x=>{if(!x.repeat&&!x.done&&x.planned===today()){x.planned=null;unseeToday(x)}}); // chosen yesterday evening: back to their lists, quietly
-    say(pick(['Хорошо, отдыхай. Отдых — тоже забота о себе.','Договорились: сегодня выходной. Отдыхай!']));
+    say(talkLine('rest'));
     later(()=>{say('Я буду ждать завтра. Одно маленькое дело — и мне будет чем перекусить.');finishBtn('Завершить · +3 листа')},800)}
-  function U9(){say(S.today.minimal?'Одно дело — тоже полноценный день. Я рядом.':pick(['План готов. Я в тебя верю!','Отлично, я рядом весь день. Ух-ху!','Договорились. Удачного дня!']));finishBtn('Завершить · +3 листа')}
+  function U9(){say(S.today.minimal?'Одно дело — тоже полноценный день. Я рядом.':talkLine('plan'));finishBtn('Завершить · +3 листа')}

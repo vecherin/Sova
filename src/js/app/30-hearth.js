@@ -1,0 +1,42 @@
+  // The room is a view. Only the planner owns persistent data and rewards.
+  function openHearth(bookId){
+    if(!libOn())return;
+    const dialog=$('hearthDialog'),frame=$('hearthFrame');
+    if(dialog.open)return;
+    const books=libBooks(),plants=sillGoals(),keys=['mandarin','avocado','mango','lemon','cactus'];
+    const crop=g=>({title:g.title,k:keys.indexOf(g.plant),label:PLANTS[g.plant]||'Растение'});
+    window.SovaRoom={
+      fire:fireState(),logs:S.lib.logs||0,initial:books.findIndex(b=>b.id===bookId),
+      books:books.map((b,id)=>({id,name:b.title,author:b.author||'',state:['want','reading','done'].indexOf(b.status),page:b.pos||0,total:pagesOf(b),digital:b.kind!=='paper'})),
+      archive:reachedGoals().map(g=>({...crop(g),date:new Date(g.doneAt).toLocaleDateString('ru-RU'),steps:goalSteps(g).map(x=>x.title)})),
+      plants:plants.map(g=>({...crop(g),ready:stageOf(g)===4&&FRUITS.includes(g.plant)})),
+      basket:keys.slice(0,4).map(fruitCount),
+      begin(i){
+        const b=books[i];
+        if(!dialog.open||!libBooks().includes(b)||b.status==='done')return false;
+        if(b.status==='want'){b.status='reading';if(!save()){b.status='want';return false}render()}
+        return true;
+      },
+      action(mode,i){
+        if(!dialog.open)return;
+        dialog.close();
+        if(mode==='back')return;
+        if(['harvest','goal','basket'].includes(mode)){
+          go('home');showPane(1);
+          const g=plants[i];
+          if(mode==='basket')return $('fruitShelf').scrollIntoView({block:'center'});
+          if(!sillGoals().includes(g))return;
+          if(mode==='goal')return openGoal(g.id);
+          return finishFruit(g,false);
+        }
+        if(view!=='library')go('library');else render();
+        if(mode==='wood'){libShow(0,false);return document.querySelector('#libScene .woodpile').dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+        if(mode==='fire'){libShow(0,false);return fireTap()}
+        if(mode==='new'||books[i])libSheet(mode,books[i]?.id);
+      }
+    };
+    dialog.onclose=()=>{if(!dialog.open){frame.removeAttribute('srcdoc');delete window.SovaRoom}};
+    frame.srcdoc=$('hearthTemplate').content.textContent;
+    dialog.showModal();
+  }
+  $('hearthLaunch').onclick=()=>openHearth();

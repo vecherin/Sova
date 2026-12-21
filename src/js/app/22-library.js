@@ -159,7 +159,7 @@
       <button class="primary" type="submit">Записать</button><button class="secondary" type="button" data-b="finish" data-id="${b.id}">Дочитала книгу!</button></form>`;
     else if(b)body=`<h3>${esc(b.title)}</h3><p class="gmeta">${b.author?esc(b.author)+' · ':''}${b.kind==='paper'?`бумажная, ${b.pages} стр.`:`электронная${b.pages?`, около ${b.pages} стр.`:''}`}</p>
       ${b.status==='done'?`<p class="gmeta">Дочитана ${new Date(b.doneAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})}.</p>`
-       :`<p class="gmeta">${b.kind==='paper'?`Страница ${b.pos||0} из ${b.pages}`:`Прочитано ${b.pos||0}%`}.</p><div class="actions"><button class="primary" type="button" data-b="log" data-id="${b.id}">${b.status==='want'?'Начать читать':'Записать прочитанное'}</button>${b.status==='reading'?`<button class="secondary" type="button" data-b="pause" data-id="${b.id}">Отложить в «Хочу прочитать»</button>`:''}</div>`}
+       :`<p class="gmeta">${b.kind==='paper'?`Страница ${b.pos||0} из ${b.pages}`:`Прочитано ${b.pos||0}%`}.</p><div class="actions"><button class="primary" type="button" data-b="read" data-id="${b.id}">Читать</button><button type="button" class="secondary" data-b="log" data-id="${b.id}">Внести данные</button>${b.status==='reading'?`<button class="secondary" type="button" data-b="pause" data-id="${b.id}">Отложить в «Хочу прочитать»</button>`:''}</div>`}
       <div class="actions"><button class="secondary" type="button" data-b="notes" data-id="${b.id}">Цитаты и заметки${(b.notes||[]).length?` · ${b.notes.length}`:''}</button><button class="secondary" type="button" data-b="edit" data-id="${b.id}">Исправить</button></div>
       <button class="link danger" type="button" data-b="del" data-id="${b.id}">${bookDel===b.id?'Точно убрать? Нажми ещё раз':'Убрать с полки'}</button>`;
     if(!body)return;
@@ -207,6 +207,7 @@
     const nb=e.target.closest('[data-norm]');if(nb){$('normIn').value=nb.dataset.norm;return}
     const b=e.target.closest('[data-b]');if(!b)return;const a=b.dataset.b,x=b.dataset.id&&S.lib.books.find(y=>y.id===b.dataset.id);
     if(a==='close')return libClose();
+    if(a==="read"&&x){libClose();return openHearth(x.id)}
     if(a==='log'&&x){if(x.status==='want'){x.status='reading';save()}return libSheet('log',x.id)}
     if(a==='edit'&&x)return libSheet('edit',x.id);
     if(a==='notes'&&x)return libSheet('notes',x.id);
