@@ -40,19 +40,21 @@ async def main():
   await expect(room.locator('#roomExit')).to_be_visible()
   tor=room.locator('#strand')
   before=bool((await st()).get('lightsOff'))
-  await tor.evaluate('(n)=>n.dispatchEvent(new MouseEvent("click",{bubbles:true}))')
-  assert bool((await st()).get('lightsOff'))!=before
+  await expect(tor).to_be_hidden()
+  assert await tor.get_attribute('tabindex')=='-1'
+  assert bool((await st()).get('lightsOff'))==before
   await expect(room.locator('#roomExit')).to_be_visible()
   await expect(room.locator('#fir')).to_be_visible()
-  print('PASS tree visible, garland changes persistent lights and keeps new design',flush=True)
-  await room.locator('#near').click()
+  assert await pg.locator('#trialScenes').count()==0 and await room.locator('#showBar').count()==0
+  print('PASS no test panel, living-room strand absent, lights state preserved, tree remains',flush=True)
+  await pg.locator('.rdot[data-pane="1"]').click()
   await expect(room.locator('#toRoom')).to_be_visible()
   await room.locator('#toRoom').click()
-  await expect(room.locator('#near')).to_be_visible()
+  await expect(room.locator('#shelf')).to_be_visible()
   await on_stage(room,True)
   await expect(room.locator('#toRoom')).to_be_visible()
   await on_stage(room,False)
-  await expect(room.locator('#near')).to_be_visible()
+  await expect(pg.locator('.rdot[data-pane="0"]')).to_have_attribute('aria-current','true')
   await on_stage(room,False)
   await expect(pg.locator('.rdot[data-pane="2"]')).to_have_attribute('aria-current','true')
   await expect(pg.locator('#homeRoom')).to_be_hidden()

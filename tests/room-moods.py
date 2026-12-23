@@ -34,7 +34,7 @@ def main():
                s.tasks=[{id:'one',title:'Проверочная задача',list:'inbox',steps:[],done:mood==='happy',planned:today,created:Date.now(),doneAt:mood==='happy'?Date.now():null}];
               if(mood==='sick')s.sick={since:Date.now()};
               if(mood==='cozy'||mood==='trip')s.pause={kind:mood==='trip'?'trip':'sick',start:today,until:null};
-              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.4');
+              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.5');
             }""",[mood])
             pg.reload()
             if pg.locator('#install').is_visible():pg.locator('#install [data-skip]').click()
@@ -60,9 +60,10 @@ def main():
           return {delay:timing.delay,duration:timing.duration,angle:getComputedStyle(el).rotate,
                   offset:frames[1].offset,pathCount:el.querySelectorAll('path').length}
         })""")
-        assert data==[{'delay':0,'duration':700,'angle':'-16deg','offset':.3,'pathCount':2},
-                      {'delay':80,'duration':700,'angle':'16deg','offset':.3,'pathCount':2}],data
-        print('actual idle scheduler moved both amber-tipped tufts independently at original 0/80ms delay, ±16°, 700ms')
+        assert data==[{'delay':0,'duration':700,'angle':'-16deg','offset':.3,'pathCount':1},
+                      {'delay':80,'duration':700,'angle':'16deg','offset':.3,'pathCount':1}],data
+        assert fr.evaluate("!!document.querySelector('#body #earsRear .ear-l path')&&!!document.querySelector('#body #earsRear .ear-r path')")
+        print('actual idle scheduler moved both revised rear-layer tufts at the original 0/80ms delay, ±16°, 700ms')
         moves(fr,'#face');moves(fr,'.wing-l')
         for _ in range(3):room.locator('#bird').tap(force=True)
         expect(room.locator('#bird')).to_have_attribute('data-reaction','tickle')

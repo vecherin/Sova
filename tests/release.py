@@ -133,8 +133,8 @@ async def main():
         assert await page.is_visible('#homeRoom')
         assert await page.is_visible('.dk[data-view=lists]')
         await home.locator('#roomExit').click()
-        await page.wait_for_selector('#walletChip')
-        await page.click('#hearthLaunch')
+        await page.wait_for_selector('[data-home=close]')
+        await page.click('[data-home=close]')
         await home.locator('#roomExit').wait_for()
         await page.click('.dk[data-view=calendar]')
         await page.click('#v-calendar [data-view=home]')
@@ -147,10 +147,10 @@ async def main():
         await page.wait_for_timeout(900)
         for theme in ['light','dark']:
             await page.emulate_media(color_scheme=theme)
-            await page.wait_for_selector('.fruit-on-branch')
+            await home.locator('#collect').wait_for()
             await page.screenshot(path='/tmp/s-'+theme+'.png')
             assert await page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        await page.click('.fruit-on-branch')
+        await home.locator('#collect').click()
         await page.click('#fruitDialog button')
         assert (await state())['pantry']['fruit_mango']==1
         await page.click('[data-act="fruitShop"]')
@@ -200,7 +200,11 @@ async def main():
         await room.locator('#roomExit').wait_for()
         assert await page.is_visible('#homeRoom')
         await page.screenshot(path='/tmp/s-home.png')
-        await room.locator('#libBtn').click()
+        shelf=room.locator('#shelf')
+        area=await shelf.evaluate("el=>{const r=el.getBoundingClientRect(), left=Math.max(0,r.left),top=Math.max(0,r.top),right=Math.min(innerWidth,r.right),bottom=Math.min(innerHeight,r.bottom);let best=0,bx,by;const prev=[];\nfor(let j=0,y=top+2;y<bottom;j++,y+=4){let a=0,diag=0;for(let i=0,x=left+2;x<right;i++,x+=4){const old=prev[i]||0;a=document.elementFromPoint(x,y)?.closest('#shelf')===el?1+Math.min(old,diag,a):0;prev[i]=a;diag=old;if(a>best){best=a;bx=x-2*(a-1);by=y-2*(a-1)}}}return {x:bx-r.left,y:by-r.top,size:best*4}}")
+        print('Bookshelf touch square',area,flush=True)
+        assert area['size']>=40,area
+        await shelf.click(position={'x':area['x'],'y':area['y']})
         await room.locator('#readBook').click()
         await room.locator('#toggle').wait_for()
         await page.wait_for_timeout(8100)
@@ -218,7 +222,7 @@ async def main():
         room=page.frame_locator('#hearthFrame')
         await room.locator('#toggle').click()
         await room.locator('#reset').click()
-        await room.locator('#near').click()
+        await room.locator('#stage').evaluate('el=>{el.dispatchEvent(new TouchEvent("touchstart",{bubbles:true,touches:[new Touch({identifier:1,target:el,clientX:280,clientY:100})]}));el.dispatchEvent(new TouchEvent("touchend",{bubbles:true,changedTouches:[new Touch({identifier:1,target:el,clientX:50,clientY:100})]}))}')
         await room.locator('#enter').click()
         await room.locator('#leave').click()
         await room.locator('#toRoom').click()
@@ -243,3 +247,5 @@ subprocess.run([sys.executable,'tests/home-care.py'],check=True,
 subprocess.run([sys.executable,'tests/room-moods.py'],check=True)
 
 subprocess.run([sys.executable,'tests/fire-bridge.py'],check=True)
+
+subprocess.run([sys.executable,'tests/preview6.py'],check=True)

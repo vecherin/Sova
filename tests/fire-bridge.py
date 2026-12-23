@@ -24,7 +24,7 @@ def main():
         pg.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);
           s.toured=s.onboarded=true;
           s.lib={key:1,norm:10,books:[{id:'one',title:'Тестовая книга',kind:'paper',status:'reading',pos:0,pages:120}],shelves:2,log:{},logs:0,streak:1,fireDay:'2026-12-20'};
-          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.4';
+          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.5';
         }""")
         pg.reload()
         room=pg.frame_locator('#homeRoom')
