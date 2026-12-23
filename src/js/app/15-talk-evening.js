@@ -4,7 +4,10 @@
   //  ничего не сделано — сначала настроение; если устала или грустно — без расспросов, мягко к завтра; иначе «что помешало», хвосты, завтра.
   // «Всё ли успела» сова не спрашивает: она это знает и говорит сама. «Что помешало» — один вопрос за вечер.
   const BAD=['tired','sad'];
-  const tomKey=()=>dayKey(now()+D);
+  const tomKey=()=>dayKey((T?.ev?.day?keyToTime(T.ev.day):now())+D);
+  function saveTomorrow(){
+    if(!save())alert('Не удалось сохранить план. Оставь приложение открытым и сохрани копию в «Списках».');
+  }
   function eveData(){const tk=today(),items=S.tasks.filter(x=>x.planned===tk);return {items,done:items.filter(x=>x.done),undone:items.filter(x=>!x.done&&!x.repeat)}}
   const names=arr=>{const n=arr.slice(0,3).map(x=>'«'+short(x.title,40)+'»').join(', ');return arr.length>3?n+` и ещё ${arr.length-3}`:n};
   // how many evenings in a row (counting today's answer) share the same value
@@ -45,15 +48,15 @@
     const one=u.length===1,tom=tomKey();
     say(one?`Остался ${names(u)}. Что с ним делаем?`:`Не успели: ${names(u)}. Что с ними делаем?`);
     const toCal=x=>{x.planned=null;S.missed.push({id:uid(),title:x.title})};
-    const o=[[one?'На завтра':'Всё на завтра',()=>{u.forEach(x=>x.planned=tom);say(one?'Перенесла на завтра.':'Перенесла всё на завтра.');later(next,600)}]];
+    const o=[[one?'На завтра':'Всё на завтра',()=>{u.forEach(x=>x.planned=tom);saveTomorrow();say(one?'Перенесла на завтра.':'Перенесла всё на завтра.');later(next,600)}]];
     if(!one)o.push(['Разобрать по одному',()=>{T.ui=0;T.ul=u;Vone(next)}]);
     o.push(['Вернуть в календарь',()=>{u.forEach(toCal);say('Вернула в календарь, там они не потеряются.');later(next,600)}]);
     if(!closed()&&hourOf(now())<22)o.push(['Ещё успею сегодня',()=>{say('Верю! До 23:00 ещё есть время.');later(next,600)}]);
     buttons(o)}
-  function Vone(next){const x=T.ul[T.ui];if(!x)return next();const go=()=>{T.ui++;Vone(next)},tom=tomKey();
+  function Vone(next){const x=T.ul[T.ui];if(!x)return next();const go=()=>{save();T.ui++;Vone(next)},tom=tomKey();
     say(`«${x.title}». Что с ним?`);
-    buttons([['На завтра',()=>{x.planned=tom;go()}],['В календарь',()=>{x.planned=null;S.missed.push({id:uid(),title:x.title});go()}],
-      ['Сделать поменьше',()=>textInput('Как сформулируем поменьше?',v=>{x.title=v;x.planned=tom;go()})],
+    buttons([['На завтра',()=>{x.planned=tom;saveTomorrow();go()}],['В календарь',()=>{x.planned=null;S.missed.push({id:uid(),title:x.title});go()}],
+      ['Сделать поменьше',()=>textInput('Как сформулируем поменьше?',v=>{x.title=v;x.planned=tom;saveTomorrow();go()})],
       ['Убрать совсем',()=>{S.missed.push({id:uid(),title:x.title});S.tasks=S.tasks.filter(y=>y.id!==x.id);go()}]])}
   // nothing done and a hard evening: no questions, undone tasks wait for the week review
   function Vsoft(){say(talkLine('soft'));T.adj=-1;T.ev.soft=true;later(V6,800)}
@@ -90,18 +93,17 @@
       say(h.length?`На завтра уже: ${names(h)}. Добавим что-то?`:!items.length?'Что хочешь сделать завтра? Напиши одно дело или выбери утром.':`${pick(['Что возьмём на завтра?','Выберем дела на завтра?'])} ${lim===1?'Одного хватит.':`Лучше не больше ${lim===2?'двух':'трёх'}.`}`);
       pickList(items,{multi:true,custom:true,doneLabel:'На завтра',extra:[h.length?'Хватит':'Выберу утром',V9]},ch=>{
         ch.forEach(it=>{if(it.key==='new')S.tasks.push({id:uid(),title:it.title,list:'inbox',due:null,reminder:null,reminded:false,repeat:false,steps:[],planned:tom,done:false,doneAt:null,created:now()});else{const x=S.tasks.find(y=>y.id===it.key);if(x)x.planned=tom}});
-        have().length>lim?Vtrim(lim):V9()})};
+        saveTomorrow();have().length>lim?Vtrim(lim):V9()})};
     if(have().length>lim)return Vtrim(lim);
     if(have().length===lim){say(`На завтра уже: ${names(have())}. Этого хватит, правда?`);return buttons([['Да, хватит',V9],['Добавить ещё',ask]])}
     ask();
   }
   function Vtrim(lim){const h=S.tasks.filter(x=>x.planned===tomKey()&&!x.repeat);
     say(lim===1?`Многовато на завтра: ${h.length}. Давай оставим одно, самое важное? Остальные подождут в календаре.`:`Многовато на завтра: ${h.length}. Какие оставим? Лучше до ${lim===2?'двух':'трёх'}.`);
-    pickList(h.map(x=>({key:x.id,title:x.title})),{multi:true,doneLabel:'Оставить эти'},ch=>{const keep=new Set(ch.map(c=>c.key));h.forEach(x=>{if(!keep.has(x.id))x.planned=null});V9()})}
+    pickList(h.map(x=>({key:x.id,title:x.title})),{multi:true,doneLabel:'Оставить эти'},ch=>{const keep=new Set(ch.map(c=>c.key));h.forEach(x=>{if(!keep.has(x.id))x.planned=null});saveTomorrow();V9()})}
   function V9(){
     S.evenings=S.evenings.filter(e=>e.day!==T.ev.day);S.evenings.push(T.ev);if(S.evenings.length>60)S.evenings.shift();
     const m=T.ev.mood,ls=lanternState();
     if(ls==='on'||ls==='full')say(pick(['Мой фонарик сегодня горит. Спасибо — с ним спокойнее спится.','Фонарик горит, мне светло и уютно. Спасибо тебе!']));
     say(m==='sad'?'Спокойной ночи. Завтра будет новый день, я буду рядом.':m==='tired'?'Отдыхай. Спокойной ночи, ух-ху.':talkLine('night'));
     finishBtn('Завершить · +3 листа')}
-

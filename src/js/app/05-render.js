@@ -7,8 +7,8 @@
     const o=opts||{};const dl=x.due?dueLabel(x.due,t):null;if(dl&&o.soft&&dl.cls==='past')dl.cls='muted-past';
     const g=x.goal&&S.goals?S.goals.find(y=>y.id===x.goal):null;
     const steps=x.steps.length?`<span>${ic('i-steps','mi')}${x.steps.filter(s=>s.done).length}/${x.steps.length}</span>`:'';
-    const meta=[o.showList&&x.list!=='inbox'?`<span><i class="ldot" style="width:8px;height:8px;background:${listColor(x.list)}"></i>${esc(listName(x.list))}</span>`:'',dl&&(!x.done||counted(x))?`<span class="${dl.cls}">${ic('i-flag','mi')}${dl.txt}</span>`:'',steps,x.reminder&&!x.done&&!repeatPaused(x)?`<span>${ic('i-bell','mi')}${fmtTime(x.reminder)}</span>`:'',x.repeat?`<span>${ic('i-repeat','mi')}${repeatPaused(x)?'На паузе · ':''}${repeatLabel(x)}${counted(x)?' · '+hitLabel(x):''}</span>`:'',g?`<span>${ic('i-sprout','mi')}${esc(g.title)}</span>`:''].join('');
-    const right=o.plus?`<button class="plus ${x.planned===planDay()?'on':''}" type="button" data-act="togglePlan" data-id="${x.id}" aria-label="${x.planned===planDay()?'Убрать из':'Добавить в'} ${closed()?'завтра':'сегодня'}: ${esc(x.title)}">${x.planned===planDay()?'✓':'+'}</button>`
+    const meta=[o.source&&x.planned&&!x.done?`<span>${x.planned===today()?'Сегодня':x.planned===tomKey()?'Завтра':esc(x.planned)}</span>`:'',o.showList&&x.list!=='inbox'?`<span><i class="ldot" style="width:8px;height:8px;background:${listColor(x.list)}"></i>${esc(listName(x.list))}</span>`:'',dl&&(!x.done||counted(x))?`<span class="${dl.cls}">${ic('i-flag','mi')}${dl.txt}</span>`:'',steps,x.reminder&&!x.done&&!repeatPaused(x)?`<span>${ic('i-bell','mi')}${fmtTime(x.reminder)}</span>`:'',x.repeat?`<span>${ic('i-repeat','mi')}${repeatPaused(x)?'На паузе · ':''}${repeatLabel(x)}${counted(x)?' · '+hitLabel(x):''}</span>`:'',g?`<span>${ic('i-sprout','mi')}${esc(g.title)}</span>`:''].join('');
+    const right=o.plus&&x.planned&&x.planned!==planDay()?`<button class="plus on" type="button" data-act="unplan" data-id="${x.id}" aria-label="Снять с плана: ${esc(x.title)}">✓</button>`:o.plus?`<button class="plus ${x.planned===planDay()?'on':''}" type="button" data-act="togglePlan" data-id="${x.id}" aria-label="${x.planned===planDay()?'Убрать из':'Добавить в'} ${closed()?'завтра':'сегодня'}: ${esc(x.title)}">${x.planned===planDay()?'✓':'+'}</button>`
       :(o.unplan&&!x.done&&!x.repeat?`<button class="del" type="button" data-act="unplan" data-id="${x.id}" aria-label="Убрать из ${closed()?'завтра':'сегодня'}">${ic('i-x')}</button>`:'<span></span>');
     const inner=`
       <button class="check" type="button" data-act="done" data-id="${x.id}" ${o.lock||!canCheck(x)?'disabled':''} aria-label="${x.done?'Вернуть':'Отметить'}: ${esc(x.title)}">${ic('i-check')}</button>
@@ -70,7 +70,7 @@
     // calendar art
     const d=new Date(t);$('calMonth').textContent=d.toLocaleDateString('ru-RU',{month:'short'}).replace('.','').toUpperCase();$('calDay').textContent=d.getDate();
     const ml=$('mailThing');ml.dataset.letter=unreadLetters().length?'1':'0';
-    const inboxN=S.tasks.filter(x=>x.list==='inbox'&&!x.done&&!x.planned).length;
+    const inboxN=S.tasks.filter(unresolved).length;
     {const late=S.tasks.filter(x=>!stepDone(x)&&!legacyRepeat(x)&&x.due&&dayDiff(x.due,t)<0).length,cb=$('calBadge');cb.hidden=!late;cb.textContent=late;
      $('calThing').setAttribute('aria-label','Календарь: все дела по срокам'+(late?`, просрочено ${cnt(late,'дело','дела','дел')}`:''))}
     const badge=$('mailBadge');badge.hidden=!unreadLetters().length;badge.textContent=unreadLetters().length;
@@ -87,7 +87,7 @@
     }else if(st.allDone){
       h=`<div class="celebrate"><b>Всё на сегодня сделано!</b><span class="muted" style="font-weight:700">${cnt(items.length,'дело','дела','дел')} из ${items.length}. Можно отдыхать.</span>
         <button class="link" type="button" data-act="toggleDone">${showDone?'Скрыть сделанное':'Показать сделанное'}</button></div>
-        ${showDone?`<ul class="list done-list">${items.map(x=>taskRow(x,t,{})).join('')}</ul>`:''}`;
+        ${showDone?`${repeatFilter(items)}<ul class="list done-list">${items.filter(x=>!S.hideDoneRepeats||!x.repeat).map(x=>taskRow(x,t,{})).join('')}</ul>`:''}`;
     }else if(items.length){
       h=`<ul class="list">${items.sort((a,b)=>a.done-b.done).map(x=>taskRow(x,t,{showList:true,soft:true,swipe:!x.done})).join('')}</ul>`;
       if(!S.swiped)h+=`<p class="swipe-hint">Смахни дело вправо — сделано, влево — на завтра.</p>`;
@@ -106,7 +106,9 @@
     const by=(a,b)=>(a.due||'9').localeCompare(b.due||'9');
     const sec=(title,arr)=>arr.length?`<div class="group"><h3>${title}</h3><ul class="list">${arr.sort(by).map(x=>taskRow(x,t,{plus:true,showList:true,lock:isClosed})).join('')}</ul></div>`:'';
     const out=sec('Срок прошёл',g.past)+sec('Срок сегодня',g.today)+sec('Срок завтра',g.tomorrow)+sec('На этой неделе',g.week)+sec('Позже',g.later)+sec('Без срока',g.none);
-    $('calBody').innerHTML=out||'<div class="empty">Дел пока нет. Добавь первое кнопкой «+».</div>';
+    const series=S.tasks.filter(x=>x.list==='inbox'&&x.repeat&&!x.done);
+    const repeats=series.length?'<div class="group"><h3>Повторы без списка</h3><ul class="list">'+series.map(x=>taskRow(x,t,{source:true,lock:isClosed})).join('')+'</ul></div>':'';
+    $('calBody').innerHTML=(out+repeats)||'<div class="empty">Дел пока нет. Добавь первое кнопкой «+».</div>';
   }
   const LETTER_NAME={morning:['Письмо от совы','Поговорим про сегодня'],evening:['Вечернее письмо','Как прошёл день и что завтра'],week:['Письмо: обзор недели','Оглянемся на неделю'],mars:['Записка от Марса','Про старый дом и один ключ'],card:['Открытка от совы','Из елового леса'],pread:['Вечер у камина','Один вопрос: читала сегодня?']};
   function renderMail(t){
@@ -114,10 +116,9 @@
     $('letterBox').innerHTML=lt.length?lt.map(l=>`<div class="letter"><svg aria-hidden="true"><use href="#i-env"/></svg><div><b>${LETTER_NAME[l.kind][0]}</b><p>${LETTER_NAME[l.kind][1]}</p></div>
         <button class="primary" type="button" data-act="openLetter" data-kind="${l.kind}">Прочитать</button></div>`).join('')
       :`<div class="letter read"><svg aria-hidden="true"><use href="#i-env"/></svg><div><b>Писем нет</b><p>${hourOf(t)<EVE&&!closed()&&!S.letters.some(l=>l.kind==='evening'&&l.day===today())?'Вечером придёт письмо: подведём день.':'Новое письмо от совы придёт завтра утром.'}</p></div></div>`;
-    const inbox=S.tasks.filter(x=>x.list==='inbox'&&!x.done&&!x.planned);
+    const inbox=S.tasks.filter(unresolved);
     $('inboxCount').textContent=inbox.length?cnt(inbox.length,'запись','записи','записей'):'';
-    $('inboxList').innerHTML=inbox.length?inbox.map(x=>`<li class="row" style="grid-template-columns:1fr auto"><button class="rbody" type="button" data-act="edit" data-id="${x.id}"><div class="rtitle">${esc(x.title)}</div></button>
-        <button class="plus" type="button" data-act="togglePlan" data-id="${x.id}" aria-label="В ${closed()?'завтра':'сегодня'}: ${esc(x.title)}">+</button></li>`).join('')
+    $('inboxList').innerHTML=inbox.length?inbox.map(x=>taskRow(x,t,{plus:!x.repeat,lock:closed(),source:true})).join('')
       :'<li class="note">Пусто. Кнопка «+» внизу добавляет сюда новые записи.</li>';
   }
   function renderLists(){
@@ -125,7 +126,7 @@
     $('pauseNote').textContent=pz?(pz.kind==='trip'?'Сейчас отпуск: сова в гостях у тётушки.':'Сейчас пуховые дни: сова рядом, под пледом.')
       :'Заболела или уезжаешь? Сова подождёт: не проголодается, фонарик не погаснет, сроки целей подвинутся.';
     $('pauseBtn').textContent=pz?(pz.kind==='trip'?'Я вернулась':'Мне лучше'):'Поставить на паузу';
-    const inN=S.tasks.filter(x=>x.list==='inbox'&&!x.done).length;
+    const inN=S.tasks.filter(unresolved).length;
     const inboxRow=`<li><button class="lrow" type="button" data-act="go" data-view="list" data-list="inbox"><i class="lic" style="background:var(--muted)">${ic('i-env')}</i><b>Входящие</b><span>${inN||''}</span>${ic('i-chev','chev')}</button></li>`;
     const rows=inboxRow+S.lists.map(l=>{const n=S.tasks.filter(x=>x.list===l.id&&!x.done).length;
       return `<li><button class="lrow" type="button" data-act="go" data-view="list" data-list="${l.id}"><i class="lic" style="background:${listColor(l.id)}">${ic('i-list')}</i><b>${esc(l.name)}</b><span>${n||''}</span>${ic('i-chev','chev')}</button></li>`}).join('');

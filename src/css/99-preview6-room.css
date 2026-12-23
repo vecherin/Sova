@@ -1,0 +1,38 @@
+/* Updated home, tested at narrow iPhone widths. */
+#scene{--frame:clamp(265px,min(113vw,100dvh - 368px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),524px)}
+#homeRoom,#homeCareLayer,#pager,#pager .room{height:var(--frame)}
+#pager .room{background:#234247}
+#paneShop,#paneWin{--wood:#a45a39;--wood-dark:#4b2228;--cat-hi:#796780;--cat:#382c43;--cat-dark:#251e2f;--hat:#1e1728;--paper:#ffe0a2;--glow:#ffcb78}
+#roomDots{padding:0}#roomDots button{height:22px;width:42px}
+#scene .bubble{margin:0 10px 8px;padding:7px 12px;min-height:38px;text-wrap:pretty;font-size:15px;line-height:1.25}
+#todaySec{padding:8px 10px;gap:4px}#todayBody .row{padding-block:5px;min-height:45px}
+#v-home{gap:9px}
+@keyframes mTilt{0%,30%,70%,100%{transform:rotate(0)}45%,52%{transform:translateY(2px) rotate(-3deg)}}
+@keyframes mTail{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(12deg)}}
+#v-home>.top{min-height:38px}
+#scene .who{display:inline;margin-right:8px;font-size:16px}
+#scene .bubble{padding:5px 10px;margin-bottom:6px;min-height:0}
+#todayBody .row{padding-block:1px}
+#todayBody .list{gap:4px}
+#v-home{gap:6px}
+@media(max-height:760px){
+body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
+#dock .dk svg{height:38px;width:44px}
+#dock{padding-block:4px max(6px,env(safe-area-inset-bottom))}
+#dock .dk{gap:10px}
+#todaySec h2{font-size:18px}
+#todaySec{padding-block:4px}
+#scene .bubble{font-size:14px}
+}
+#homeRoom.libraryOpen{height:min(78dvh,680px)}
+
+#listDone .repeatFilter{display:block;min-height:44px;margin:4px auto;padding:6px 12px;border:1px solid currentColor;border-radius:16px}
+
+#v-home>.top{flex-wrap:nowrap;gap:5px}
+
+.swipeGuide{position:relative;text-align:center;margin:8px auto 2px;width:210px;max-width:100%;font-size:13px;font-weight:700;color:var(--muted);padding-bottom:12px}
+.swipeGuide:after{content:'';position:absolute;bottom:2px;left:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px #dca75444}
+@media(prefers-reduced-motion:no-preference){.swipeGuide:after{animation:swipeLesson 4s ease-in-out 2}}
+@keyframes swipeLesson{0%,44%,55%,100%{transform:translateX(0)}18%,30%{transform:translateX(-65px)}70%,84%{transform:translateX(65px)}}
+#scene .bubble::before{pointer-events:none}
+#roomDots{position:relative;z-index:2}

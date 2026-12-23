@@ -47,6 +47,7 @@
   const today=()=>dayKey(now());
   const closed=()=>hourOf(now())>=CLOSE;
   const planDay=()=>closed()?dayKey(now()+D):today();
+  const unresolved=x=>x.list==='inbox'&&!x.done&&!x.planned&&!x.repeat;
   const listName=id=>id==='goals'?'Цели':id==='inbox'?'Входящие':((S.lists.find(l=>l.id===id)||{}).name||'Без списка');
   const listColor=id=>{const i=S.lists.findIndex(l=>l.id===id),l=S.lists[i];return l&&l.color?l.color:LIST_COLORS[Math.max(0,i)%LIST_COLORS.length]};
   // a list's own colour, chosen in the list's «⋯» menu

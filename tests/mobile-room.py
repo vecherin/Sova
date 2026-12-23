@@ -1,4 +1,4 @@
-"""Regression through a touch-capable browser at the real PWA entrypoint; only synthetic local data.
+"""Historical v62.4 test (use preview6.py and home-care.py for v62.5). Regression through a touch-capable browser at the real PWA entrypoint; only synthetic local data.
 Usage: build.py sofia first. CHROME optional; BASELINE points to unpacked v62.2.
 """
 import http.server,os,pathlib,threading,datetime

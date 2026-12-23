@@ -28,7 +28,29 @@
     const crop=g=>({title:g.title,k:keys.indexOf(g.plant),label:PLANTS[g.plant]||'Растение'});
     window[inline?'SovaHome':'SovaRoom']={
       get active(){return dialog.open&&(!inline||pane===0)},
-      get mood(){return $('scene').dataset.mood||'ok'},
+      get weather(){
+ const d=new Date(Date.now()+10800000);
+ const t=new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes()).getTime();
+ return {night:isDark(t),snow:snowDay(t),winter:seasonOf(t)==='winter'}
+},
+house(){
+ const box=owlDialog('Дом',`<div style="display:grid;gap:8px">
+ <button class="secondary" data-home="lantern">Фонарик</button><button class="secondary" data-home="jar">Банка светлячков</button><button class="secondary" data-home="door">В коридор</button><button class="secondary" data-home="sky">Звёзды за окном</button><button class="secondary" data-home="meet">Повторить встречу</button><button class="secondary" data-home="words">Послушать реплики</button><button class="primary" data-home="close">В гостиную</button></div>`);
+ box.onclick=e=>{
+ const k=e.target.dataset.home;if(!k)return;
+ if(k==='words'){
+ const names=['Утро','Мало сил','Отдых','План','Вечер','Поддержка','Дневник','Ночь'];
+ const keys=Object.keys(words);let i=0;
+ box.innerHTML='<h2 id="noteTitle">Реплики совы</h2><small></small><p style="min-height:5em"></p><div style="display:grid;gap:8px"><button class="secondary">Ещё реплика</button><button class="secondary">Другая ситуация</button><button class="primary" data-home="close">В гостиную</button></div>';
+ let j=0;function sample(){const group=words[keys[i]];box.querySelector('small').textContent=names[i]+' · '+(j+1)+' из '+group.length;box.querySelector('p').textContent=group[j];j=(j+1)%group.length}
+ box.querySelectorAll('button')[0].onclick=sample;box.querySelectorAll('button')[1].onclick=()=>{i=(i+1)%keys.length;j=0;sample()};sample();return
+ }
+ box.close();if(k==='meet')return this.meet();
+ if(k!=='close')setTimeout(()=>document.querySelector('[data-act="'+k+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true})),40)
+ }
+},
+get mouseThought(){return $('scene').dataset.food==='think'},
+get mood(){return $('scene').dataset.mood||'ok'},
       care(){
         if(inline&&dialog.open&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();
       },
@@ -46,6 +68,8 @@
       get mode(){return S.xmas?.mode||'blink'},
       lights(){document.querySelector('[data-act="lights"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))},
       tree(){if(inline)openTree()},
+      atWindow:false,
+      windowState(on){this.atWindow=on;setDots();if(this.active){$('goalsSec').hidden=!on;$('todaySec').hidden=on}},
       inline,locked:!libOn(),
       fire:fireState(),logs:S.lib?.logs||0,initial:books.findIndex(b=>b.id===bookId),
       books:books.map((b,id)=>({id,name:b.title,author:b.author||'',state:['want','reading','done'].indexOf(b.status),page:b.pos||0,total:pagesOf(b),digital:b.kind!=='paper'})),
@@ -62,7 +86,7 @@
         if(!dialog.open)return;
         dialog.close();
         if(mode==='back'){
-          if(inline){classicRoom=true;lastKey='';render();showPane(0)}
+          if(inline)this.house()
           return;
         }
         if(mode==='shop')return go('shop');

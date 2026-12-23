@@ -10,4 +10,14 @@
   setInterval(()=>{if(!T&&!E)render()},20e3);
   // v51: back from the background — catch up at once (time moved on: evening, letters, sleep), not in up to 20 seconds
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(!T&&!E)render();else{tick();save()}}});
-
+;(()=>{
+const scene=document.querySelector('#scene'),room=document.querySelector('#homeRoom'),tasks=document.querySelector('#todayBody'),dock=document.querySelector('#dock');
+function fit(){
+ if(room.classList.contains("libraryOpen")||room.hidden||!room.clientHeight||!dock.clientHeight)return;
+ const rows=tasks.querySelectorAll('.swipe');
+ const space=dock.getBoundingClientRect().top-window.scrollY-rows[1]?.getBoundingClientRect().bottom-8;
+ const height=Math.max(242,Math.floor(Math.min(scene.clientWidth*1.17,500,rows.length>=2?room.clientHeight+space:innerHeight-394)));
+ if(height!==room.clientHeight)scene.style.setProperty('--frame',height+'px')
+}
+const ro=new ResizeObserver(fit);[tasks,dock,document.querySelector('#bubble'),room].forEach(el=>ro.observe(el));window.addEventListener('resize',fit);fit()
+})();

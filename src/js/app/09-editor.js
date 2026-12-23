@@ -206,7 +206,7 @@
     // Keep completed work and its date. A paused task stays in its original list.
     if(repeatPaused(d)&&!d.done)d.planned=null;
     if(old&&repeatPaused(old)&&!repeatPaused(d)&&d.reminder&&d.reminder===old.reminder&&d.reminder<=now())d.reminded=true;
-    if(d.repeat&&!d.goal&&d.list==='inbox'&&!(old&&old.repeat&&old.list==='inbox'))d.list=S.lists[0]?S.lists[0].id:'inbox';
+
     if(d.repeat&&d.planned===today()&&!d.done&&!repeatsOn(d,today()))d.planned=null;
     if(E.id){const i=S.tasks.findIndex(y=>y.id===E.id);if(i>=0){if(S.tasks[i].planned===today()&&d.planned!==today()&&!S.tasks[i].done)unseeToday(d);S.tasks[i]=d}}else{S.tasks.push(d);sayOverride=d.planned===planDay()?'Добавила в план на '+(closed()?'завтра.':'сегодня.'):d.list==='inbox'?'Записала во «Входящие» — они в «Списках».':`Добавила в список «${listName(d.list)}».`}
     closeEditor();

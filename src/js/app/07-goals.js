@@ -170,15 +170,15 @@
   // what lives under the room depends on the screen: today's tasks, or the goods under Mars
   function paneUI(){
     const shop=pane===2&&view==='home';
-    const win=pane===1&&view==='home';
+    const win=view==='home'&&(pane===1||!!(pane===0&&window.SovaHome?.atWindow));
     $('shopSec').hidden=!shop;$('goalsSec').hidden=!win;$('todaySec').hidden=shop||win;
     $('say').hidden=shop;$('marsSay').hidden=!shop;$('owlName').textContent=shop?'Марс':owlAway()?'Комната':(S.owlName||'Сова');
-    if(shop){renderShop();$('scene').dataset.marsSleep=marsAsleep()?'1':'0';if(paneEnter)marsMaybeAway();if(marsAway){$('owlName').textContent='Лавка';$('marsSay').textContent='В лавке никого. На прилавке звонок.'}else{if(!marsSay)marsSay=marsHello();$('marsSay').textContent=marsSay}}
+    if(shop){renderShop();$('scene').dataset.marsSleep=marsAsleep()?'1':'0';if(paneEnter&&sessionStorage.marsVisited)marsMaybeAway();if(paneEnter)sessionStorage.marsVisited="1";if(marsAway){$('owlName').textContent='Лавка';$('marsSay').textContent='В лавке никого. На прилавке звонок.'}else{if(!marsSay)marsSay=marsHello();$('marsSay').textContent=marsSay}}
     else{marsSay=null;if(pane===0&&sayOverride&&!tourOn){$('say').textContent=sayOverride;sayOverride=null}}
     syncHomeRoom();
     paneEnter=false;
   }
-  function setDots(){document.querySelectorAll('.rdot').forEach(d=>{const on=+d.dataset.pane===pane;d.classList.toggle('on',on);on?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current')});const gt=$('goalsThing');if(gt){view==='home'&&pane===1?gt.setAttribute('aria-current','page'):gt.removeAttribute('aria-current')}}
+  function setDots(){document.querySelectorAll('.rdot').forEach(d=>{const on=+d.dataset.pane===(pane===0&&window.SovaHome?.atWindow?1:pane);d.classList.toggle('on',on);on?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current')});const gt=$('goalsThing');if(gt){view==='home'&&pane===1?gt.setAttribute('aria-current','page'):gt.removeAttribute('aria-current')}}
   let paneLock=0;
   function showPane(i,smooth){const p=$('pager'),was=pane;pane=i;if(was!==i&&i===2)paneEnter=true;paneLock=Date.now()+700;setDots();if(i)closeCareSafe();if(was!==i||i===2)paneUI();if(!i&&was!==i)setTimeout(faceCheck,500);
     p.scrollTo({left:panePos(i)*p.clientWidth,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'})}
@@ -186,7 +186,12 @@
   let paneT;
   function paneSync(){const p=$('pager');if(!p.clientWidth||view!=='home')return;const i=PANE_ORDER[Math.round(p.scrollLeft/p.clientWidth)];if(i!==undefined&&i!==pane){if(i===2)paneEnter=true;pane=i;setDots();if(i)closeCareSafe();paneUI();if(!i)faceCheck()}}
   $('pager').addEventListener('scroll',()=>{if(Date.now()>paneLock)paneSync();clearTimeout(paneT);paneT=setTimeout(paneSync,160)},{passive:true});
-  $('roomDots').addEventListener('click',e=>{const b=e.target.closest('.rdot');if(b)showPane(+b.dataset.pane,true)});
+  $('roomDots').addEventListener('click',e=>{const b=e.target.closest('.rdot');if(!b)return;
+    const dest=+b.dataset.pane,room=window.SovaHome;
+    if(room?.visitWindow&&!classicRoom&&dest!==2){
+      if(pane!==0)showPane(0,true);
+      window.SovaHome?.visitWindow?.(dest===1)
+    }else{if(room?.atWindow)room.visitWindow(false);showPane(dest,true)}});
   addEventListener('resize',()=>{if(view==='home')showPane(pane)});
   // the next task of a goal on the sill that is not in a plan yet (late ones first)
   const nextGoalStep=()=>sillGoals().map(g=>[g,goalTasks(g).filter(x=>!x.done&&!x.planned&&!x.repeat).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'))[0]]).find(p=>p[1]);

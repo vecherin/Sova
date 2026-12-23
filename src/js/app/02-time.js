@@ -49,7 +49,7 @@
     }
     // v50 (Ilya): a task due today moves into today by itself in the morning, and the owl says so (once a day, from 6:00)
     if(hourOf(t)>=6&&S.onboarded&&S.dueMoved!==tk){S.dueMoved=tk;
-      const xs=S.tasks.filter(x=>!x.done&&!x.repeat&&x.due===tk&&x.planned!==tk);xs.forEach(x=>{x.planned=tk});
+      const xs=S.tasks.filter(x=>!x.done&&!x.repeat&&x.due===tk&&!x.planned);xs.forEach(x=>{x.planned=tk});
       if(xs.length)sayOverride=xs.length===1?`Перенесла в сегодня «${short(xs[0].title,26)}»: срок сегодня.`:`Перенесла в сегодня ${cnt(xs.length,'дело','дела','дел')} со сроком сегодня.`}
     // the owl's morning letter: 6:00–18:00 only. Later in the day choosing tasks makes no sense — the evening letter (20:00) plans tomorrow;
     // an unread morning letter is retired at 18:00, so the first evening never brings two letters (Ilya, 18.11)

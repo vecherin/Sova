@@ -28,7 +28,7 @@
   const swEnd=()=>{if(!sw)return;const s=sw;sw=null;if(!s.on)return;swClick=true;setTimeout(()=>swClick=false,80);s.li.classList.remove('dragging');
     const x=S.tasks.find(y=>y.id===s.li.dataset.id);
     if(x&&s.dx>90){S.swiped=true;s.el.style.transform='translateX(105%)';setTimeout(()=>toggleDone(x,null),160)}
-    else if(x&&s.dx<-90){S.swiped=true;s.el.style.transform='translateX(-105%)';setTimeout(()=>{x.planned=dayKey(now()+D);sayOverride=pick(['Хорошо, перенесла на завтра.','Ладно, завтра так завтра.']);render()},160)}
+    else if(x&&s.dx<-90){S.swiped=true;s.el.style.transform='translateX(-105%)';x.planned=dayKey(now()+D);save();setTimeout(()=>{sayOverride=pick(['Хорошо, перенесла на завтра.','Ладно, завтра так завтра.']);render()},160)}
     else s.el.style.transform=''};
   document.addEventListener('pointerup',swEnd);document.addEventListener('pointercancel',()=>{if(sw){sw.el.style.transform='';sw.li.classList.remove('dragging');sw=null}});
   // care panel: tap the owl to see mood and hunger, feed right here
@@ -81,6 +81,7 @@
     else if(a==='unplan'&&x){x.planned=null;unseeToday(x)}
     else if(a==='delete'){S.tasks=S.tasks.filter(y=>y.id!==id)}
     else if(a==='toggleDone'){showDone=!showDone}
+    else if(a==='toggleDoneRepeats'){S.hideDoneRepeats=!S.hideDoneRepeats;save()}
     else if(a==='toggleListDone'){showListDone=!showListDone}
     else if(a==='listMenu'){listMenu=listMenu?false:true;confirmDel=null;gatherSel=[]}
     else if(a==='renameList'){listMenu='rename'}
@@ -142,7 +143,7 @@
     if(mood==='sulky')ctx.push(pick(['Хм. Я всё ещё дуюсь. Сделай одно дело, и я оттаю.','Я нахохлилась… Сделай что-нибудь, и перестану.']));
     else if(mood==='angry')ctx.push(pick(['Я голодная и злая! Покорми меня.','Есть хочу! Прямо сейчас!']));
     else if(mood==='sick')ctx.push(pick(['Апчхи… Мне нужно лекарство из лавки.','Мне плохо. Дела меня не вылечат, только лекарство.']));
-    else if(mood==='sleep'&&!S.lightsOff)ctx.push('Сплю… Погаси, пожалуйста, гирлянду: нажми на неё.');
+    else if(mood==='sleep')ctx.push('Сплю… Давай тихонечко.');
     else if(mood==='sleep')ctx.push(pick(['Сплю… Ух… Завтра поговорим.','Тс-с, я сплю. Дела на завтра можно выбрать в календаре.']));
     else if(mood==='sad')ctx.push(pick(['Мне немножко грустно. Давай начнём с самого маленького дела?','Я скучаю по сделанным делам. Возьмёмся за одно?']));
     if(letter('morning')&&mood!=='sleep')ctx.push('На почте письмо от меня. Прочитаешь?');

@@ -24,7 +24,7 @@
   function me(text){const d=document.createElement('div');d.className='msg me';d.textContent=text;$('msgs').appendChild(d);toEnd()}
   function buttons(opts){
     box().innerHTML='<div class="opts">'+opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${esc(o[0])}</button>`).join('')+'</div>';
-    box().querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=opts[+b.dataset.i];me(o[0]);clearBox();setTimeout(()=>o[1](o[0]),250)});
+    box().querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=opts[+b.dataset.i];me(o[0]);clearBox();if(T?.kind==='evening'&&/^(Всё на завтра|На завтра)$/.test(o[0]))o[1](o[0]);else setTimeout(()=>o[1](o[0]),250)});
   }
   function textInput(ph,onDone,skip){
     box().innerHTML=`<form class="inline"><input placeholder="${esc(ph)}" aria-label="${esc(ph)}" autocomplete="off"><button type="submit">Готово</button></form>${skip?`<div class="opts"><button class="opt" type="button">${esc(skip)}</button></div>`:''}`;
@@ -48,7 +48,7 @@
         sel.has(i)?sel.delete(i):sel.add(i);draw()});
       if(custom){const f=box().querySelector('form');f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;items.push({key:'new',title:v,src:'новое'});
         if(!multi){me(v);clearBox();setTimeout(()=>onDone([items[items.length-1]]),250);return}sel.add(items.length-1);draw()}}
-      const d=$('pickDone');if(d)d.onclick=()=>{const ch=[...sel].map(i=>items[i]);me(ch.map(c=>c.title).join(', '));clearBox();setTimeout(()=>onDone(ch),250)};
+      const d=$('pickDone');if(d)d.onclick=()=>{const ch=[...sel].map(i=>items[i]);me(ch.map(c=>c.title).join(', '));clearBox();if(T?.kind==='evening')onDone(ch);else setTimeout(()=>onDone(ch),250)};
       if(extra)$('pickExtra').onclick=()=>{me(extra[0]);clearBox();setTimeout(extra[1],250)};
     };
     draw();
@@ -88,4 +88,3 @@
   const finishBtn=label=>{if(T)T.atEnd=true; // the talk is over: closing it with ✕ now counts as finished (v45: the evening letter came back)
     box().innerHTML=`<button class="primary" type="button">${esc(label)}</button>`;box().querySelector('button').onclick=()=>closeTalk(true)};
   const later=(fn,ms)=>setTimeout(fn,ms||450);
-

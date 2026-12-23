@@ -84,7 +84,7 @@
     b.push(['Сдвинуть срок на месяц',()=>{const base=Math.max(t,keyToTime(g.due||today()));g.due=dayKey(base+30*D);goalTasks(g).forEach(y=>{if(!y.done&&!y.repeat&&y.due&&dayDiff(y.due,t)<0)y.due=y.goalDueRequired?dayKey(keyToTime(y.due)+30*D):null});say('Сдвинула. Спешить не будем.');later(next,600)}]);
     b.push(['Цель уже неважна',()=>{dropGoal(g);say('Убрала. Её дела остались в списках. Цели меняются, и это нормально.');later(next,900)}]);
     buttons(b)}
-  function N8(){const inbox=S.tasks.filter(x=>x.list==='inbox'&&!x.done&&!x.planned);if(!inbox.length)return N12();
+  function N8(){const inbox=S.tasks.filter(unresolved);if(!inbox.length)return N12();
     say(`И ещё: во «Входящих» ${cnt(inbox.length,'запись','записи','записей')}. Разберём или в другой раз?`);buttons([['Разберём',()=>{T.ii=0;T.inbox=inbox;N9()}],['В другой раз',N12]])}
   function N9(){
     const e=T.inbox[T.ii];if(!e)return N12();
