@@ -27,7 +27,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'dist/
   room=p.frame_locator('#homeRoom');expect(room.locator('#shelf')).to_be_visible()
   assert not p.locator('#trialScenes').count();assert not room.locator('#showBar').count()
   expect(room.locator('#strand')).to_be_hidden();expect(room.locator('#fir')).to_be_visible()
-  expect(room.locator('#strand')).to_have_attribute('tabindex','-1')
+  expect(room.locator('#strand')).to_have_count(0)
   shelf=room.locator('#shelf')
   area=shelf.evaluate("el=>{const r=el.getBoundingClientRect(), left=Math.max(0,r.left),top=Math.max(0,r.top),right=Math.min(innerWidth,r.right),bottom=Math.min(innerHeight,r.bottom);let best=0,bx,by;const prev=[];\nfor(let j=0,y=top+2;y<bottom;j++,y+=4){let a=0,diag=0;for(let i=0,x=left+2;x<right;i++,x+=4){const old=prev[i]||0;a=document.elementFromPoint(x,y)?.closest('#shelf')===el?1+Math.min(old,diag,a):0;prev[i]=a;diag=old;if(a>best){best=a;bx=x-2*(a-1);by=y-2*(a-1)}}}return {x:bx-r.left,y:by-r.top,size:best*4}}")
   print('Bookshelf touch square',area,flush=True)

@@ -249,3 +249,5 @@ subprocess.run([sys.executable,'tests/room-moods.py'],check=True)
 subprocess.run([sys.executable,'tests/fire-bridge.py'],check=True)
 
 subprocess.run([sys.executable,'tests/preview6.py'],check=True)
+
+subprocess.run([sys.executable,'tests/evening-preview6.py'],check=True)

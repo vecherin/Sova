@@ -41,7 +41,7 @@ async def main():
   tor=room.locator('#strand')
   before=bool((await st()).get('lightsOff'))
   await expect(tor).to_be_hidden()
-  assert await tor.get_attribute('tabindex')=='-1'
+  assert await tor.count()==0
   assert bool((await st()).get('lightsOff'))==before
   await expect(room.locator('#roomExit')).to_be_visible()
   await expect(room.locator('#fir')).to_be_visible()
