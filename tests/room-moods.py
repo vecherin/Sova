@@ -81,13 +81,19 @@ def main():
         a=fr.evaluate("getComputedStyle(document.getElementById('lifeBob')).transform")
         pg.wait_for_timeout(200)
         assert fr.evaluate("getComputedStyle(document.getElementById('lifeBob')).transform")!=a
-        # The purchased toy is visible and routed to the original counter: twice batting,
-        # then tangled. A sick or sleeping owl only nudges it, as before.
-        for act in ('play','play','tangle'):
-            room.locator('#roomYarn').tap()
-            expect(room.locator('#bird')).to_have_attribute('data-reaction',act)
-        assert fr.evaluate("getComputedStyle(document.querySelector('.life-thread')).animationName==='tangleIn'")
-        print('happy closed smile and hop from a completed task')
+        # v62.7: the purchased toy remains visible; the approved finite scene replaces
+        # the previous rapid triple-tap tangle only in the new room. The mood survives.
+        room.locator('#yarnHomeHit').tap()
+        expect(room.locator('#bird')).to_have_attribute('data-reaction','yarn-scene')
+        started=fr.evaluate('yarnGame.start');variant=fr.evaluate('yarnGame.variant')
+        assert variant in (0,1,2)
+        room.locator('#yarnHomeHit').tap()
+        assert fr.evaluate('yarnGame.start')==started and fr.evaluate('yarnGame.variant')==variant
+        opacity(fr,'#roomSmile',.7,7600)
+        fr.wait_for_function('!yarnGame && !ball.hasAttribute("aria-busy")',timeout=8000)
+        expect(room.locator('#bird')).to_have_attribute('data-mood','happy')
+        assert fr.evaluate("getComputedStyle(document.getElementById('lifeBob')).animationName==='hop'")
+        print('happy hop, purchased yarn finite scene, repeat ignored, smile and mood restored')
         fr=boot('hungry');opacity(fr,'#beakOpen',.8);opacity(fr,'#roomPulse',.7,4500)
         room.locator('#bird').tap(force=True)
         pg.get_by_role('button',name='Покормить',exact=True).tap();pg.get_by_role('button',name='Дать: Жучок').tap()
@@ -102,13 +108,18 @@ def main():
         assert fr.evaluate("['l','r'].every(s=>document.querySelector('.ear-'+s).getAnimations()[0].effect.getTiming().delay===0)")
         print('sad droop and tear; actual sad poke twitches both tufts simultaneously')
         fr=boot('sulky',20);opacity(fr,'#roomBrow',.8)
+        room.locator('#yarnHomeHit').tap();expect(room.locator('#roomYarn')).to_have_class('nudge')
+        assert fr.evaluate('!yarnGame') and 'Не хочу играть' in pg.locator('#say').inner_text()
         f0=room.locator('#roomFume').get_attribute('opacity')
         assert float(f0)==0
         # The planner does not choose angry. Preview ONLY the DOM emotion on fake data.
         pg.locator('#scene').evaluate("(el)=>el.dataset.mood='angry'")
         expect(room.locator('#bird')).to_have_attribute('data-mood','angry');opacity(fr,'#roomFume',.75);moves(fr,'#bird',310)
         print('sulky static frown/ruffle + huff without steam; legacy angry preview distinct steam/stomp')
-        fr=boot('sick');opacity(fr,'#roomWorry',.8);room.locator('#bird').tap(force=True)
+        fr=boot('sick');opacity(fr,'#roomWorry',.8)
+        room.locator('#yarnHomeHit').tap();expect(room.locator('#roomYarn')).to_have_class('nudge')
+        assert fr.evaluate('!yarnGame') and 'Сейчас не до игр' in pg.locator('#say').inner_text()
+        room.locator('#bird').tap(force=True)
         opacity(fr,'#roomSneeze',.75,1300)
         pg.get_by_role('button',name='Вылечить',exact=True).tap();pg.get_by_role('button',name='Дать лекарство').tap()
         expect(room.locator('#bird')).to_have_attribute('data-reaction','heal')
@@ -117,7 +128,8 @@ def main():
         print('sick droop and sneeze, real pill restores health and triggers affectionate feedback')
         fr=boot('sleep',23);opacity(fr,'#roomZ',.58);opacity(fr,'.shut',.95)
         assert fr.evaluate("route===3.3 && !reading && !book")
-        room.locator('#roomYarn').tap();expect(room.locator('#roomYarn')).to_have_class('nudge')
+        room.locator('#yarnHomeHit').tap();expect(room.locator('#roomYarn')).to_have_class('nudge')
+        assert fr.evaluate('!yarnGame') and 'Поиграем утром' in pg.locator('#say').inner_text()
         print('standing sleep, breathing, closed eyes, floating z and sleepy yarn nudge')
         assert room.locator('.eye-l').get_attribute('opacity')=='0'
         assert room.locator('.eye-r').get_attribute('opacity')=='0'
