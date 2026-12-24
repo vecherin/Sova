@@ -6,7 +6,7 @@
   // what she may do in each mood: [class on #scene, how long it stays]
   const ACTS={ok:[['i-twitch',800],['i-shuffle',900],['i-peek',2600],['i-blink2',700]],happy:[['i-twitch',800],['i-blink2',700]],
     sad:[['i-sniff',900]],sulky:[['i-glance',2400]],hungry:[['i-bowl',2200]],sick:[['i-sneeze',900]],sleep:[['i-twitch',800],['i-snore',2400]],angry:[]};
-  const ACT_CLS=['poke','tickle','eat','heal','play','tangle','spark','love','fed','yawn','stretch','depart','arrive'].concat(...Object.values(ACTS).map(a=>a.map(x=>x[0])));
+  const ACT_CLS=['poke','tickle','eat','heal','play','tangle','yarn-scene','spark','love','fed','yawn','stretch','depart','arrive'].concat(...Object.values(ACTS).map(a=>a.map(x=>x[0])));
   let actTimer=null,actUntil=0;
   function owlAct(cls,ms,detail){
     const sc=$('scene');sc.classList.remove(...ACT_CLS);void sc.offsetWidth;sc.classList.add(cls);
@@ -41,7 +41,7 @@
   let yarnN=0,yarnT=0,yarnK=0;
   function yarnRoll(kind){const y=document.querySelector('.decor-yarn');if(!y)return;y.classList.remove('roll','nudge');void y.getBoundingClientRect();y.classList.add(kind);
     clearTimeout(y._t);y._t=setTimeout(()=>y.classList.remove(kind),1200)}
-  function yarnPlay(){
+  function yarnPlay(sceneMs=0){
     const mood=$('scene').dataset.mood,t=performance.now();
     if(t-yarnT>5000)yarnN=0;yarnT=t;
     if(mood==='sleep'){yarnRoll('nudge');return 'Хр-р… Поиграем утром.'}
@@ -49,8 +49,8 @@
     if(mood==='sulky'){yarnRoll('nudge');return 'Не хочу играть. Я обиделась.'}
     yarnN++;
     // the third tap in a row: she gets tangled in the thread and flops down (Ilya, v55: play like a cat)
-    if(yarnN>=3){yarnN=0;yarnRoll('nudge');owlAct('tangle',2400);return 'Уууух, наигралась!'}
-    yarnRoll('roll');owlAct('play',1100);
+    if(!sceneMs&&yarnN>=3){yarnN=0;yarnRoll('nudge');owlAct('tangle',2400);return 'Уууух, наигралась!'}
+    if(sceneMs){yarnN=0;owlAct('yarn-scene',sceneMs)}else{yarnRoll('roll');owlAct('play',1100)}
     if(mood==='hungry')return 'Поиграла бы ещё, но живот урчит…';
     if(mood==='sad')return yarnN===1?'Ну… разве что чуть-чуть.':'Немного легче стало.';
     return ['Лови!','Ух-ху, покатился!','Ещё разок!','Тыц!'][yarnK++%4];

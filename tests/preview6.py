@@ -1,4 +1,4 @@
-"""Release v62.6: reviewed preview behavior without demo seeds, on synthetic data only."""
+"""Release v62.7: reviewed preview behavior without demo seeds, on synthetic data only."""
 import os
 from pathlib import Path
 from threading import Thread
@@ -23,7 +23,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'dist/
   s.lib={key:1,norm:10,books:[{id:'one',title:'Тестовая книга',kind:'paper',status:'reading',pos:3,pages:120}],shelves:2,log:{},logs:1,streak:0,free:true};
   s.tasks=['Сегодня 1','Сегодня 2','Входящая','Позже'].map((title,i)=>({id:'i'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:i<2?s.day:i===3?'2026-12-24':null}));
   localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.4'}""")
-  p.reload();expect(p.locator('#releaseNews')).to_contain_text('v62.6');p.locator('#newsOK').click()
+  p.reload();expect(p.locator('#releaseNews')).to_contain_text('v62.7');p.locator('#newsOK').click()
   room=p.frame_locator('#homeRoom');expect(room.locator('#shelf')).to_be_visible()
   assert not p.locator('#trialScenes').count();assert not room.locator('#showBar').count()
   expect(room.locator('#strand')).to_be_visible();expect(room.locator('#fir')).to_be_visible()

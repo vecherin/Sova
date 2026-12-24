@@ -132,9 +132,10 @@ get mood(){return $('scene').dataset.mood||'ok'},
       dismissCare(){if(inline&&!$('care').hidden)closeCare()},
       get scarf(){return !!S.scarf},
       get hasYarn(){return !!(inline&&S.decor?.yarn&&!S.pause&&!S.gone)},
-      yarn(){
+      yarn(sceneMs=0){
         if(!this.hasYarn||!dialog.open||pane!==0||tourOn)return '';
-        $('say').textContent=yarnPlay();
+        $('say').textContent=yarnPlay(sceneMs);
+        if(sceneMs)return ['sleep','sick','sulky'].includes(this.mood)?'nudge':'scene';
         return document.querySelector('.decor-yarn')?.classList.contains('roll')?'roll':'nudge';
       },
       get dark(){return !!S.lightsOff},

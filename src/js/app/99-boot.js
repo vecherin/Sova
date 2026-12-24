@@ -13,11 +13,18 @@
 ;(()=>{
 const scene=document.querySelector('#scene'),room=document.querySelector('#homeRoom'),tasks=document.querySelector('#todayBody'),dock=document.querySelector('#dock');
 function fit(){
- if(room.classList.contains("libraryOpen")||room.hidden||!room.clientHeight||!dock.clientHeight)return;
+ if(room.classList.contains("libraryOpen")||room.classList.contains("yarnPlaying")||room.hidden||!room.clientHeight||!dock.clientHeight)return;
  const rows=tasks.querySelectorAll('.swipe');
  const space=dock.getBoundingClientRect().top-window.scrollY-rows[1]?.getBoundingClientRect().bottom-8;
  const height=Math.max(242,Math.floor(Math.min(scene.clientWidth*1.17,500,rows.length>=2?room.clientHeight+space:innerHeight-394)));
  if(height!==room.clientHeight)scene.style.setProperty('--frame',height+'px')
 }
 const ro=new ResizeObserver(fit);[tasks,dock,document.querySelector('#bubble'),room].forEach(el=>ro.observe(el));window.addEventListener('resize',fit);fit()
+})();
+
+// A stable three-line speech card keeps the room and tasks anchored. Rare long
+// phrases stay fully available by scrolling the text instead of shrinking it.
+;(()=>{const copy=$('bubbleCopy');if(!copy)return;
+function measure(reset=false){if(reset)copy.scrollTop=0;const overflow=copy.scrollHeight>copy.clientHeight+1;copy.toggleAttribute('data-overflow',overflow);if(overflow){copy.setAttribute('tabindex','0');copy.title='Прокрутите, чтобы дочитать реплику'}else{copy.removeAttribute('tabindex');copy.removeAttribute('title')}}
+new MutationObserver(()=>measure(true)).observe(copy,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});new ResizeObserver(()=>measure()).observe(copy);measure()
 })();
