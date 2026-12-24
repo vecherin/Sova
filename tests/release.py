@@ -268,7 +268,7 @@ async def main():
         assert len((await state())['lib']['readTime']['sessions'])==2
         assert not errs,errs
         print('PASS v62.6 timer, history, page progress, rewards, optional offline MP3, greenhouse and reload')
-        # Upgrade a second, nonempty old v62.5 library with real-shaped data,
+        # Upgrade a second, nonempty old v62.6 library with real-shaped data,
         # not preview fixtures.  Existing achievements, balance and progress survive.
         oldLib=Path("dist/upgrade-lib")
         oldLib.mkdir(exist_ok=True)
@@ -280,14 +280,14 @@ async def main():
         await u.evaluate("""()=>{
           const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;
           Object.assign(s,{toured:true,onboarded:true,owlName:'Сохранить',feathers:93,medals:{tasks:[1,5,10],read:[1,5]},lightsOff:true,
-            lib:{key:17,norm:10,books:[{id:'keep-paper',title:'Сохранённая книга',kind:'paper',status:'reading',pos:37,pages:240,author:'Автор',notes:'Заметка'},{id:'keep-digital',title:'Электронная',kind:'ebook',status:'want',pos:0,pages:200}],shelves:3,log:{[d]:9},logs:3,streak:5,fireDay:d,free:false},xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]}});
-          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.5';
+            lib:{key:17,norm:10,books:[{id:'keep-paper',title:'Сохранённая книга',kind:'paper',status:'reading',pos:37,pages:240,author:'Автор',notes:'Заметка'},{id:'keep-digital',title:'Электронная',kind:'ebook',status:'want',pos:0,pages:200}],shelves:3,log:{[d]:9},logs:3,streak:5,fireDay:d,free:false,readTime:{v:1,sessions:[{id:'keep-timer',bookId:'keep-paper',title:'Сохранённая книга',spans:[{from:Date.now()-120000,to:Date.now()-60000}]}],active:null,manual:[{id:'keep-manual',bookId:'keep-paper',title:'Сохранённая книга',day:d,minutes:17}],undated:[{bookId:'keep-paper',title:'Сохранённая книга',minutes:325}],progress:[{id:'keep-progress',bookId:'keep-paper',title:'Сохранённая книга',day:d,unit:'pages',delta:5}]}},decor:{yarn:true},xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]}});
+          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.6';
         }""")
         await u.reload()
         await u.locator('#homeRoom').wait_for()
         before=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
         assert before['lib']['books'][0]['pos']==37 and before['lib']['books'][1]['id']=='keep-digital'
-        assert 'readTime' not in before['lib']
+        assert len(before['lib']['readTime']['sessions'])==1 and before['lib']['readTime']['manual'][0]['minutes']==17
         await u.evaluate("window.oldController=navigator.serviceWorker.controller")
         shutil.copytree("dist/sofia",oldLib,dirs_exist_ok=True)
         await u.evaluate("async()=>{await (await navigator.serviceWorker.ready).update()}")
@@ -295,18 +295,18 @@ async def main():
         await uc.set_offline(True)
         await u.reload()
         await u.locator('#releaseNews').wait_for()
-        assert 'v62.6' in await u.locator('#releaseNews').inner_text()
+        assert 'v62.7' in await u.locator('#releaseNews').inner_text() and 'Клубок' in await u.locator('#releaseNews').inner_text()
         await u.locator('#newsOK').click()
         after=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
         prev=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")
-        for key in ['lib','medals','feathers','lightsOff','xmas','owlName']:
+        for key in ['lib','medals','feathers','lightsOff','xmas','owlName','decor']:
             assert after[key]==before[key],key
             assert prev[key]==before[key],key
-        assert 'readTime' not in after['lib']
+        assert after['lib']['readTime']==before['lib']['readTime'] and after['decor']['yarn']
         ur=u.frame_locator('#homeRoom')
         await ur.locator('[data-room-row="0"] .fixedSpine:nth-of-type(4)').tap()
         await ur.locator('#readHistory').tap()
-        assert '0 с' in await ur.locator('#calMonthTotal').inner_text()
+        assert 'Сохранённая книга' in await ur.locator('#histDayDetail').inner_text() and '5 стр.' in await ur.locator('#histDayDetail').inner_text()
         await ur.locator('#histBack').tap();await ur.locator('#readBook').tap()
         await ur.locator('#clock').wait_for()
         assert await ur.locator('#fireSound').get_attribute('aria-pressed')=='false'
@@ -316,9 +316,9 @@ async def main():
         await ur.locator('#reset').tap();await ur.locator('#finishedSkip').tap()
         end=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
         assert end['lib']['books']==before['lib']['books'] and end['medals']==before['medals'] and end['feathers']==before['feathers']
-        assert len(end['lib']['readTime']['sessions'])==1 and end['lib']['readTime']['active'] is None
+        assert len(end['lib']['readTime']['sessions'])==2 and end['lib']['readTime']['sessions'][0]==before['lib']['readTime']['sessions'][0] and end['lib']['readTime']['manual']==before['lib']['readTime']['manual'] and end['lib']['readTime']['undated']==before['lib']['readTime']['undated'] and end['lib']['readTime']['progress']==before['lib']['readTime']['progress'] and end['lib']['readTime']['active'] is None
         assert not errs,errs
-        print('PASS exact v62.5 library, achievements, balance, ornaments and pre-upgrade backup survive offline update; no old minutes invented')
+        print('PASS exact v62.6 library, reading history, achievements, balance, yarn, ornaments and pre-upgrade backup survive offline update')
         await uc.close()
         await b.close()
 asyncio.run(main())
@@ -340,3 +340,5 @@ subprocess.run([sys.executable,'tests/fire-bridge.py'],check=True)
 subprocess.run([sys.executable,'tests/preview6.py'],check=True)
 
 subprocess.run([sys.executable,'tests/evening-preview6.py'],check=True)
+
+subprocess.run([sys.executable,'tests/yarn-scenes.py'],check=True)
