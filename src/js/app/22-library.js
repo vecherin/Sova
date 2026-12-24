@@ -47,13 +47,14 @@
     if(b.kind==='paper')val=Math.min(val,b.pages);else val=Math.min(val,100);
     const delta=b.kind==='paper'?val-old:Math.round((val-old)/100*pagesOf(b));
     b.pos=val;if(b.status==='want'&&val>0)b.status='reading';
+    if(val!==old)readingClock.recordProgress(b,old,val);
     const tk=today();L.log=L.log||{};L.log[tk]=Math.max(0,(L.log[tk]||0)+delta);
     const said=[];
     if(delta>0)said.push(`+${pg(delta)} сегодня.`);
     if(b.status!=='done'&&((b.kind==='paper'&&val>=b.pages)||(b.kind!=='paper'&&val>=100)))said.push(finishBook(b));
     return said.concat(normCheck()).join(' ');
   }
-  function finishBook(b){owlFace('love');S.lib.finale={title:b.title}; // v59.6: shown in the library — the fire flares, the book flies to the shelf
+  function finishBook(b){const goal=b.kind==='paper'?b.pages:100;if((b.pos||0)!==goal)readingClock.recordProgress(b,b.pos||0,goal);owlFace('love');S.lib.finale={title:b.title}; // v59.6: shown in the library — the fire flares, the book flies to the shelf
     b.status='done';b.doneAt=now();b.pos=b.kind==='paper'?b.pages:100;gain(BOOK_DONE);
     return `«${short(b.title,28)}» дочитана! +${lv(BOOK_DONE)}. Ставлю на полку прочитанных.`}
   // the medals: one for each step of a streak, for tasks (the lantern) and for reading (the fire)
@@ -133,6 +134,12 @@
   }
   const LIB_OWL=['Ух-ху! Не отвлекай, тут самое интересное.','Совы читают медленно — зато всё запоминают.','В очках я похожа на прежнего хозяина. Правда?','Люблю шорох страниц. И треск дров.','Знаешь, как пахнут старые книги? Ванилью и пылью.'];
   const MEDAL_MAT=n=>n>=1000?['#6A5ACD','#C9C1F5','#2A2270','#2A2A5A']:n>=300?['#C9962A','#F2CC5C','#5A3F06','#B03030']:n>=100?['#8E959C','#DFE3E7','#3A4046','#5A4A8A']:n>=20?['#9C6B2F','#CF9A52','#3E2A0E','#3F6FB0']:n>=5?['#B8643A','#E08F5F','#4A2210','#C0504D']:['#B07A4A','#D9A46C','#5A3A1C','#7A9A5A'];
+  function renderRewards(){
+    for(const k of ['tasks','read']){
+      const earned=S.medals?.[k]||[];$('rewardCount'+k).textContent=earned.length+' из '+MEDAL_STEPS.length;
+      $('rewardMedals'+k).innerHTML=MEDAL_STEPS.map(n=>medalSvg(n,k,earned.includes(n))).join('');
+    }
+  }
   function medalSvg(n,kind,on){
     const [o,i,ink,rib]=MEDAL_MAT(n),emb=kind==='tasks'
       ?`<path d="M27 25 q3 -4 6 0" stroke="${ink}" stroke-width="1.3" fill="none"/><rect x="25.5" y="25" width="9" height="11" rx="1.5" fill="none" stroke="${ink}" stroke-width="1.3"/><path d="M30 28 C31.5 30 31.5 32 30 33 C28.5 32 28.5 30 30 28Z" fill="${ink}"/>`
@@ -160,7 +167,7 @@
     else if(b)body=`<h3>${esc(b.title)}</h3><p class="gmeta">${b.author?esc(b.author)+' · ':''}${b.kind==='paper'?`бумажная, ${b.pages} стр.`:`электронная${b.pages?`, около ${b.pages} стр.`:''}`}</p>
       ${b.status==='done'?`<p class="gmeta">Дочитана ${new Date(b.doneAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})}.</p>`
        :`<p class="gmeta">${b.kind==='paper'?`Страница ${b.pos||0} из ${b.pages}`:`Прочитано ${b.pos||0}%`}.</p><div class="actions"><button class="primary" type="button" data-b="read" data-id="${b.id}">Читать</button><button type="button" class="secondary" data-b="log" data-id="${b.id}">Внести данные</button>${b.status==='reading'?`<button class="secondary" type="button" data-b="pause" data-id="${b.id}">Отложить в «Хочу прочитать»</button>`:''}</div>`}
-      <div class="actions"><button class="secondary" type="button" data-b="notes" data-id="${b.id}">Цитаты и заметки${(b.notes||[]).length?` · ${b.notes.length}`:''}</button><button class="secondary" type="button" data-b="edit" data-id="${b.id}">Исправить</button></div>
+      <div class="actions"><button class="secondary" type="button" data-b="readHistory" data-id="${b.id}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg>Календарь чтения</button><button class="secondary" type="button" data-b="notes" data-id="${b.id}">Цитаты и заметки${(b.notes||[]).length?` · ${b.notes.length}`:''}</button><button class="secondary" type="button" data-b="edit" data-id="${b.id}">Исправить</button></div>
       <button class="link danger" type="button" data-b="del" data-id="${b.id}">${bookDel===b.id?'Точно убрать? Нажми ещё раз':'Убрать с полки'}</button>`;
     if(!body)return;
     libEl.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Библиотека"><div class="ed-top"><span></span><span class="grab"></span><button class="primary ed-save" type="button" data-b="close">Готово</button></div>${body}</div>`;
@@ -207,9 +214,10 @@
     const nb=e.target.closest('[data-norm]');if(nb){$('normIn').value=nb.dataset.norm;return}
     const b=e.target.closest('[data-b]');if(!b)return;const a=b.dataset.b,x=b.dataset.id&&S.lib.books.find(y=>y.id===b.dataset.id);
     if(a==='close')return libClose();
-    if(a==="read"&&x){libClose();return openHearth(x.id)}
-    if(a==='log'&&x){if(x.status==='want'){x.status='reading';save()}return libSheet('log',x.id)}
+    if(a==="read"&&x){libClose();return openHomeReading(x.id)}
+    if(a==='log'&&x){libClose();return openHomeProgress(x.id)}
     if(a==='edit'&&x)return libSheet('edit',x.id);
+    if(a==='readHistory'&&x){libClose();return openHomeHistory(x.id)}
     if(a==='notes'&&x)return libSheet('notes',x.id);
     if(a==='ndel'&&x){x.notes=(x.notes||[]).filter(n=>n.id!==b.dataset.n);save();return libSheet('notes',x.id)}
     if(a==='ncopy'&&x){const n=(x.notes||[]).find(y=>y.id===b.dataset.n);if(n&&navigator.clipboard)navigator.clipboard.writeText(n.text+(n.kind==='quote'?`\n— ${x.author?x.author+', ':''}«${x.title}»`:'')).then(()=>{b.textContent='Скопировано'},()=>{});return}

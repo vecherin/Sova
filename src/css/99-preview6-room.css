@@ -36,3 +36,14 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
 @keyframes swipeLesson{0%,44%,55%,100%{transform:translateX(0)}18%,30%{transform:translateX(-65px)}70%,84%{transform:translateX(65px)}}
 #scene .bubble::before{pointer-events:none}
 #roomDots{position:relative;z-index:2}
+/* Hidden classic-room SVG has explicit pointer-events:stroke on its old garland.
+   It must never intercept a tap intended for the new bookcase or reading controls. */
+#homeRoom:not([hidden]) ~ #classicRoomWrap,#homeRoom:not([hidden]) ~ #classicRoomWrap *{pointer-events:none!important}
+
+/* Reading controls have a separate, two-row strip. Preserve the room artwork scale. */
+#homeRoom.readingClockOpen:not(.libraryOpen){height:calc(var(--frame) + 108px)}
+
+#homeCareLayer #careDismiss{pointer-events:auto;touch-action:manipulation}
+
+/* Decorative scenes only: leave sheet/dialog animation and controls untouched. */
+.motionParked,.motionParked *,.motionParked *::before,.motionParked *::after{animation-play-state:paused!important}

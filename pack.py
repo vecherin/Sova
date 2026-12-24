@@ -15,7 +15,7 @@ if mode == 'pack':
             ds[:] = [x for x in ds if x != 'node_modules']
             for f in sorted(fs):
                 if f.endswith(('.json', '.png')) and d == 'tools': continue
-                if f.endswith(('.png', '.woff2')): continue
+                if f.endswith(('.png', '.woff2', '.mp3')): continue
                 if 'package' in f: continue
                 paths.append(os.path.join(r, f))
     for p in sorted(set(paths)):

@@ -119,7 +119,7 @@
     else if(a==='portrait'){libSayNow='Это прежний хозяин дома, старый филин-книжник. Марс говорит, он прочитал все книги в городе.';return render()}
     else if(a==='bookNew'){setTimeout(libOwlArrive,900);return libSheet('new')}
     else if(a==='book'){setTimeout(libOwlArrive,900);return libSheet('book',id)}
-    else if(a==='bookLog'){setTimeout(libOwlArrive,900);return libSheet('log',id)}
+    else if(a==='bookLog'){return openHomeProgress(id)}
     else if(a==='normSet'){setTimeout(libOwlArrive,900);return libSheet('norm')}
     else if(a==='owlNote'){return go('library')}
     else if(a==='yarn'){if(view!=='home'||pane!==0)return;$('say').textContent=yarnPlay();return}
@@ -161,7 +161,7 @@
     if($('care').hidden)openCare(false);
   }
   $('owlSvg').addEventListener('click',e=>{e.stopPropagation();pokeOwlForCare()});
-  $('careDismiss').onclick=closeCare;
+  $('careDismiss').onclick=e=>{e.preventDefault();e.stopPropagation();closeCare()};
   $('care').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeCare()}});
   $('bubble').addEventListener('click',()=>pane===2?marsPoke():owlAway()?go('library'):openTalk('chat'));
   $('bubble').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pane===2?marsPoke():openTalk('chat')}});

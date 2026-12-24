@@ -1,7 +1,7 @@
   /* ---------- render ---------- */
   let view='home',openList=null,showDone=false,sayOverride=null,lastKey='',preview=null;
   const hungerWord=()=>S.hunger>HUNGRY_YELLOW?'Сытая':S.hunger>0?'Хочет есть':'Голодная';
-  function go(v,arg){if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;window.scrollTo(0,0);return showPane(2,was==='home')}
+  function go(v,arg){if(v==='library')return openHomeLibrary();if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;window.scrollTo(0,0);return showPane(2,was==='home')}
     if(v===view&&v!=='home'&&!arg)v='home';closeCareSafe();$('peek').classList.remove('on');const wasHome=view==='home';view=v;if(arg)openList=arg;listMenu=false;confirmDel=null;showListDone=false;window.scrollTo(0,0);render();if(v==='home'&&!wasHome)showPane(0)}
   function taskRow(x,t,opts){
     const o=opts||{};const dl=x.due?dueLabel(x.due,t):null;if(dl&&o.soft&&dl.cls==='past')dl.cls='muted-past';
@@ -24,7 +24,7 @@
     streakCheck();
     medalCheck();
     const st=status(),t=st.t,isClosed=closed(),said=sayOverride;
-    ['home','calendar','mail','lists','list','diary','hall','library'].forEach(v=>$('v-'+v).hidden=view!==v);
+    ['home','calendar','mail','lists','list','diary','hall','library','rewards'].forEach(v=>$('v-'+v).hidden=view!==v);
     $('feathers').textContent=Math.round(S.feathers);
     document.querySelectorAll('.dk[data-view]').forEach(d=>{if(d.dataset.view===view||(view==='list'&&d.dataset.view==='lists'))d.setAttribute('aria-current','page');else d.removeAttribute('aria-current')});
     if(view!=='home')classicRoom=false;
@@ -35,8 +35,10 @@
     if(view==='diary')renderDiary(t);
     if(view==='list')renderList(t);
     if(view==='library')renderLibrary();
+    if(view==='rewards')renderRewards();
     if(view==='hall'){$('hallScene').dataset.night=isDark(t)?'1':'0';$('hallScene').dataset.xmas=xmasOn(t)?'1':'0';$('hallScene').dataset.orn=treeOn().join(' ');$('hallScene').dataset.gmode=(S.xmas&&S.xmas.mode)||'blink'}
     renderGone();
+    syncScenery();
     faceCheck(); // v59: a moment of joy that happened while the owl was out of sight
     if(DEMO.after)DEMO.after(); // build hook: the backup reminder in Sofia's build
     save();

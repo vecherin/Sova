@@ -40,13 +40,23 @@ async def main():
   await expect(room.locator('#roomExit')).to_be_visible()
   tor=room.locator('#strand')
   before=bool((await st()).get('lightsOff'))
-  await expect(tor).to_be_hidden()
-  assert await tor.count()==0
+  await expect(tor).to_be_visible()
+  assert await tor.count()==1
   assert bool((await st()).get('lightsOff'))==before
+  frame=await pg.locator('#homeRoom').element_handle(); fr=await frame.content_frame()
+  geom=lambda:fr.evaluate("()=>[document.querySelector('#stage').getAttribute('viewBox'),document.querySelector('#camera').getAttribute('transform')]")
+  prior=await geom()
+  # tap on real exposed light, not the bounding-box centre of the bent wire.
+  bulb=tor.locator('.roomBulb').nth(3)
+  pos=await bulb.bounding_box();assert pos
+  await pg.touchscreen.tap(pos['x']+pos['width']/2,pos['y']+pos['height']/2)
+  assert bool((await st()).get('lightsOff'))!=before and await geom()==prior
+  await pg.touchscreen.tap(pos['x']+pos['width']/2,pos['y']+pos['height']/2)
+  assert bool((await st()).get('lightsOff'))==before and await geom()==prior
   await expect(room.locator('#roomExit')).to_be_visible()
   await expect(room.locator('#fir')).to_be_visible()
   assert await pg.locator('#trialScenes').count()==0 and await room.locator('#showBar').count()==0
-  print('PASS no test panel, living-room strand absent, lights state preserved, tree remains',flush=True)
+  print('PASS no test panel, living-room strand toggle preserves camera, lights state and tree remain',flush=True)
   await pg.locator('.rdot[data-pane="1"]').click()
   await expect(room.locator('#toRoom')).to_be_visible()
   await room.locator('#toRoom').click()

@@ -24,7 +24,7 @@ def main():
         pg.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);
           s.toured=s.onboarded=true;
           s.lib={key:1,norm:10,books:[{id:'one',title:'Тестовая книга',kind:'paper',status:'reading',pos:0,pages:120}],shelves:2,log:{},logs:0,streak:1,fireDay:'2026-12-20'};
-          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.5';
+          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.6';
         }""")
         pg.reload()
         room=pg.frame_locator('#homeRoom')
@@ -43,10 +43,12 @@ def main():
             if fire=='lit':expect(room.locator('.flame').first).to_be_visible()
             else:expect(room.locator('.flame').first).to_be_hidden()
         def record(n):
-            pg.evaluate("()=>window.SovaHome.action('log',0)")
-            pg.locator('#logIn').fill(str(n))
-            pg.locator('form[data-f=log] button[type=submit]').click()
-            pg.locator('#v-library [data-view=home]').first.click()
+            room.locator('[data-room-row="0"] .fixedSpine:nth-of-type(4)').tap()
+            room.locator('#logBook').tap()
+            room.locator('#finishedPos').fill(str(n))
+            room.locator('#finishedSave').tap()
+            room.locator('#progressAck').wait_for()
+            room.locator('#dismiss').tap()
         home_state('ember',0)
         record(8);home_state('ember',0)
         record(10);home_state('lit',0)
