@@ -213,29 +213,118 @@ async def main():
             await page.screenshot(path='/tmp/s-room-'+theme+'.png')
             assert await room.locator('#woodStack > g').count()==3
             assert await room.locator('#chair').get_attribute('transform')
-        await room.locator('#timer').click()
-        await page.fill('#logIn','7')
-        await page.click('form[data-f=log] button[type=submit]')
-        assert (await state())['lib']['books'][0]['pos']==7
-        await page.locator('.rbody[data-act=book][data-id=one]').first.click()
-        await page.click('[data-b=read]')
-        room=page.frame_locator('#hearthFrame')
+        # Timer controls and history in v62.6, not the retired room or page shortcut.
+        assert await room.locator('#fireSound').get_attribute('aria-pressed')=='false'
+        assert await page.locator('#readingFireSound').count()==0
+        assert (await state())['lib']['readTime']['active']
+        await room.locator('#toggle').click()
+        assert await room.locator('#toggle').inner_text()=='Продолжить'
         await room.locator('#toggle').click()
         await room.locator('#reset').click()
-        await room.locator('#stage').evaluate('el=>{el.dispatchEvent(new TouchEvent("touchstart",{bubbles:true,touches:[new Touch({identifier:1,target:el,clientX:280,clientY:100})]}));el.dispatchEvent(new TouchEvent("touchend",{bubbles:true,changedTouches:[new Touch({identifier:1,target:el,clientX:50,clientY:100})]}))}')
+        await room.locator('#finishedPos').wait_for()
+        assert await room.locator('#finishedPos').input_value()=='3'
+        await room.locator('#finishedPos').fill('7')
+        await room.locator('#finishedSave').click()
+        await room.locator('#progressAck').wait_for()
+        result=await state()
+        assert result['lib']['books'][0]['pos']==7
+        assert result['lib']['readTime']['active'] is None
+        assert len(result['lib']['readTime']['sessions'])==1
+        assert result['lib']['readTime']['progress'][0]['delta']==4
+        assert await room.locator('#details').inner_text() and 'Пример' in await room.locator('#details').inner_text()
+        assert await page.is_hidden('#v-calendar') and await page.is_visible('#homeRoom')
+        await room.locator('#readHistory').click()
+        await room.locator('#histCalGrid').wait_for()
+        assert '4 стр.' in await room.locator('#histDayDetail').inner_text()
+        assert await room.locator('#histDayDetail .dayBook').count()==1
+        await room.locator('#histBack').click()
+        await room.locator('#fullLib').click()
+        await room.locator('#fullShelfRows').wait_for()
+        await room.locator('#fullRewards').click()
+        await page.locator('#v-rewards').wait_for()
+        await page.locator('#v-rewards [data-view=home]').click()
+        await room.locator('#roomExit').wait_for()
+        # Real offline MP3 range, optional media only after explicit action.
+        media=await page.evaluate("""async()=>{const r=await fetch('Sova-kamin.mp3',{headers:{Range:'bytes=0-31'}});return [r.status,r.headers.get('Content-Range'),(await r.arrayBuffer()).byteLength]}""")
+        assert media==[206,'bytes 0-31/1309940',32],media
+        await shelf.click(position={'x':area['x'],'y':area['y']})
+        await room.locator('#readBook').click()
+        await room.locator('#clock').wait_for()
+        await room.locator('#fireSound').click()
+        await page.wait_for_function("document.querySelector('#readingFireSound')?.readyState>=2 && !document.querySelector('#readingFireSound').paused && document.querySelector('#readingFireSound').currentTime>.15")
+        assert await page.evaluate("document.getElementById('readingFireSound').loop")
+        await room.locator('#reset').click()
+        await room.locator('#finishedSkip').click()
+        assert await page.evaluate("document.getElementById('readingFireSound').paused")
+        await room.locator('#dismiss').click()
+        await page.click('.rdot[data-pane="1"]')
         await room.locator('#enter').click()
         await room.locator('#leave').click()
         await room.locator('#toRoom').click()
         await room.locator('#roomExit').click()
+        await page.click('[data-home=close]')
         await page.reload()
         assert (await state())['lib']['books'][0]['pos']==7
+        assert len((await state())['lib']['readTime']['sessions'])==2
         assert not errs,errs
-        print('PASS room, timer, rack, pages, library launch, greenhouse, navigation, reload')
+        print('PASS v62.6 timer, history, page progress, rewards, optional offline MP3, greenhouse and reload')
+        # Upgrade a second, nonempty old v62.5 library with real-shaped data,
+        # not preview fixtures.  Existing achievements, balance and progress survive.
+        oldLib=Path("dist/upgrade-lib")
+        oldLib.mkdir(exist_ok=True)
+        subprocess.run(["tar","xf","/tmp/sova-old.tar","-C",str(oldLib)],check=True)
+        uc=await b.new_context(viewport={"width":390,"height":844},locale='ru-RU',timezone_id='Europe/Moscow',has_touch=True,is_mobile=True)
+        u=await uc.new_page();u.on("pageerror",lambda e: errs.append(str(e)))
+        await u.goto("http://127.0.0.1:8765/upgrade-lib/")
+        await u.wait_for_function("!!navigator.serviceWorker.controller")
+        await u.evaluate("""()=>{
+          const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;
+          Object.assign(s,{toured:true,onboarded:true,owlName:'Сохранить',feathers:93,medals:{tasks:[1,5,10],read:[1,5]},lightsOff:true,
+            lib:{key:17,norm:10,books:[{id:'keep-paper',title:'Сохранённая книга',kind:'paper',status:'reading',pos:37,pages:240,author:'Автор',notes:'Заметка'},{id:'keep-digital',title:'Электронная',kind:'ebook',status:'want',pos:0,pages:200}],shelves:3,log:{[d]:9},logs:3,streak:5,fireDay:d,free:false},xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]}});
+          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.5';
+        }""")
+        await u.reload()
+        await u.locator('#homeRoom').wait_for()
+        before=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
+        assert before['lib']['books'][0]['pos']==37 and before['lib']['books'][1]['id']=='keep-digital'
+        assert 'readTime' not in before['lib']
+        await u.evaluate("window.oldController=navigator.serviceWorker.controller")
+        shutil.copytree("dist/sofia",oldLib,dirs_exist_ok=True)
+        await u.evaluate("async()=>{await (await navigator.serviceWorker.ready).update()}")
+        await u.wait_for_function("navigator.serviceWorker.controller!==window.oldController")
+        await uc.set_offline(True)
+        await u.reload()
+        await u.locator('#releaseNews').wait_for()
+        assert 'v62.6' in await u.locator('#releaseNews').inner_text()
+        await u.locator('#newsOK').click()
+        after=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
+        prev=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")
+        for key in ['lib','medals','feathers','lightsOff','xmas','owlName']:
+            assert after[key]==before[key],key
+            assert prev[key]==before[key],key
+        assert 'readTime' not in after['lib']
+        ur=u.frame_locator('#homeRoom')
+        await ur.locator('[data-room-row="0"] .fixedSpine:nth-of-type(4)').tap()
+        await ur.locator('#readHistory').tap()
+        assert '0 с' in await ur.locator('#calMonthTotal').inner_text()
+        await ur.locator('#histBack').tap();await ur.locator('#readBook').tap()
+        await ur.locator('#clock').wait_for()
+        assert await ur.locator('#fireSound').get_attribute('aria-pressed')=='false'
+        assert await u.locator('#readingFireSound').count()==0
+        await u.reload();await ur.locator('#clock').wait_for()
+        assert await ur.locator('#fireSound').get_attribute('aria-pressed')=='false'
+        await ur.locator('#reset').tap();await ur.locator('#finishedSkip').tap()
+        end=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
+        assert end['lib']['books']==before['lib']['books'] and end['medals']==before['medals'] and end['feathers']==before['feathers']
+        assert len(end['lib']['readTime']['sessions'])==1 and end['lib']['readTime']['active'] is None
+        assert not errs,errs
+        print('PASS exact v62.5 library, achievements, balance, ornaments and pre-upgrade backup survive offline update; no old minutes invented')
+        await uc.close()
         await b.close()
 asyncio.run(main())
 
 
-if open('candidate.sha').read().strip()=='6fd23906cc4635ba0ee155098d5e2a1bed2d2c62':
+if os.path.exists('candidate.sha') and open('candidate.sha').read().strip()=='6fd23906cc4635ba0ee155098d5e2a1bed2d2c62':
     import subprocess,sys
     subprocess.run([sys.executable,'tests/compare62.py'],check=True)
 
