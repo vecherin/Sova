@@ -386,7 +386,7 @@
       </div>
       </div>
       <div class="room-dots" id="roomDots"><button class="rdot" type="button" data-pane="2" aria-label="Лавка Марса"></button><button class="rdot on" type="button" data-pane="0" aria-label="Сова" aria-current="true"></button><button class="rdot" type="button" data-pane="1" aria-label="Окно и горшок"></button></div>
-      <p class="bubble" id="bubble" role="button" tabindex="0" aria-live="polite"><span class="who" id="owlName">Сова</span><span id="say"></span><span id="marsSay" hidden></span></p>
+      <p class="bubble" id="bubble" role="button" tabindex="0" aria-live="polite"><span class="bubble-copy" id="bubbleCopy"><span class="who" id="owlName">Сова</span><span id="say"></span><span id="marsSay" hidden></span></span></p>
     </section>
 
     <section class="shopsec" id="shopSec" aria-label="Товары лавки" hidden>
@@ -1165,7 +1165,7 @@
 @keyframes throb{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
 @keyframes bristle{35%{scale:1.07}}
 #lifeBob{transform-origin:110px 196px}#roomBelly{transform-origin:110px 158px}
-#roomYarn{cursor:pointer;touch-action:manipulation}.yarn-ball{transform-box:fill-box;transform-origin:center}
+#roomYarn{cursor:pointer;touch-action:manipulation;outline:none}#roomYarn:focus-visible #yarnHomeHit{stroke:#f8cc75;stroke-width:1.75;stroke-dasharray:3 3}.yarn-ball{transform-box:fill-box;transform-origin:center}
 .yarn-thread{stroke-dasharray:48;stroke-dashoffset:48}.life-thread{stroke-dasharray:420;stroke-dashoffset:420;opacity:0;pointer-events:none}
 @keyframes breath{0%,100%{transform:scale(1)}45%{transform:scale(1.012,1.022)}}
 @keyframes breathSleep{0%,100%{transform:scale(1)}50%{transform:scale(1.022,1.034)}}
@@ -1210,6 +1210,8 @@
 #roomYarn.roll .yarn-ball{animation:yarnRoll 1.25s cubic-bezier(.3,.9,.4,1)}
 #roomYarn.roll .yarn-thread{animation:yarnThread 1.25s cubic-bezier(.3,.9,.4,1)}
 #roomYarn.nudge .yarn-ball{animation:yarnNudge .6s ease-in-out}
+#bird[data-yarn-play] :is(#lifeBob,#lifeReact,.life-head,.life-look,.life-wing-l,.life-wing-r,.joy,#roomSmile,.ear-l,.ear-r){animation:none!important}
+#bird[data-yarn-play] .joy{opacity:0!important}
 #bird[data-standing][data-reaction="tangle"] .life-thread{animation:tangleIn 2.4s ease forwards}
 #bird[data-standing]:is([data-mood="happy"],[data-mood="cozy"]):is([data-reaction="poke"],[data-reaction="tickle"],[data-reaction="eat"],[data-reaction="heal"],[data-reaction="tangle"]) .joy{animation:none;opacity:0}
 #bird[data-standing]:is([data-mood="happy"],[data-mood="cozy"]):not([data-reaction=""])[data-reaction] #roomSmile{animation:none}
@@ -1480,7 +1482,7 @@ main header #again{display:none}
 &lt;ellipse id="birdShadow" fill="url(#shadow)" rx="93" ry="18"/&gt;
 &lt;defs&gt;&lt;radialGradient id="oA-body" cx="38%" cy="28%" r="80%"&gt;&lt;stop offset="0" style="stop-color:color-mix(in srgb,var(--owl) 78%,#fff)"/&gt;&lt;stop offset=".55" style="stop-color:var(--owl)"/&gt;&lt;stop offset="1" style="stop-color:var(--owl-dark)"/&gt;&lt;/radialGradient&gt;&lt;radialGradient id="oA-belly" cx="50%" cy="35%" r="70%"&gt;&lt;stop offset="0" style="stop-color:color-mix(in srgb,var(--belly) 70%,#fff)"/&gt;&lt;stop offset="1" style="stop-color:var(--belly)"/&gt;&lt;/radialGradient&gt;&lt;radialGradient id="oA-disc" cx="50%" cy="40%" r="65%"&gt;&lt;stop offset="0" style="stop-color:color-mix(in srgb,var(--face) 60%,#fff)"/&gt;&lt;stop offset="1" style="stop-color:var(--face)"/&gt;&lt;/radialGradient&gt;&lt;linearGradient id="oA-wing" x1="0" y1="0" x2="0" y2="1"&gt;&lt;stop offset="0" style="stop-color:var(--owl)"/&gt;&lt;stop offset="1" style="stop-color:var(--owl-dark)"/&gt;&lt;/linearGradient&gt;&lt;/defs&gt;
 &lt;g id="awayNote" opacity="0" pointer-events="none" transform="translate(204 515) rotate(-8)"&gt;&lt;rect width="59" height="38" rx="4" fill="#e1ae6d" stroke="#674231" stroke-width="2"/&gt;&lt;rect x="3" y="3" width="53" height="32" rx="3" fill="#f3d09d"/&gt;&lt;path d="M5 7l24 17L54 7" fill="none" stroke="#9e6842" stroke-width="2"/&gt;&lt;path d="M29 22q-9-6-4-10l4 2 4-2q5 4-4 10" fill="#b86553"/&gt;&lt;/g&gt;
-&lt;g id="roomYarn" tabindex="0" style="display:none" transform="translate(322 594) scale(1.05)" data-act="yarn" role="button" aria-label="Клубок — поиграть с совой"&gt;&lt;circle r="22" fill="transparent"/&gt;&lt;path class="yarn-thread" d="M-6 12 Q14 16 40 12" stroke="#D9A79A" stroke-width="2" fill="none" stroke-linecap="round"/&gt;&lt;g class="yarn-ball"&gt;&lt;circle r="14" fill="#D9A79A"/&gt;&lt;path d="M-12 -5 q12 8 24 0 M-13 4 q13 8 26 0 M-5 -13 q8 13 3 26 M5 -13 q-7 12 -2 26" stroke="#BE8577" stroke-width="1.5" fill="none"/&gt;&lt;path class="yarn-end" d="M10 9 q8 3 10 9" stroke="#D9A79A" stroke-width="2" fill="none" stroke-linecap="round"/&gt;&lt;/g&gt;&lt;/g&gt;
+&lt;g id="roomYarn" tabindex="0" style="display:none" data-act="yarn" role="button" aria-label="Клубок — поиграть с совой"&gt;&lt;circle id="yarnHomeHit" cx="300" cy="609" r="29" fill="transparent"/&gt;&lt;ellipse id="yarnShadow" cx="300" cy="631" rx="19" ry="4" fill="#37252c" opacity=".28" pointer-events="none"/&gt;&lt;path id="yarnLoose" d="" stroke="#d9a79a" stroke-width="2.3" fill="none" stroke-linecap="round" opacity="0" pointer-events="none"/&gt;&lt;g id="yarnTravel" transform="translate(300 609) scale(1.75 1.75) "&gt;&lt;g id="yarnSpin"&gt;&lt;g class="yarn-ball"&gt;&lt;circle r="14" fill="#D9A79A"/&gt;&lt;circle r="13.2" fill="none" stroke="#bf8577" stroke-width=".8" opacity=".7"/&gt;&lt;path d="M-12 -5 q12 8 24 0 M-13 4 q13 8 26 0 M-5 -13 q8 13 3 26 M5 -13 q-7 12 -2 26" stroke="#BE8577" stroke-width="1.5" fill="none"/&gt;&lt;path d="M-8 -9Q-3 -13 3 -12" stroke="#f1c5b5" fill="none" stroke-linecap="round" opacity=".65"/&gt;&lt;path class="yarn-end" d="M10 9 q8 3 10 9" stroke="#D9A79A" stroke-width="1.6" fill="none" stroke-linecap="round"/&gt;&lt;/g&gt;&lt;/g&gt;&lt;circle r="14" fill="transparent"/&gt;&lt;/g&gt;&lt;/g&gt;
 &lt;g id="rockOwl"&gt;&lt;g id="bird"&gt;
 &lt;g id="lifeCheer"&gt;&lt;g id="lifeReact"&gt;&lt;g id="lifeBob"&gt;&lt;g id="body"&gt;
 &lt;g class="puff"&gt;&lt;path d="M110.0 34.0 A13.1 13.1 0 0 1 135.3 38.8 A13.3 13.3 0 0 1 157.6 52.5 A13.6 13.6 0 0 1 174.1 73.5 A13.9 13.9 0 0 1 182.9 99.3 A14.0 14.0 0 0 1 182.9 126.7 A13.9 13.9 0 0 1 174.1 152.5 A13.6 13.6 0 0 1 157.6 173.5 A13.3 13.3 0 0 1 135.3 187.2 A13.1 13.1 0 0 1 110.0 192.0 A13.1 13.1 0 0 1 84.7 187.2 A13.3 13.3 0 0 1 62.4 173.5 A13.6 13.6 0 0 1 45.9 152.5 A13.9 13.9 0 0 1 37.1 126.7 A14.0 14.0 0 0 1 37.1 99.3 A13.9 13.9 0 0 1 45.9 73.5 A13.6 13.6 0 0 1 62.4 52.5 A13.3 13.3 0 0 1 84.7 38.8 A13.1 13.1 0 0 1 110.0 34.0Z" fill="var(--owl-dark)" /&gt;&lt;path d="M121.8 41.1 A12.2 12.2 0 0 1 144.0 49.8 A12.4 12.4 0 0 1 162.1 66.1 A12.7 12.7 0 0 1 173.9 88.0 A12.9 12.9 0 0 1 178.0 113.0 A12.9 12.9 0 0 1 173.9 138.0 A12.7 12.7 0 0 1 162.1 159.9 A12.4 12.4 0 0 1 144.0 176.2 A12.2 12.2 0 0 1 121.8 184.9 A12.0 12.0 0 0 1 98.2 184.9 A12.2 12.2 0 0 1 76.0 176.2 A12.4 12.4 0 0 1 57.9 159.9 A12.7 12.7 0 0 1 46.1 138.0 A12.9 12.9 0 0 1 42.0 113.0 A12.9 12.9 0 0 1 46.1 88.0 A12.7 12.7 0 0 1 57.9 66.1 A12.4 12.4 0 0 1 76.0 49.8 A12.2 12.2 0 0 1 98.2 41.1 A12.0 12.0 0 0 1 121.8 41.1Z" fill="var(--owl)" /&gt;&lt;/g&gt;
@@ -1505,8 +1507,8 @@ main header #again{display:none}
 &lt;path d="M88 87q8 9 16 0m12 0q8 9 16 0m-32 22q10 10 20 0m-32 21q8 9 16 0m12 0q8 9 16 0" stroke="#6d4331" stroke-width="3" fill="none" stroke-linecap="round"/&gt;&lt;/g&gt;
 &lt;g id="crown"&gt;&lt;g class="head-b"&gt;&lt;g class="tuft tuft-l"&gt;&lt;g class="ear-l"&gt;&lt;path d="M64 70 C58 52 58 36 64 22 C70 34 80 44 94 50 C84 56 72 62 64 70 Z" fill="var(--owl-dark)"/&gt;&lt;/g&gt;&lt;/g&gt;&lt;g class="tuft tuft-r"&gt;&lt;g class="ear-r"&gt;&lt;path d="M156 70 C162 52 162 36 156 22 C150 34 140 44 126 50 C136 56 148 62 156 70 Z" fill="var(--owl-dark)"/&gt;&lt;/g&gt;&lt;/g&gt;&lt;/g&gt;&lt;g class="ruffle" fill="var(--owl-dark)"&gt;&lt;path d="M101 43 Q91 35 93 25 Q103 29 107 40 Z"/&gt;&lt;path d="M105 41 Q103 27 110 19 Q117 27 115 41 Z"/&gt;&lt;path d="M113 40 Q117 29 127 25 Q129 35 119 43 Z"/&gt;&lt;/g&gt;&lt;/g&gt;
 &lt;g id="profile"&gt;&lt;path d="M131 58Q166 50 170 86Q170 119 141 123Q111 119 115 89Q116 66 131 58" fill="url(#oA-disc)"/&gt;&lt;ellipse cx="149" cy="90" rx="13" ry="18" fill="#fff3cd"/&gt;&lt;ellipse cx="153" cy="91" rx="9" ry="14" fill="#392129"/&gt;&lt;circle cx="156" cy="85" r="4" fill="white"/&gt;&lt;path d="M164 95Q181 98 174 111L161 105Z" fill="#ffb236" stroke="#854029"/&gt;&lt;/g&gt;
-&lt;g id="flank"&gt;&lt;path d="M89 119Q108 105 127 129Q134 158 89 179Q80 181 83 171Q70 175 76 162Q62 164 89 119" fill="url(#oA-wing)"/&gt;&lt;path d="M87 136q7 12 16 1m-21 13q6 10 14 2" stroke="#d99a60" fill="none" stroke-width="3"/&gt;&lt;/g&gt;&lt;g id="face"&gt;&lt;path d="M110 62 C96 52 68 54 60 78 C52 102 64 124 88 125 C99 125 106 121 110 116 C114 121 121 125 132 125 C156 124 168 102 160 78 C152 54 124 52 110 62 Z" fill="url(#oA-disc)" stroke="var(--owl-dark)" stroke-opacity=".35" stroke-width="2"/&gt;&lt;g class="eye eye-l"&gt;&lt;circle cx="88" cy="96" r="19" fill="var(--eye)"/&gt;&lt;g class="pupil-g"&gt;&lt;g class="life-look"&gt;&lt;g class="pupil"&gt;&lt;circle cx="89" cy="97" r="14" fill="var(--pupil)"/&gt;&lt;circle cx="94" cy="91.5" r="4.2" fill="#fff"/&gt;&lt;circle cx="84.5" cy="102" r="2" fill="#fff" opacity=".75"/&gt;&lt;g class="beg"&gt;&lt;circle cx="88" cy="95" r="16.5" fill="var(--pupil)" /&gt;&lt;circle cx="93" cy="89" r="6" fill="var(--eye)" /&gt;&lt;circle cx="83.5" cy="100" r="3" fill="var(--eye)" /&gt;&lt;/g&gt;
-&lt;/g&gt;&lt;/g&gt;&lt;/g&gt;&lt;/g&gt;&lt;path class="shut" d="M75 98 q13 10 26 0" stroke="#3a241b" stroke-width="4" fill="none" stroke-linecap="round"/&gt;&lt;g class="eye eye-r"&gt;&lt;circle cx="132" cy="96" r="19" fill="var(--eye)"/&gt;&lt;g class="pupil-g"&gt;&lt;g class="life-look"&gt;&lt;g class="pupil"&gt;&lt;circle cx="131" cy="97" r="14" fill="var(--pupil)"/&gt;&lt;circle cx="136" cy="91.5" r="4.2" fill="#fff"/&gt;&lt;circle cx="126.5" cy="102" r="2" fill="#fff" opacity=".75"/&gt;&lt;g class="beg"&gt;&lt;circle cx="132" cy="95" r="16.5" fill="var(--pupil)" /&gt;&lt;circle cx="137" cy="89" r="6" fill="var(--eye)" /&gt;&lt;circle cx="127.5" cy="100" r="3" fill="var(--eye)" /&gt;&lt;/g&gt;
+&lt;g id="flank"&gt;&lt;path d="M89 119Q108 105 127 129Q134 158 89 179Q80 181 83 171Q70 175 76 162Q62 164 89 119" fill="url(#oA-wing)"/&gt;&lt;path d="M87 136q7 12 16 1m-21 13q6 10 14 2" stroke="#d99a60" fill="none" stroke-width="3"/&gt;&lt;/g&gt;&lt;g id="face"&gt;&lt;path d="M110 62 C96 52 68 54 60 78 C52 102 64 124 88 125 C99 125 106 121 110 116 C114 121 121 125 132 125 C156 124 168 102 160 78 C152 54 124 52 110 62 Z" fill="url(#oA-disc)" stroke="var(--owl-dark)" stroke-opacity=".35" stroke-width="2"/&gt;&lt;g class="eye eye-l"&gt;&lt;defs&gt;&lt;clipPath id="normalEyel"&gt;&lt;circle cx="88" cy="96" r="19"/&gt;&lt;/clipPath&gt;&lt;/defs&gt;&lt;circle cx="88" cy="96" r="19" fill="var(--eye)"/&gt;&lt;g class="pupil-g" clip-path="url(#normalEyel)"&gt;&lt;g class="life-look"&gt;&lt;g class="pupil"&gt;&lt;circle cx="89" cy="97" r="14" fill="var(--pupil)"/&gt;&lt;circle cx="94" cy="91.5" r="4.2" fill="#fff"/&gt;&lt;circle cx="84.5" cy="102" r="2" fill="#fff" opacity=".75"/&gt;&lt;g class="beg"&gt;&lt;circle cx="88" cy="95" r="16.5" fill="var(--pupil)" /&gt;&lt;circle cx="93" cy="89" r="6" fill="var(--eye)" /&gt;&lt;circle cx="83.5" cy="100" r="3" fill="var(--eye)" /&gt;&lt;/g&gt;
+&lt;/g&gt;&lt;/g&gt;&lt;/g&gt;&lt;/g&gt;&lt;path class="shut" d="M75 98 q13 10 26 0" stroke="#3a241b" stroke-width="4" fill="none" stroke-linecap="round"/&gt;&lt;g class="eye eye-r"&gt;&lt;defs&gt;&lt;clipPath id="normalEyer"&gt;&lt;circle cx="132" cy="96" r="19"/&gt;&lt;/clipPath&gt;&lt;/defs&gt;&lt;circle cx="132" cy="96" r="19" fill="var(--eye)"/&gt;&lt;g class="pupil-g" clip-path="url(#normalEyer)"&gt;&lt;g class="life-look"&gt;&lt;g class="pupil"&gt;&lt;circle cx="131" cy="97" r="14" fill="var(--pupil)"/&gt;&lt;circle cx="136" cy="91.5" r="4.2" fill="#fff"/&gt;&lt;circle cx="126.5" cy="102" r="2" fill="#fff" opacity=".75"/&gt;&lt;g class="beg"&gt;&lt;circle cx="132" cy="95" r="16.5" fill="var(--pupil)" /&gt;&lt;circle cx="137" cy="89" r="6" fill="var(--eye)" /&gt;&lt;circle cx="127.5" cy="100" r="3" fill="var(--eye)" /&gt;&lt;/g&gt;
 &lt;/g&gt;&lt;/g&gt;&lt;/g&gt;&lt;/g&gt;&lt;path class="shut" d="M119 98 q13 10 26 0" stroke="#3a241b" stroke-width="4" fill="none" stroke-linecap="round"/&gt;&lt;ellipse class="blush" cx="69" cy="115" rx="8.5" ry="5.5" fill="var(--red)" fill-opacity=".42"/&gt;&lt;ellipse class="blush" cx="151" cy="115" rx="8.5" ry="5.5" fill="var(--red)" fill-opacity=".42"/&gt;&lt;path class="beak" id="beakClosed" d="M110 106 L101 114 L110 128 L119 114 Z" fill="var(--beak)"/&gt;
 &lt;g id="beakOpen" opacity="0" pointer-events="none"&gt;&lt;path d="M110 106l-9 8 9 4 9-4Z" fill="var(--beak)"/&gt;&lt;ellipse cx="110" cy="120" rx="8" ry="5.5" fill="#6e3428"/&gt;&lt;path d="M103 122q7 3 14 0l-7 8Z" fill="var(--beak)"/&gt;&lt;/g&gt;
 &lt;g id="roomSmile" opacity="0" pointer-events="none" fill="none" stroke="#43271d" stroke-width="4" stroke-linecap="round"&gt;&lt;path d="M75 98q13-12 26 0m18 0q13-12 26 0"/&gt;&lt;/g&gt;
@@ -1522,7 +1524,7 @@ main header #again{display:none}
 &lt;circle cx="110" cy="16" r="11" fill="#FFFBF2" /&gt;&lt;circle cx="106" cy="13" r="3" fill="#fff" opacity=".8" /&gt;&lt;/g&gt;
 
 &lt;g id="specs" stroke="#60362a" stroke-width="3" fill="#ffe5a0" fill-opacity=".08"&gt;&lt;circle cx="87" cy="100" r="20"/&gt;&lt;circle cx="133" cy="100" r="20"/&gt;&lt;path d="M107 98q3-4 6 0M67 98l-12-6m98 6 12-6"/&gt;&lt;path d="M71 94q4-10 15-10m31 10q4-10 15-10" fill="none" stroke="#ffd689" stroke-width="2"/&gt;&lt;/g&gt;&lt;/g&gt;&lt;/g&gt;
-&lt;g id="foot0" fill="var(--beak)"&gt;&lt;ellipse cx="90" cy="194" rx="5" ry="4"/&gt;&lt;ellipse cx="97" cy="195" rx="5" ry="4"/&gt;&lt;/g&gt;&lt;g id="foot1" fill="var(--beak)"&gt;&lt;ellipse cx="123" cy="195" rx="5" ry="4"/&gt;&lt;ellipse cx="130" cy="194" rx="5" ry="4"/&gt;&lt;/g&gt;&lt;g id="tailFront" opacity="0" pointer-events="none"&gt;&lt;defs&gt;&lt;linearGradient id="oA-tail" x1="0" x2="0" y1="0" y2="1"&gt;&lt;stop offset="0" style="stop-color:color-mix(in srgb,var(--owl) 48%,var(--owl-dark))"/&gt;&lt;stop offset="1" style="stop-color:var(--owl-dark)"/&gt;&lt;/linearGradient&gt;&lt;/defs&gt;&lt;g id="tailFeathers"&gt;&lt;path d="M88 178q-4 28 13 28l8-5q10 15 19-2l5-21Q111 174 88 178Z" fill="url(#oA-tail)"/&gt;&lt;/g&gt;&lt;/g&gt;
+&lt;g id="foot0" fill="var(--beak)"&gt;&lt;ellipse cx="90" cy="194" rx="5" ry="4"/&gt;&lt;ellipse cx="97" cy="195" rx="5" ry="4"/&gt;&lt;/g&gt;&lt;path id="yarnKickLeg" opacity="0" fill="none" stroke="var(--beak)" stroke-linecap="round" stroke-width="5" pointer-events="none"/&gt;&lt;g id="foot1" fill="var(--beak)"&gt;&lt;ellipse cx="123" cy="195" rx="5" ry="4"/&gt;&lt;ellipse cx="130" cy="194" rx="5" ry="4"/&gt;&lt;/g&gt;&lt;g id="tailFront" opacity="0" pointer-events="none"&gt;&lt;defs&gt;&lt;linearGradient id="oA-tail" x1="0" x2="0" y1="0" y2="1"&gt;&lt;stop offset="0" style="stop-color:color-mix(in srgb,var(--owl) 48%,var(--owl-dark))"/&gt;&lt;stop offset="1" style="stop-color:var(--owl-dark)"/&gt;&lt;/linearGradient&gt;&lt;/defs&gt;&lt;g id="tailFeathers"&gt;&lt;path d="M88 178q-4 28 13 28l8-5q10 15 19-2l5-21Q111 174 88 178Z" fill="url(#oA-tail)"/&gt;&lt;/g&gt;&lt;/g&gt;
 &lt;/g&gt;&lt;/g&gt;&lt;/g&gt;&lt;g class="suitcase" opacity="0"&gt;&lt;path d="M168 150 q0 -9 9 -9 h8 q9 0 9 9" fill="none" stroke="#5A3C28" stroke-width="3.4" /&gt;&lt;rect x="158" y="150" width="46" height="34" rx="6" fill="#B9822F" /&gt;&lt;rect x="158" y="150" width="46" height="34" rx="6" fill="none" stroke="#7A5236" stroke-width="2" /&gt;
 &lt;path d="M170 150 v34 M192 150 v34" stroke="#7A5236" stroke-width="3" /&gt;&lt;rect x="176" y="163" width="10" height="7" rx="1.5" fill="#E2B54A" /&gt;&lt;circle cx="166" cy="176" r="4" fill="#C0654A" /&gt;&lt;path d="M196 156 l4 4" stroke="#F3DFC1" stroke-width="2" stroke-linecap="round" /&gt;&lt;/g&gt;
 
@@ -1618,13 +1620,26 @@ $('firewood').setAttribute('aria-label',bridge.logs?'Поленница: пол�
 if(bridge.fire!=='lit')all('.flame,#sparks,#fireLight').forEach(n=&gt;n.style.display='none')
 const speciesIndex=k=&gt;[0,1,3,4,2][k]??2
 
-const ball=$('roomYarn')
-function playBall(){
- if(!bridge.inline||reading||book||!bridge.hasYarn)return;
- const kind=bridge.yarn();if(!kind)return
- ball.classList.remove('roll','nudge');void ball.getBoundingClientRect();ball.classList.add(kind)
+const ball=$('roomYarn');$('camera').append(ball) // foreground: the ball rolls on the rug, in front of the toes.
+const yarnBase={x:300,y:609,r:24.5},yarnDur=[4.65,4.2,6.17];let yarnGame=null,yarnReduced=null;
+function cancelYarn(){
+ if(!yarnGame&amp;&amp;!yarnReduced)return;
+ yarnGame=null;if(yarnReduced!==null){clearTimeout(yarnReduced);yarnReduced=null}
+ $('bird').removeAttribute('data-yarn-play');ball.removeAttribute('aria-busy');ball.removeAttribute('data-variant');window.frameElement.classList.remove('yarnPlaying');if(expression.kind==='yarn-scene'){expression={kind:'',start:0,duration:0};$('bird').dataset.reaction=''}
+ tr('yarnTravel',move(yarnBase.x,yarnBase.y,1.75));tr('yarnSpin','');attr('yarnShadow','cx',yarnBase.x);attr('yarnShadow','cy',yarnBase.y+22);attr('yarnShadow','rx',19);op('yarnShadow',.28);op('yarnLoose',0);
 }
-ball.onclick=playBall;ball.onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();playBall()}}
+function playBall(){
+ if(!bridge.inline||reading||book||route!==3.3||!bridge.hasYarn||yarnGame||yarnReduced!==null||!roomCanRun())return;
+ const variant=Math.floor(Math.random()*3),duration=motion.matches?.7:yarnDur[variant];
+ window.frameElement.classList.add('yarnPlaying');const kind=bridge.yarn(duration*1000);if(!kind){window.frameElement.classList.remove('yarnPlaying');return;}
+ ball.classList.remove('nudge');
+ if(kind==='nudge'){window.frameElement.classList.remove('yarnPlaying');void ball.getBoundingClientRect();ball.classList.add('nudge');return}
+ if(motion.matches){yarnReduced=setTimeout(()=&gt;{cancelYarn();interactionWake()},750);return}
+ // The entire clip uses the existing scene loop, never an additional RAF.
+ const vb=stage.viewBox.baseVal;yarnGame={variant,start:now(),exit:Math.max(yarnBase.x+75,vb.x+vb.width+yarnBase.r+38)};
+ ball.setAttribute('aria-busy','true');ball.dataset.variant=String(variant+1);$('bird').setAttribute('data-yarn-play','');interactionWake()
+}
+ball.onclick=e=&gt;{if(e.detail||e.pointerType)ball.blur();playBall()};ball.onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();playBall()}}
 function refreshRoom(){
  const strand=$('strand'),fir=$('fir')
  strand?.classList.toggle('off',!!bridge.dark)
@@ -1667,7 +1682,7 @@ function layout(){
  const aspect=stage.clientWidth/stage.clientHeight,w=Math.max(397,516*aspect),h=w/aspect
  const readShift=(w&lt;500&amp;&amp;document.querySelector('main').classList.contains('timerRoom'))?16:0
  const cx=bridge.season?Math.max(235,Math.min(265,265-(w-445)*.32))+readShift:210
- stage.setAttribute('viewBox',[cx-w/2,409-h/2,w,h].join(' '))
+ stage.setAttribute('viewBox',[cx-w/2,409-h/2,w,h].join(' '));const hit=$('yarnHomeHit');if(hit)hit.setAttribute('r',Math.max(29,22*w/stage.clientWidth))
 }
 new ResizeObserver(layout).observe(stage);layout()
 const now=()=&gt;performance.now()/1000
@@ -1764,14 +1779,60 @@ function syncMotion(){
  // All SMIL snowflakes are in the window pane, outside the living-room camera.
  const smilPause=paused||!windowSceneryVisible
  if(stageSmilPaused!==smilPause){stageSmilPaused=smilPause;if(smilPause)stage.pauseAnimations?.();else stage.unpauseAnimations?.()}
- if(park)stopFrame();else if(raf===null&amp;&amp;idleFrame===null)raf=requestAnimationFrame(frame)
+ if(park){cancelYarn();stopFrame()}else if(raf===null&amp;&amp;idleFrame===null)raf=requestAnimationFrame(frame)
  clockTick()
+}
+function yarnPose(t){
+ if(!yarnGame)return null;
+ const {variant,start,exit}=yarnGame,a=t-start,dur=yarnDur[variant];
+ if(a&gt;=dur){cancelYarn();return null}
+ const {x:home,y:floor,r}=yarnBase,left=126,tossSpin=-(home-left)/r*180/pi;
+ const p={x:home,y:floor,rot:0,sx:1,sy:1,foot:0,wingL:0,wingR:0,sway:0,smile:0,ears:0,gazeX:0,gazeY:0,thread:0,threadDir:1};
+ const out=(v)=&gt;1-(1-clamp(v))**2.25,delta=(a,b)=&gt;clamp((t-start-a)/(b-a)),lerp=(a,b,f)=&gt;a+(b-a)*f;
+ const bounce=delta(0,.43);p.y-=35*4*bounce*(1-bounce);p.rot=13*sin(pi*bounce);const land=pulse(a,.39,.45,.48,.56);p.sy=1-.12*land;p.sx=1+.09*land;
+ let happy=dur-.68,wait=false;
+ if(variant===0){
+   p.foot=pulse(a,.65,1.08,1.17,1.45);p.sway=-4*p.foot;
+   if(a&gt;=1.12&amp;&amp;a&lt;2.22){const f=out(delta(1.12,2.22));p.x=lerp(home,exit,f);p.rot=(p.x-home)/r*180/pi;p.y-=7*sin(pi*delta(1.12,1.48))}
+   else if(a&gt;=2.22&amp;&amp;a&lt;2.78){p.x=exit;p.rot=(exit-home)/r*180/pi;wait=true}
+   else if(a&gt;=2.78){p.x=lerp(exit,home,out(delta(2.78,3.98)));p.rot=(p.x-home)/r*180/pi}
+ }else if(variant===1){
+   p.wingR=pulse(a,.61,1.0,1.17,1.42);p.wingL=pulse(a,1.7,2.15,2.32,2.63);p.sway=3*(p.wingR-p.wingL);
+   if(a&gt;=1.04&amp;&amp;a&lt;2.17){p.x=lerp(home,left,out(delta(1.04,2.17)));p.rot=(p.x-home)/r*180/pi;p.y+=5*sin(pi*delta(1.04,2.17));}
+   else if(a&gt;=2.17&amp;&amp;a&lt;2.34){p.x=left;p.rot=(left-home)/r*180/pi}
+   else if(a&gt;=2.34){p.x=lerp(left,home,out(delta(2.34,3.52)));p.rot=(p.x-home)/r*180/pi;p.y+=5*sin(pi*delta(2.34,3.52));}
+ }else{
+   p.wingR=pulse(a,.65,1.08,1.22,1.53);p.wingL=pulse(a,2.48,3.00,3.18,3.44);p.sway=3*(p.wingR-p.wingL);
+   if(a&gt;=1.12&amp;&amp;a&lt;2.50){
+     const f=delta(1.12,2.50);
+     // Arc clears the actual owl's ears (world y≈273) by the full radius.
+     // Ease sideways progress so ascent/descent stay outside the face until above it.
+     p.x=lerp(home,left,smooth(f));p.y-=408*4*f*(1-f);p.rot=tossSpin*f;p.thread=62*ease(a,1.12,1.46);p.threadDir=1
+   }
+   else if(a&gt;=2.50&amp;&amp;a&lt;3.13){p.x=left;p.rot=tossSpin;p.y-=13*sin(pi*delta(2.50,2.69));p.thread=62;p.threadDir=1}
+   else if(a&gt;=3.13&amp;&amp;a&lt;4.15){p.x=lerp(left,exit,out(delta(3.13,4.15)));p.rot=tossSpin+(p.x-left)/r*180/pi;p.thread=62;p.threadDir=-1;p.y-=8*sin(pi*delta(3.13,3.45))}
+   else if(a&gt;=4.15&amp;&amp;a&lt;4.44){p.x=exit;p.rot=tossSpin+(exit-left)/r*180/pi;p.thread=62;p.threadDir=-1;wait=true}
+   else if(a&gt;=4.44){const f=out(delta(4.44,5.49));p.x=lerp(exit,home,f);p.rot=tossSpin+(p.x-left)/r*180/pi;p.thread=62*(1-f);p.threadDir=1}
+ }
+ // An open, expectant gaze tracking the actual object, then to the camera.
+ const attention=ease(a,.12,.48)*(1-ease(a,happy-.25,happy+.12));
+ // Actual eyes of the standing rig: x≈210, y≈406 in the camera world.
+ // Follow the ball even when it is off-screen: a roll keeps the gaze below the
+ // horizon; the throw naturally moves it from downward to upward and back.
+ const gx=p.x-210,gy=p.y-(595-1.8*(201-96));
+ const norm=Math.max(80,Math.hypot(gx,gy));p.gazeX=5.1*gx/norm*attention;p.gazeY=5.1*gy/norm*attention;
+ p.smile=pulse(a,happy,happy+.16,dur-.19,dur);p.ears=sin((a-happy)*28)*pulse(a,happy-.02,happy+.12,dur-.27,dur)*8;
+ tr('yarnTravel',move(p.x,p.y,1.75*p.sx,1.75*p.sy));tr('yarnSpin',rot(p.rot));
+ attr('yarnShadow','cx',p.x);attr('yarnShadow','cy',floor+22+Math.max(0,p.y-floor));attr('yarnShadow','rx',19*(1-(floor-p.y)*.0015));op('yarnShadow',.28*(1-clamp((floor-p.y)/165)*.72));
+ if(p.thread&gt;1){let l=p.thread*p.threadDir,L=Math.abs(l),x=p.x,y=p.y;attr('yarnLoose','d',`M${x} ${y+12} Q${x+l*.27} ${y+L*.1} ${x+l*.45} ${y+L*.26} T${x+l*.74} ${y+L*.12} Q${x+l*.91} ${y+L*.03} ${x+l} ${y+L*.26}`);op('yarnLoose',Math.min(1,p.thread/10))}else op('yarnLoose',0);
+ return p
 }
 function quickFrame(t){
  const traveling=reading?(route&gt;0||book&lt;1):route&lt;3.3||book&gt;0
- return traveling||t-arrived&lt;2.4||t-lastTap&lt;1||!!(expression.kind&amp;&amp;t-expression.start&lt;expression.duration)||oldMood!==(bridge.mood||'ok')
+ return !!yarnGame||traveling||t-arrived&lt;2.4||t-lastTap&lt;1||!!(expression.kind&amp;&amp;t-expression.start&lt;expression.duration)||oldMood!==(bridge.mood||'ok')
 }
 bridge.react=(kind,ms,detail)=&gt;{
+ if(kind!=='yarn-scene')cancelYarn();
  // Reset the CSS animation even for two consecutive identical gestures.
  if(bird.dataset.reaction===kind){bird.dataset.reaction='';void bird.getBoundingClientRect()}
  expression={kind,start:now(),duration:ms/1000}
@@ -1862,10 +1923,13 @@ function frame(){
  if(bird.hasAttribute('data-standing')!==standing)bird.toggleAttribute('data-standing',standing)
  const cheer=action==='cheer'||!!(bridge.inline&amp;&amp;parent.document.getElementById('scene')?.classList.contains('cheer'))
  if(bird.hasAttribute('data-cheer')!==cheer)bird.toggleAttribute('data-cheer',cheer)
- const q=emotionalPose(mood,t,reduce,standing)
- const peek=reading||!['ok','happy'].includes(mood)?0:pulse(a,.35,.91,1.71,2.32),wink=reading||mood!=='ok'||greeting!==0?0:pulse(a,.79,.96,1.53,1.71)
+ if(!showYarn||!standing||(reduce&amp;&amp;yarnGame))cancelYarn();
+ const yp=yarnPose(t);const q=emotionalPose(mood,t,reduce,standing)
+ if(yp){q.lookX=yp.gazeX;q.lookY=yp.gazeY;q.drop=yp.gazeY*1.35;q.turn=yp.gazeX*.7;q.tilt=yp.gazeX*.8;q.lean=yp.sway;q.wing=0;q.hop=0;q.shut=0;q.brow=0;q.worry=0;q.tear=0;q.fume=0;q.open=0;q.smile=yp.smile*.94;q.blush=Math.max(.5,yp.smile);q.blink=0}
+ if(reduce&amp;&amp;action==='yarn-scene'){q.smile=.85;q.blush=.85}
+ const peek=yp?0:reading||!['ok','happy'].includes(mood)?0:pulse(a,.35,.91,1.71,2.32),wink=yp||reading||mood!=='ok'||greeting!==0?0:pulse(a,.79,.96,1.53,1.71)
  const wave=greeting===1?peek*(108+16*sin(a*12)):0,bow=greeting===2?peek:0
- const tap=reduce?0:pulse(t-lastTap,0,.18,.54,.92)
+ const tap=reduce||yp?0:pulse(t-lastTap,0,.18,.54,.92)
  const rising=ease(route,0,.44),jump=clamp((route-.44)/.53),land=ease(route,.44,.97)
  const walk=clamp((route-.97)/2.33),steps=walk*6*pi
  const travel=.36*walk+.64*smooth(walk),stride=sin(steps),up=Math.abs(stride)
@@ -1913,8 +1977,11 @@ function frame(){
  op('tailFront',tailScale&gt;0?1:0)
  for(let i=0;i&lt;2;i++){
    const side=i?1:-1,lift=Math.max(0,side*stride)
-   tr('foot'+i,move((i?129:91)+side*(lift*6+sit*4),196-16*lift-7*footfall-3*sit,1+lift*.16,1+lift*.19)+rot(side*(lift*19+sit*12+footfall*13))+move(i?-129:-91,-196))
-   tr(wings[i],rot(-side*(6+(i?wave:0)+51*footfall+14*up+side*14*stride+breath*1.4+tap*13+q.wing),i?157:63,108))
+   const kick=i&amp;&amp;yp?yp.foot:0,reach=yp?(i?yp.wingR:yp.wingL):0;
+   if(i){op('yarnKickLeg',ease(kick,0,.25));if(kick)attr('yarnKickLeg','d',`M131 186 Q${130+11*kick} ${191-3*kick} ${129+19*kick} ${194+3*kick}`)}
+   tr('foot'+i,move((i?129:91)+side*(lift*6+sit*4)+19*kick,196-16*lift-7*footfall-3*sit+3*kick,1+lift*.16,1+lift*.19)+rot(side*(lift*19+sit*12+footfall*13)-14*kick)+move(i?-129:-91,-196))
+   const pivot=i?157:63;
+   tr(wings[i],reach?move(pivot,108)+rot(-side*13*reach)+move(0,0,1,1+.32*reach)+move(-pivot,-108):rot(-side*(6+(i?wave:0)+51*footfall+14*up+side*14*stride+breath*1.4+tap*13+q.wing),pivot,108))
  }
  const pageTime=(readTime+1.3)%5.8
  const flip=reduce||book&lt;1?0:ease(pageTime,4.68,5.63)
@@ -1925,7 +1992,7 @@ function frame(){
  tr('face',move(110+28*sideView-11*book-2*peek+q.turn,92+q.drop+bow*11+readingLook*8+tap*2+3*footfall,1-.15*sideView,1)+rot(tilt)+move(-110,-92))
  tr(rear,$('crown').getAttribute('transform'));
  op('face',1-ease(head,.17,.4))
- const blink=reduce?0:Math.max(pulse(t%4.8,2.24,2.34,2.38,2.49),pulse(t%9.6,2.62,2.69,2.71,2.8))
+ const blink=reduce||yp?0:Math.max(pulse(t%4.8,2.24,2.34,2.38,2.49),pulse(t%9.6,2.62,2.69,2.71,2.8))
  for(let i=0;i&lt;2;i++){
    const shut=nap?(i===1?1-q.sleepPeek:1):Math.max(q.shut,q.smile,q.blink,i?Math.max(blink,wink):blink*(1-wink))
    const cx=i?132:88
@@ -1968,7 +2035,7 @@ function frame(){
  op(moodLayers.roomSnack,q.snack);const snackAt=Math.min(1,Math.max(0,(t-expression.start)/.7))
  tr(moodLayers.roomSnack,move(176-66*snackAt,160-43*snackAt))
  tr(moodLayers.roomBelly,move(110,155,1+q.breath,1+q.breath)+move(-110,-155))
- op(ruffle,.28+.72*q.ruffle);for(const n of tufts){const left=n.classList.contains('tuft-l');tr(n,rot((left?-1:1)*((standing?({sad:34,sleep:16,hungry:14,sulky:10,angry:8}[mood]||0):0)),left?76:144,50))}
+ op(ruffle,.28+.72*q.ruffle);for(const n of tufts){const left=n.classList.contains('tuft-l');tr(n,rot((left?-1:1)*((standing?({sad:34,sleep:16,hungry:14,sulky:10,angry:8}[mood]||0):0)+(yp?.ears||0)),left?76:144,50))}
  for(const n of cheeks)op(n,Math.max(.4,q.blush))
  op('specs',ease(book,.16,.5));tr('specs',move(0,-20*(1-ease(book,.1,.6))))
  const extend=ease(phase,.06,.69),pull=ease(phase,.83,1.51),carry=ease(phase,1.48,2.34)
@@ -2168,6 +2235,7 @@ function place(){
  tr('viewOutside',move(cx,cy-16,scale)+move(-98-14*b-8*sin(pi*b),-164-12*sin(pi*b)+6*b))
 }
 function go(n){
+ if(n!==0)cancelYarn();
  let ticket=++serial,from=depth,start=performance.now(),duration=motion.matches?0:Math.abs(n-from)*(n===2||scene===2?1050:420)
  scene=n
  if(n===0)roomSceneVisible=true

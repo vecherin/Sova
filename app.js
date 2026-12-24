@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='95223f47',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='6fc8c5d5',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -2176,7 +2176,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   // what she may do in each mood: [class on #scene, how long it stays]
   const ACTS={ok:[['i-twitch',800],['i-shuffle',900],['i-peek',2600],['i-blink2',700]],happy:[['i-twitch',800],['i-blink2',700]],
     sad:[['i-sniff',900]],sulky:[['i-glance',2400]],hungry:[['i-bowl',2200]],sick:[['i-sneeze',900]],sleep:[['i-twitch',800],['i-snore',2400]],angry:[]};
-  const ACT_CLS=['poke','tickle','eat','heal','play','tangle','spark','love','fed','yawn','stretch','depart','arrive'].concat(...Object.values(ACTS).map(a=>a.map(x=>x[0])));
+  const ACT_CLS=['poke','tickle','eat','heal','play','tangle','yarn-scene','spark','love','fed','yawn','stretch','depart','arrive'].concat(...Object.values(ACTS).map(a=>a.map(x=>x[0])));
   let actTimer=null,actUntil=0;
   function owlAct(cls,ms,detail){
     const sc=$('scene');sc.classList.remove(...ACT_CLS);void sc.offsetWidth;sc.classList.add(cls);
@@ -2211,7 +2211,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   let yarnN=0,yarnT=0,yarnK=0;
   function yarnRoll(kind){const y=document.querySelector('.decor-yarn');if(!y)return;y.classList.remove('roll','nudge');void y.getBoundingClientRect();y.classList.add(kind);
     clearTimeout(y._t);y._t=setTimeout(()=>y.classList.remove(kind),1200)}
-  function yarnPlay(){
+  function yarnPlay(sceneMs=0){
     const mood=$('scene').dataset.mood,t=performance.now();
     if(t-yarnT>5000)yarnN=0;yarnT=t;
     if(mood==='sleep'){yarnRoll('nudge');return 'Хр-р… Поиграем утром.'}
@@ -2219,8 +2219,8 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(mood==='sulky'){yarnRoll('nudge');return 'Не хочу играть. Я обиделась.'}
     yarnN++;
     // the third tap in a row: she gets tangled in the thread and flops down (Ilya, v55: play like a cat)
-    if(yarnN>=3){yarnN=0;yarnRoll('nudge');owlAct('tangle',2400);return 'Уууух, наигралась!'}
-    yarnRoll('roll');owlAct('play',1100);
+    if(!sceneMs&&yarnN>=3){yarnN=0;yarnRoll('nudge');owlAct('tangle',2400);return 'Уууух, наигралась!'}
+    if(sceneMs){yarnN=0;owlAct('yarn-scene',sceneMs)}else{yarnRoll('roll');owlAct('play',1100)}
     if(mood==='hungry')return 'Поиграла бы ещё, но живот урчит…';
     if(mood==='sad')return yarnN===1?'Ну… разве что чуть-чуть.':'Немного легче стало.';
     return ['Лови!','Ух-ху, покатился!','Ещё разок!','Тыц!'][yarnK++%4];
@@ -3434,9 +3434,10 @@ get mood(){return $('scene').dataset.mood||'ok'},
       dismissCare(){if(inline&&!$('care').hidden)closeCare()},
       get scarf(){return !!S.scarf},
       get hasYarn(){return !!(inline&&S.decor?.yarn&&!S.pause&&!S.gone)},
-      yarn(){
+      yarn(sceneMs=0){
         if(!this.hasYarn||!dialog.open||pane!==0||tourOn)return '';
-        $('say').textContent=yarnPlay();
+        $('say').textContent=yarnPlay(sceneMs);
+        if(sceneMs)return ['sleep','sick','sulky'].includes(this.mood)?'nudge':'scene';
         return document.querySelector('.decor-yarn')?.classList.contains('roll')?'roll':'nudge';
       },
       get dark(){return !!S.lightsOff},
@@ -3625,15 +3626,13 @@ ${JSON.stringify(backupPack())}`}
   });
 
 
-  const releaseVersion='v62.6',seenVersion=KEY+'-news';
+  const releaseVersion='v62.7',seenVersion=KEY+'-news';
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li><b>Гостиная.</b> В шкафу стало больше книг, а на камине и шкафу горит гирлянда. Нажми на огоньки, чтобы её выключить. Книги открываются также по нажатию на кресло.</li>
-        <li><b>Чтение.</b> Выбери книгу и нажми «Читать». Можно сделать паузу, продолжить и завершить чтение. В конце сова предложит записать страницы.</li>
-        <li><b>История чтения.</b> В библиотеке есть календарь, итоги по дням и книгам. Если читала без таймера, добавь время вручную.</li>
-        <li><b>Камин.</b> Во время чтения можно включить звук огня отдельной кнопкой. По умолчанию звук выключен.</li>
-        <li><b>Награды.</b> Медали снова доступны в нижнем меню. Комната стала бережнее расходовать заряд телефона.</li>
+        <li><b>Клубок.</b> Нажми на клубок в гостиной: сова теперь играет с ним тремя разными способами. Клубок стал крупнее.</li>
+        <li><b>Реплики совы.</b> Текст стал крупнее, как названия дел. Сова может менять реплику, а комната и дела остаются на месте.</li>
+        <li><b>Глаза совы.</b> Взгляд аккуратнее следит за клубком и не выходит за края глаз.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};
@@ -3671,12 +3670,19 @@ ${JSON.stringify(backupPack())}`}
 ;(()=>{
 const scene=document.querySelector('#scene'),room=document.querySelector('#homeRoom'),tasks=document.querySelector('#todayBody'),dock=document.querySelector('#dock');
 function fit(){
- if(room.classList.contains("libraryOpen")||room.hidden||!room.clientHeight||!dock.clientHeight)return;
+ if(room.classList.contains("libraryOpen")||room.classList.contains("yarnPlaying")||room.hidden||!room.clientHeight||!dock.clientHeight)return;
  const rows=tasks.querySelectorAll('.swipe');
  const space=dock.getBoundingClientRect().top-window.scrollY-rows[1]?.getBoundingClientRect().bottom-8;
  const height=Math.max(242,Math.floor(Math.min(scene.clientWidth*1.17,500,rows.length>=2?room.clientHeight+space:innerHeight-394)));
  if(height!==room.clientHeight)scene.style.setProperty('--frame',height+'px')
 }
 const ro=new ResizeObserver(fit);[tasks,dock,document.querySelector('#bubble'),room].forEach(el=>ro.observe(el));window.addEventListener('resize',fit);fit()
+})();
+
+// A stable three-line speech card keeps the room and tasks anchored. Rare long
+// phrases stay fully available by scrolling the text instead of shrinking it.
+;(()=>{const copy=$('bubbleCopy');if(!copy)return;
+function measure(reset=false){if(reset)copy.scrollTop=0;const overflow=copy.scrollHeight>copy.clientHeight+1;copy.toggleAttribute('data-overflow',overflow);if(overflow){copy.setAttribute('tabindex','0');copy.title='Прокрутите, чтобы дочитать реплику'}else{copy.removeAttribute('tabindex');copy.removeAttribute('title')}}
+new MutationObserver(()=>measure(true)).observe(copy,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});new ResizeObserver(()=>measure()).observe(copy);measure()
 })();
 })();
