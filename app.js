@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='6fc8c5d5',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='74e09d70',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -139,12 +139,18 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       S.day=tk;
       if(S.pause){pauseDay(tk);if(S.pause.until&&tk>S.pause.until)pauseEnd(true)}
     }
-    // repeating tasks show up in today on their own
-    if(!closed()&&!S.pause)S.tasks.forEach(x=>{if(finished(x))return;
-      if(counted(x)&&hits(x).includes(tk)){x.done=true;x.planned=tk;return}
-      if(repeatPaused(x)&&!x.done)x.planned=null;
-      else if(x.repeat&&x.shiftShared&&x.planned===tk&&!x.done&&!repeatsOn(x,tk))x.planned=null;
-      else if(x.repeat&&!x.planned&&repeatsOn(x,tk))x.planned=tk});
+    // planned is a cached occurrence, not an override of a recurring rule.
+    // Reconcile loaded saves and tomorrow's closed-day preview as well as today's plan.
+    // Completed occurrences, goal hit dates and the underlying templates are never removed.
+    const pd=planDay(),open=!closed()&&!S.pause;
+    S.tasks.forEach(x=>{
+      if(!x.repeat||finished(x))return;
+      if(open&&counted(x)&&hits(x).includes(tk)){x.done=true;x.planned=tk;return}
+      if(x.done)return;
+      if(repeatPaused(x)){x.planned=null;return}
+      if((x.planned===tk||x.planned===pd)&&!repeatAllowed(x,x.planned))x.planned=null;
+      if(open&&!x.planned&&repeatAllowed(x,tk))x.planned=tk
+    });
     if(!S.onboarded)return;
     if(S.pause){pauseEvening(t,tk);S.tasks.forEach(x=>{if(!repeatPaused(x)&&x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});return} // no letters, no illness, no moved tasks — only her own reminders
     // health: the second evening in a row with nothing done — the owl falls ill
@@ -171,7 +177,8 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     // reminders
     S.tasks.forEach(x=>{if(!repeatPaused(x)&&x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});
   }
-  const todayTasks=()=>S.tasks.filter(x=>x.planned===planDay());
+  const repeatAllowed=(x,k)=>!restDay(k)&&repeatsOn(x,k);
+  const todayTasks=()=>{const k=planDay();return S.tasks.filter(x=>x.planned===k&&(!x.repeat||x.done||repeatAllowed(x,k)))};
   // a declared day off («Сегодня без дел» in the morning talk): the owl is not sad or ill, the lantern waits; hunger still runs (Ilya, 18.11)
   const restDay=k=>!!(S.rest&&S.rest[k])||!!(S.pause&&k>=S.pause.from);
   const doneToday=()=>S.tasks.filter(x=>x.done&&x.planned===today()).length;
@@ -3626,13 +3633,12 @@ ${JSON.stringify(backupPack())}`}
   });
 
 
-  const releaseVersion='v62.7',seenVersion=KEY+'-news';
+  const releaseVersion='v62.8',seenVersion=KEY+'-news';
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li><b>Клубок.</b> Нажми на клубок в гостиной: сова теперь играет с ним тремя разными способами. Клубок стал крупнее.</li>
-        <li><b>Реплики совы.</b> Текст стал крупнее, как названия дел. Сова может менять реплику, а комната и дела остаются на месте.</li>
-        <li><b>Глаза совы.</b> Взгляд аккуратнее следит за клубком и не выходит за края глаз.</li>
+        <li><b>Повторяющиеся дела.</b> В «Сегодня» остаются только дела по расписанию. Ошибочные повторы исчезнут при открытии; в свой день они вернутся.</li>
+        <li>«Сегодня без дел» не добавляет новые повторы. Твои списки и выполненные дела сохранены.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};
