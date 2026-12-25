@@ -18,7 +18,7 @@ with sync_playwright() as pw:
    Object.assign(s,{toured:true,onboarded:true,owlName:'Проверка',startDay:d,pauseHint:n,swiped:true,feathers:77,
      tasks:[task('series',{repeat:true,days:[1,3,5],goal:'sample',goalTarget:4,goalDays:['2026-12-23'],due:'2026-12-30'}),task('manual',{}),task('other',{repeat:true,days:[1,3,5]}),task('past',{done:true,doneAt:n,planned:'2026-12-24'})],
      goals:[{id:'sample',title:'Пример',created:n,due:'2026-12-30'}]});
-   sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage[k+'-news']='v62.10'}""");p.reload()
+   sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage[k+'-news']='v62.11'}""");p.reload()
   def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
   p.locator('#todayBody li[data-id=series]').wait_for(state='visible')
   base=state()

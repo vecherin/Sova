@@ -2,7 +2,7 @@
 
 Usage: python3 regress.py <url> <out_dir>
 Runs fixed scenarios with a frozen clock (Europe/Riga) and seeded Math.random,
-and writes for every checkpoint: state JSON (ids normalised), visible text, screenshot.
+and writes for every checkpoint: the raw state JSON (all IDs, jar entries and field order preserved), visible text, screenshot.
 Compare two runs with compare.py.
 """
 import asyncio, json, re, sys, os, datetime
@@ -11,21 +11,8 @@ from playwright.async_api import async_playwright
 URL, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
 KEY = 'sova-proto-v7'
-SEED = r"""(()=>{let a=20261106;Math.random=function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();"""
+SEED = r"""(()=>{if(window!==top)return;let a=Number(sessionStorage.getItem('reg_seed')||20261106);Math.random=function(){a|=0;a=a+0x6D2B79F5|0;sessionStorage.setItem('reg_seed',String(a));let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();"""
 T0 = datetime.datetime(2026, 11, 9, 10, 0, 0)  # Monday 10:00
-
-def norm_ids(state):
-    """Replace random ids with their order of first appearance so runs compare."""
-    s = json.dumps(state, ensure_ascii=False, sort_keys=True)
-    ids = {}
-    def rep(m):
-        v = m.group(2)
-        if v not in ids: ids[v] = f'ID{len(ids)}'
-        return f'{m.group(1)}"{ids[v]}"'
-    s = re.sub(r'("(?:id|list|key)":\s*)"([a-z0-9]{5,9})"', rep, s)
-    for v, k in list(ids.items()):
-        s = s.replace(f'"{v}"', f'"{k}"')
-    return json.loads(s)
 
 class Run:
     def __init__(self, page, name):
@@ -105,13 +92,12 @@ class Run:
         self.n += 1
         tag = f'{self.name}-{self.n:02d}-{label}'
         st = await self.js(f"()=>localStorage.getItem('{KEY}')")
-        st = json.loads(st) if st else None
-        if st and 'jar' in st: st['jar'] = len(st['jar'])  # v59: the firefly jar repeats task ids; keep only how many, so ids number as before
-        st = norm_ids(st) if st else None
+        # Intentionally preserve the real raw storage string, all IDs and every jar entry.
         # visible text without the live clock
         txt = await self.js("""()=>{const c=document.getElementById('clock');const old=c?c.textContent:'';if(c)c.textContent='';
           const t=document.body.innerText;if(c)c.textContent=old;return t}""")
-        with open(f'{OUT}/{tag}.json', 'w') as f: json.dump(st, f, ensure_ascii=False, indent=1, sort_keys=True)
+        if st is not None: json.loads(st)  # check valid JSON; do not rewrite it
+        with open(f'{OUT}/{tag}.json', 'w', encoding='utf-8', newline='') as f: f.write(st if st is not None else 'null')
         with open(f'{OUT}/{tag}.txt', 'w') as f: f.write(txt)
         await self.p.screenshot(path=f'{OUT}/{tag}.png', full_page=full, animations='disabled')
 
@@ -560,19 +546,34 @@ async def sc_library(r):
     await r.js("()=>window.scrollTo(0,0)"); await r.snap('door', full=False)
     await r.js("()=>document.querySelector('.hobbit-door').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(400); await r.snap('hall', full=False)
     await r.js("()=>document.querySelector('.hall-door').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(400); await r.snap('library-empty')
+    room=r.p.frame_locator('#homeRoom')
+    async def open_shelf():
+        if not await room.locator('#library').is_visible():
+            await room.locator('[data-room-row="0"] .fixedSpine:nth-of-type(4)').click()
+        await room.locator('#addTitle').wait_for()
     for t, a, k, n, st in [('Три товарища', 'Ремарк', 'paper', '480', 'reading'), ('Маленький принц', 'Экзюпери', 'paper', '96', 'want'), ('Война и мир', 'Толстой', 'ebook', '', 'reading')]:
-        await r.click('[data-act="bookNew"]'); await r.p.wait_for_timeout(300)
-        await r.p.fill('#bkTitle', t); await r.p.fill('#bkAuthor', a)
-        if k == 'ebook': await r.click('#libSheet [data-kind="ebook"]')
-        if n: await r.p.fill('#bkPages', n)
-        if st == 'want': await r.click('#libSheet [data-st="want"]')
-        await r.click('#libSheet [type=submit]'); await r.p.wait_for_timeout(400)
-    await r.click('[data-act="normSet"]'); await r.click('#libSheet [data-norm="20"]'); await r.click('#libSheet [type=submit]'); await r.p.wait_for_timeout(300)
-    await r.click('[data-act="bookLog"]'); await r.p.fill('#logIn', '45'); await r.click('#libSheet [type=submit]'); await r.p.wait_for_timeout(400)
-    r.log.append('after log: %s' % await r.js("()=>document.getElementById('libSay').textContent"))
+        await open_shelf(); await room.locator('#addTitle').click()
+        await r.p.fill('#bkTitle',t); await r.p.fill('#bkAuthor',a)
+        if k=='ebook': await r.click('#libSheet [data-kind="ebook"]')
+        if n: await r.p.fill('#bkPages',n)
+        if st=='want': await r.click('#libSheet [data-st="want"]')
+        await r.click('#libSheet [type=submit]');await r.p.wait_for_timeout(450)
+    await open_shelf()
+    await room.locator('#fullLib').click();await room.locator('#fullNorm').click()
+    await r.click('#libSheet [data-norm="20"]');await r.click('#libSheet [type=submit]');await r.p.wait_for_timeout(450)
+    await open_shelf()
+    await room.locator('#titles .cover',has_text='Три товарища').click()
+    await room.locator('#logBook').click();await room.locator('#finishedPos').fill('45');await room.locator('#finishedSave').click()
+    await room.locator('#progressAck').wait_for()
+    state=await r.js("()=>JSON.parse(localStorage.getItem(%r))" % KEY)
+    assert state['lib']['books'][0]['pos']==45 and state['lib']['norm']==20 and state['lib']['logs']==2
+    assert state['lib']['log'][state['day']]==45 and 1 in state['medals']['read']
+    r.log.append('after log: 45 страниц, норма 20, два запасных полена, медаль за чтение')
     await r.snap('library-norm')
-    await r.js("()=>document.querySelector('.hearth').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(400); await r.p.wait_for_timeout(1500)
-    r.log.append('fire: %s' % await r.js("()=>[document.getElementById('libScene').dataset.fire,document.getElementById('libSay').textContent]"))
+    await room.locator('#dismiss').click()
+    await room.locator('#hearthTap').evaluate("e=>e.dispatchEvent(new MouseEvent('click',{bubbles:true}))")
+    await r.p.wait_for_timeout(500)
+    r.log.append('fire: %s' % await r.js("()=>[window.SovaHome.fire,document.getElementById('say').textContent]"))
     await r.snap('library-fire')
 
 async def sc_inbox(r):
@@ -683,7 +684,7 @@ async def main():
     only = sys.argv[3].split(',') if len(sys.argv) > 3 else None
     report = {}
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'))
         for name, fn, scheme in SCENARIOS:
             if only and name not in only: continue
             ctx, page, errs = await new_page(b, scheme)

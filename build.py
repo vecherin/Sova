@@ -22,6 +22,7 @@ flavor = sys.argv[1] if len(sys.argv) > 1 else 'dev'
 dev = flavor == 'dev'
 OUT = os.path.join(ROOT, 'dist', os.environ.get('OUTNAME', flavor))
 os.makedirs(OUT, exist_ok=True)
+shutil.copy(os.path.join(ROOT, 'static-sofia', 'Sova-kamin.mp3'), OUT)
 
 def read(p):
     with open(p, encoding='utf8') as f: return f.read()
@@ -39,7 +40,7 @@ def parts(pattern):
 css = '\n'.join(read(f).rstrip() + '\n' for f in parts('css/*.css'))
 open(os.path.join(OUT, 'styles.css'), 'w', encoding='utf8').write(css)
 
-VERSION = os.environ.get('VERSION', 'v62.1')
+VERSION = os.environ.get('VERSION', 'v62.11')
 # scripts: early scripts run on their own, the app shares one closure
 early = '\n'.join(read(f) for f in parts('js/early/*.js'))
 app = '\n'.join(read(f).rstrip() + '\n' for f in parts('js/app/*.js'))
@@ -115,7 +116,7 @@ if not dev:
                'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
                          {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any maskable'}]},
               open(os.path.join(OUT, 'manifest.webmanifest'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
-    files = ['./', 'index.html', 'styles.css', 'app.js', 'fonts.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'] \
+    files = ['./', 'index.html', 'styles.css', 'app.js', 'fonts.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'Sova-kamin.mp3'] \
             + sorted('fonts/' + f for f in os.listdir(os.path.join(OUT, 'fonts')))
     h = hashlib.sha1(b''.join(open(os.path.join(OUT, f), 'rb').read() for f in ['index.html', 'styles.css', 'app.js'])).hexdigest()[:8]
     sw = read(os.path.join(st, 'sw.template.js')).replace('__CACHE__', f'sova-{VERSION}-{h}').replace('__FILES__', json.dumps(files, ensure_ascii=False))

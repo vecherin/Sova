@@ -284,7 +284,7 @@ async def main():
           const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;
           Object.assign(s,{toured:true,onboarded:true,owlName:'Сохранить',feathers:93,medals:{tasks:[1,5,10],read:[1,5]},lightsOff:true,
             lib:{key:17,norm:10,books:[{id:'keep-paper',title:'Сохранённая книга',kind:'paper',status:'reading',pos:37,pages:240,author:'Автор',notes:'Заметка'},{id:'keep-digital',title:'Электронная',kind:'ebook',status:'want',pos:0,pages:200}],shelves:3,log:{[d]:9},logs:3,streak:5,fireDay:d,free:false,readTime:{v:1,sessions:[{id:'keep-timer',bookId:'keep-paper',title:'Сохранённая книга',spans:[{from:Date.now()-120000,to:Date.now()-60000}]}],active:null,manual:[{id:'keep-manual',bookId:'keep-paper',title:'Сохранённая книга',day:d,minutes:17}],undated:[{bookId:'keep-paper',title:'Сохранённая книга',minutes:325}],progress:[{id:'keep-progress',bookId:'keep-paper',title:'Сохранённая книга',day:d,unit:'pages',delta:5}]}},decor:{yarn:true},xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]}});
-          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.8';
+          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.10';
         }""")
         await u.reload()
         await u.locator('#homeRoom').wait_for()
@@ -298,7 +298,7 @@ async def main():
         await uc.set_offline(True)
         await u.reload()
         await u.locator('#releaseNews').wait_for()
-        assert 'v62.10' in await u.locator('#releaseNews').inner_text() and 'Удалить сегодня' in await u.locator('#releaseNews').inner_text()
+        news=(await u.locator('#releaseNews').inner_text()).lower();assert 'v62.11' in news and all(word in news for word in ('подбросить полено','серия чтения','бирочкой','гирлянды'))
         await u.locator('#newsOK').click()
         after=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
         prev=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")
