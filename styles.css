@@ -1565,6 +1565,10 @@ dialog.owl-note{width:min(92vw,390px);max-height:86vh;max-height:86dvh;overflow:
 .install-card p{margin:0;color:var(--muted);line-height:1.45}
 .install-card .ghost{margin-top:6px}
 
+
+/* Old corridor isn't a destination in the installed app; the hidden structure still supports the tour. */
+.hobbit-door{display:none!important}
+
 /* Updated home, tested at narrow iPhone widths. */
 #scene{--frame:clamp(265px,min(113vw,100dvh - 368px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),524px)}
 #homeRoom,#homeCareLayer,#pager,#pager .room{height:var(--frame)}

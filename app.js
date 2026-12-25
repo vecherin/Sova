@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='52dea294',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='de8ef7e3',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -339,11 +339,11 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     'Сил мало? Возьми одно дело — моему фонарику хватит.','Трудное дело — с утра, пока силы свежие.',
     'Утром выбери дела, вечером подведи день.','Сделаешь всё, что выбрала, — огонёк станет золотым.'];
   let lanternN=0,lanternTip=0,lanternWas='';
-  function lanternTalk(){
+  function lanternTalk(statusOnly=false){
     const st=lanternState(),n=S.streak,days=cnt(n,'день','дня','дней'),left=dayPending().length,done=doneToday();
     if(S.pause&&!tourOn)return S.pause.kind==='trip'?'Фонарик ждёт нас. Пока мы в отъезде, он не погаснет.':'Фонарик тихо светит. В пуховые дни он не гаснет.';
-    if(st!==lanternWas){lanternWas=st;lanternN=0}
-    if(lanternN++)return LANTERN_TIPS[lanternTip++%LANTERN_TIPS.length];
+    if(!statusOnly){if(st!==lanternWas){lanternWas=st;lanternN=0}
+    if(lanternN++)return LANTERN_TIPS[lanternTip++%LANTERN_TIPS.length];}
     if(st==='full')return `Всё сделано! Мой фонарик горит золотом уже ${days}. Спасибо!`;
     if(st==='on')return `Мой фонарик горит ${days} подряд. Сегодня он не погаснет — спасибо тебе!`;
     if(!done&&restDay(today()))return 'Сегодня мы отдыхаем. Фонарик подождёт до завтра.';
@@ -366,8 +366,11 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 
   /* ---------- render ---------- */
   let view='home',openList=null,showDone=false,sayOverride=null,lastKey='',preview=null;
+  // The home speech card speaks once on entering a hunger zone (not at every render).
+  // Never interrupt a specific action, a conversation, a tour, sleep or illness.
+  let announcedMealZone='';
   const hungerWord=()=>S.hunger>HUNGRY_YELLOW?'Сытая':S.hunger>0?'Хочет есть':'Голодная';
-  function go(v,arg){if(v==='fullLibrary'||v==='library')return openHomeLibrary(v==='fullLibrary');if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;window.scrollTo(0,0);return showPane(2,was==='home')}
+  function go(v,arg){if(v==='hall'&&!DEMO.render)v='home';if(v==='fullLibrary'||v==='library')return openHomeLibrary(v==='fullLibrary');if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;window.scrollTo(0,0);return showPane(2,was==='home')}
     if(v===view&&v!=='home'&&!arg)v='home';closeCareSafe();$('peek').classList.remove('on');const wasHome=view==='home';view=v;if(arg)openList=arg;listMenu=false;confirmDel=null;showListDone=false;window.scrollTo(0,0);render();if(v==='home'&&!wasHome)showPane(0)}
   function taskRow(x,t,opts){
     const o=opts||{};const dl=x.due?dueLabel(x.due,t):null;if(dl&&o.soft&&dl.cls==='past')dl.cls='muted-past';
@@ -433,11 +436,15 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     $('owlName').textContent=S.owlName||'Сова';
     const hh=$('hudHunger');hh.hidden=!(S.sick||st.hz!=='green');hh.classList.toggle('mid',!S.sick&&st.hz==='yellow');$('hudHungerTxt').textContent=S.sick?'Болеет':st.hz==='red'?'Голодная':'Хочет есть';
     if(!$('care').hidden)renderCare();
-    const key=[mood,st.items.length,doneToday(),unreadLetters().length,isClosed,st.morningLate,st.allDone].join('|');
+    const mealZone=!tourOn&&!preview&&!S.pause&&!S.sick&&!S.gone&&mood!=='sleep'&&st.hz!=='green'?st.hz:'';
+    if(!mealZone)announcedMealZone='';
+    const announce=mealZone&&mealZone!==announcedMealZone&&!sayOverride&&pane===0&&!T&&!E&&!owlAway();
+    const key=[mood,st.hz,st.items.length,doneToday(),unreadLetters().length,isClosed,st.morningLate,st.allDone].join('|');
     $('bubble').hidden=tourOn&&tourI===0;
     if(tourOn){$('say').textContent='Нажми на мои слова — и мы поговорим.';lastKey=''}
     else if(pane===2){if(key!==lastKey)$('say').textContent=(preview&&PREVIEW[preview])||phrase(st)}
-    else if(owlAway()&&!sayOverride){$('owlName').textContent='Комната';$('say').textContent='Совы нет. Круглая дверь приоткрыта, оттуда тёплый свет — наверное, сова читает у камина.'}
+    else if(owlAway()&&!sayOverride){$('owlName').textContent='Комната';$('say').textContent='Сова, наверное, читает у камина. Загляни на книжную полку.'}
+    else if(announce){$('say').textContent=mealZone==='yellow'?'Я проголодалась. Покормишь меня?':'Хочу кушать… Покормишь?';announcedMealZone=mealZone}
     else if(sayOverride||key!==lastKey)$('say').textContent=sayOverride||(preview&&PREVIEW[preview])||phrase(st);
     lastKey=key;if(pane!==2||tourOn)sayOverride=null; // in the shop Mars does the talking; the owl's words wait for her room
     paneUI();
@@ -579,7 +586,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(S.feathers<it.price){marsSay=marsLine('lack');return marsShrug()}
     S.feathers-=it.price;marsWake();marsSay=marsLine(seed?'seed':k==='pill'&&S.sick?'cure':'buy');marsPurr();owlFace('spark');
     if(seed){S.pantry[k]=stock(k)+1;sayOverride=sillGoals().length>=POTS?'Семечко в запасах. Посадим, когда на подоконнике будет место.':waitingGoals().length?'Семечко есть! Посадим ждущую цель у окна?':'Семечко есть! Нажми «+» и выбери «Цель».';return}
-    if(ORN[k]){S.xmas=S.xmas||{orn:[]};S.xmas.orn.push(k);sayOverride=k==='orn_star'?'Звезда! Повешу её на самую макушку. Ёлка — в зале.':k.startsWith('gar_')?'Гирлянда! Обмотаю ёлку. Нажми на ёлку — выберешь, как ей гореть.':pick(['Повешу на ёлку! Она стоит в зале, за круглой дверью.','Ой, какая красота! Бегу наряжать ёлку.','На ёлку! Загляни в зал — посмотри, как висит.']);return}
+    if(ORN[k]){S.xmas=S.xmas||{orn:[]};S.xmas.orn.push(k);sayOverride=k==='orn_star'?'Звезда! Повешу её на самую макушку ёлки в гостиной.':k.startsWith('gar_')?'Гирлянда! Обмотаю ёлку. Нажми на ёлку — выберешь, как ей гореть.':pick(['Повешу на ёлку! Она стоит у окна в гостиной.','Ой, какая красота! Бегу наряжать ёлку.','На ёлку! Загляни в гостиную — посмотри, как висит.']);return}
     if(k==='libshelf'){S.lib.shelves++;sayOverride='Новая полка в библиотеке! Места для книг стало больше.';return}
     if(DECOR[k]){S.decor=S.decor||{};S.decor[k]=true;sayOverride=k==='yarn'?'Клубок! Буду гонять его по комнате.':k==='shelf'?'Полочка! Осталось поставить на неё книги.':k==='shelf2'?'Вторая полочка! Места хватит на целую библиотеку.':'Лежанка! Какая мягкая, спасибо.';return}
     if(k==='scarf'){S.scarf=true;sayOverride='Какой тёплый шарф! Спасибо, теперь мне ничего не страшно.';return}
@@ -1445,7 +1452,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       else if(counted(x)&&!finished(x))sayOverride=`${hitLabel(x)} · ${short(x.title,26)}. Ещё немного ближе к цели!`;
       else if(g&&!legacyRepeat(x))sayOverride=goalDone(g)?`«${short(g.title,22)}»: все дела сделаны! Загляни к окну.`:g.plant?`Ух-ху! Росток «${short(g.title,26)}» подрос.`:`Ух-ху! Цель «${short(g.title,24)}» стала ближе.`;
       if(row)row.classList.add('done','leaving');
-      const all=view==='home'&&status().allDone;
+      const all=x.planned===today()&&status().allDone;
       save();owlReact(all);setTimeout(render,750);return}
     if(repeatPaused(x)||(counted(x)&&!repeatsOn(x,today())))x.planned=null;
     gain(-4);render();
@@ -1582,7 +1589,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     else if(a==='mars'){marsPoke();return}
     else if(a==='bell'){marsBell();return}
     else if(a==='lantern'){sayOverride=lanternTalk()}
-    else if(a==='door'){S.doorNew=false;return go('hall')}
+    else if(a==='door'){if(!DEMO.render)return openHomeLibrary();S.doorNew=false;return go('hall')}
     else if(a==='lockedDoor'){$('hallSay').textContent=pick(['Заперто. Ключ — у Марса в лавке.','Дёргаю ручку… заперто. Марс говорит, там пыльно.','За этой дверью тихо. Ключ — у Марса.']);return}
     else if(a==='outside'){$('hallSay').textContent=pick(['Дверь на улицу. Погуляем, когда потеплеет?','За дверью — сад и тропинка. Сова пока домоседка.']);return}
     else if(a==='xmasTree'){$('hallSay').textContent=pick(['Ёлка! Пахнет хвоей и мандаринами.','Скоро Новый год! Как нарядим ёлку?','Огоньки мигают — как звёзды за окном.']);openTree();return}
@@ -1729,7 +1736,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       const l=letter(T.kind);if(l)l.read=true;
       if(T.kind==='intro'){S.onboarded=true;S.startDay=today()}
       else if(T.kind==='morning'){} // the morning talk gives leaves, but no longer lights the lantern
-      else if(T.kind==='mars'){libOpen();sayOverride='Ой, дверь! Марс подарил ключ? Пойдём посмотрим библиотеку — нажми на круглую дверь.'}
+      else if(T.kind==='mars'){libOpen();sayOverride='Марс подарил ключ! Пойдём посмотрим библиотеку — нажми на книжный шкаф в гостиной.'}
       else if(T.kind==='week'){S.week.due=at(now(),19,7);S.week.postponed=0;S.missed=[];S.week.lastDay=today()}
       const toWin=T.kind==='goal'||T.kind==='harvest';view='home';if(toWin)setTimeout(()=>showPane(1),0);else{setTimeout(()=>showPane(0),0);if(T.kind!=='chat'&&T.kind!=='goalcheck')setTimeout(cheer,250)}
     }
@@ -2270,8 +2277,29 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   // If the room is not in sight, the moment waits until Sofia comes back to the owl.
   let faceLater=null;
   const FACE_MS={spark:2400,love:3200};
-  function owlFace(k){if(view==='home'&&!pane&&roomVisible()&&!T&&!E){faceLater=null;owlAct(k,FACE_MS[k])}else if(k==='love'||!faceLater)faceLater=k}
-  function faceCheck(){if(owlArriveLater&&view==='home'&&!pane&&roomVisible()){owlArriveLater=false;setTimeout(()=>owlAct('arrive',2200),300);return}if(faceLater&&view==='home'&&!pane&&!T&&!E&&roomVisible()&&performance.now()>actUntil){const k=faceLater;faceLater=null;setTimeout(()=>owlAct(k,FACE_MS[k]),450)}}
+  let faceRetry=null;
+  function faceReady(){
+    if(document.hidden||view!=='home'||pane||!roomVisible()||T||E||tourOn||S.gone||S.pause?.kind==='trip'||coveredScene())return false;
+    const frame=$('homeRoom');return frame.hidden||!!window.SovaHome?.canShowFace?.();
+  }
+  function queueFaceCheck(){
+    if(faceRetry!==null||!faceLater||document.hidden||view!=='home'||pane||coveredScene()||$('homeRoom').classList.contains('libraryOpen')||window.SovaHome?.atWindow||S.gone||S.pause?.kind==='trip'||window.SovaHome?.clockState?.())return;
+    faceRetry=setTimeout(()=>{faceRetry=null;faceCheck()},400);
+  }
+  function owlFace(k){
+    if(k==='love'||!faceLater)faceLater=k;
+    faceCheck();
+  }
+  function faceCheck(){
+    if(owlArriveLater&&view==='home'&&!pane&&roomVisible()){
+      owlArriveLater=false;setTimeout(()=>{owlAct('arrive',2200);queueFaceCheck()},300);return
+    }
+    if(!faceLater)return;
+    if(!faceReady()){queueFaceCheck();return}
+    const k=faceLater;faceLater=null;
+    if(faceRetry!==null){clearTimeout(faceRetry);faceRetry=null}
+    owlAct(k,FACE_MS[k]);
+  }
   // a tap: three quick ones tickle a calm or happy owl
   let pokeTimes=[];
   function owlPoke(){
@@ -2632,6 +2660,7 @@ ${goalPart}
   const LIB_OWL=['Ух-ху! Не отвлекай, тут самое интересное.','Совы читают медленно — зато всё запоминают.','В очках я похожа на прежнего хозяина. Правда?','Люблю шорох страниц. И треск дров.','Знаешь, как пахнут старые книги? Ванилью и пылью.'];
   const MEDAL_MAT=n=>n>=1000?['#6A5ACD','#C9C1F5','#2A2270','#2A2A5A']:n>=300?['#C9962A','#F2CC5C','#5A3F06','#B03030']:n>=100?['#8E959C','#DFE3E7','#3A4046','#5A4A8A']:n>=20?['#9C6B2F','#CF9A52','#3E2A0E','#3F6FB0']:n>=5?['#B8643A','#E08F5F','#4A2210','#C0504D']:['#B07A4A','#D9A46C','#5A3A1C','#7A9A5A'];
   function renderRewards(){
+    $('rewardLanternStatus').textContent=lanternTalk(true);
     for(const k of ['tasks','read']){
       const earned=S.medals?.[k]||[];$('rewardCount'+k).textContent=earned.length+' из '+MEDAL_STEPS.length;
       $('rewardMedals'+k).innerHTML=MEDAL_STEPS.map(n=>medalSvg(n,k,earned.includes(n))).join('');
@@ -2787,8 +2816,8 @@ ${goalPart}
   function Mr2(){say('Хозяин уехал путешествовать, а комнаты так и стоят запертые. Пыль, тишина… Ключи остались у меня.');
     later(()=>{say('Самая дорогая мне комната — библиотека. Книги хозяина разъехались по свету, полки пустые. Думаю, им пора наполниться вашими книгами.');
       buttons([['Библиотека? Как здорово!',Mr3]])},900)}
-  function Mr3(){say('Примите ключ — подарок на новоселье. Дверь круглая, рядом с совой. В библиотеке есть камин: он горит в дни, когда вы читаете.');
-    later(()=>{say('Остальные ключи — у меня в лавке. Ремонт, сударыня, требует расходов. О, замурчательно!');finishBtn('Взять ключ')},900)}
+  function Mr3(){say('Примите ключ — подарок на новоселье. Книги найдёте в шкафу рядом с совой. Камин в гостиной горит в дни, когда вы читаете.');
+    later(()=>{say('Если понадобятся новые вещи для уюта — загляните в мою лавку. О, замурчательно!');finishBtn('Взять ключ')},900)}
   // the two library screens: swipe or dots, like the owl's room
   $('libDots').addEventListener('click',e=>{const d=e.target.closest('[data-lpane]');if(d)libShow(+d.dataset.lpane,true)});
   $('libPager').addEventListener('scroll',()=>{const lp=$('libPager'),i=Math.round(lp.scrollLeft/Math.max(1,lp.clientWidth));if(i!==libPane){libPane=i;document.querySelectorAll('#libDots .rdot').forEach((d,k)=>d.classList.toggle('on',k===i))}},{passive:true});
@@ -3420,6 +3449,7 @@ ${goalPart}
     for(const [id,index] of [['paneOwl',0],['paneWin',1],['paneShop',2]])parkScene($(id),allPark||pane!==index);
     parkScene($('hallScene'),sleep||view!=='hall');
     window.SovaHome?.wake?.();window.SovaRoom?.wake?.();
+    if(faceLater&&!sleep)queueFaceCheck();
   }
   document.addEventListener('visibilitychange',syncScenery);
   new MutationObserver(syncScenery).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','hidden']});
@@ -3482,22 +3512,6 @@ ${goalPart}
  const d=new Date(Date.now()+10800000);
  const t=new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes()).getTime();
  return {night:isDark(t),snow:snowDay(t),winter:seasonOf(t)==='winter'}
-},
-house(){
- const box=owlDialog('Дом',`<div style="display:grid;gap:8px">
- <button class="secondary" data-home="lantern">Фонарик</button><button class="secondary" data-home="jar">Банка светлячков</button><button class="secondary" data-home="door">В коридор</button><button class="secondary" data-home="sky">Звёзды за окном</button><button class="secondary" data-home="meet">Повторить встречу</button><button class="secondary" data-home="words">Послушать реплики</button><button class="primary" data-home="close">В гостиную</button></div>`);
- box.onclick=e=>{
- const k=e.target.dataset.home;if(!k)return;
- if(k==='words'){
- const names=['Утро','Мало сил','Отдых','План','Вечер','Поддержка','Дневник','Ночь'];
- const keys=Object.keys(words);let i=0;
- box.innerHTML='<h2 id="noteTitle">Реплики совы</h2><small></small><p style="min-height:5em"></p><div style="display:grid;gap:8px"><button class="secondary">Ещё реплика</button><button class="secondary">Другая ситуация</button><button class="primary" data-home="close">В гостиную</button></div>';
- let j=0;function sample(){const group=words[keys[i]];box.querySelector('small').textContent=names[i]+' · '+(j+1)+' из '+group.length;box.querySelector('p').textContent=group[j];j=(j+1)%group.length}
- box.querySelectorAll('button')[0].onclick=sample;box.querySelectorAll('button')[1].onclick=()=>{i=(i+1)%keys.length;j=0;sample()};sample();return
- }
- box.close();if(k==='meet')return this.meet();
- if(k!=='close')setTimeout(()=>document.querySelector('[data-act="'+k+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true})),40)
- }
 },
 get mouseThought(){return $('scene').dataset.food==='think'},
 get mood(){return $('scene').dataset.mood||'ok'},
@@ -3572,10 +3586,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
       action(mode,i){
         if(!dialog.open)return;
         dialog.close();
-        if(mode==='back'){
-          if(inline)this.house()
-          return;
-        }
+        if(mode==='back')return; // installed home is the root, never a route to the retired house
         if(mode==='shop')return go('shop');
         if(!libOn()&&!['harvest','goal','basket'].includes(mode))return go('shop');
         if(['harvest','goal','basket'].includes(mode)){
@@ -3702,10 +3713,12 @@ ${JSON.stringify(backupPack())}`}
   });
 
 
-  const releaseVersion='v62.9',seenVersion=KEY+'-news';
+  const releaseVersion='v62.10',seenVersion=KEY+'-news';
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
+        <li>Когда остаются две мышки сытости, сова сама просит её покормить. А когда закончены все дела на сегодня, в её глазах видно два розовых сердечка.</li>
+        <li>В гостиной больше нет старого меню «Дом». Серия дел видна в «Наградах»; библиотека и теплица открываются как раньше.</li>
         <li><b>Удалить сегодня.</b> Длинный свайп влево по повтору открывает действия. Можно убрать только сегодняшний раз и вернуть его, не меняя расписание.</li>
         <li>«Награды» снова в библиотеке. Сова стоит по центру комнаты, а на каминной полке появилась банка светлячков.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
