@@ -96,11 +96,12 @@
       ${d.goal?'<p role="alert" class="gmeta goal-error" id="goalError" hidden></p>':''}
       ${d.goal&&!d.repeat?'<button type="button" class="secondary" data-ed="open" data-v="repeat">Повторять…</button>':''}
       ${attrs?`<div class="attrs">${attrs}</div>`:''}
+      ${!isNew&&d.repeat&&!d.done&&!cl&&(skippedDate(d,today())||d.planned===today()&&repeatAllowed(d,today()))?`<section class="day-action"><b>Только сегодня</b><button type="button" class="secondary" data-ed="${skippedDate(d,today())?'restoreDate':'skipDate'}" data-day="${today()}">${skippedDate(d,today())?'Вернуть сегодня':'Удалить сегодня'}</button><small>Расписание повторов не изменится.</small></section>`:''}
       ${steps}
       <button class="listrow" type="button" data-ed="open" data-v="list"><i class="ldot" style="background:${d.list==='inbox'?'var(--muted)':listColor(d.list)}"></i><span class="lbl">Список</span><b>${esc(listName(d.list))}</b>${ic('i-chev','chev')}</button>
       ${activeGoals().length||d.goal?`<button class="listrow" type="button" data-ed="open" data-v="goal">${ic('i-sprout','mi')}<span class="lbl">Цель</span><b>${d.goal?esc(short((S.goals.find(g=>g.id===d.goal)||{title:'—'}).title,26)):'нет'}</b>${ic('i-chev','chev')}</button>`:''}
       ${pop}
-      ${E.fromGoal||E.converting?'<button class="secondary" type="button" data-ed="close">Отмена</button>':isNew?'':'<button class="ed-del"  type="button" data-ed="delete">Удалить дело</button>'}
+      ${E.fromGoal||E.converting?'<button class="secondary" type="button" data-ed="close">Отмена</button>':isNew?'':`<button class="ed-del" type="button" data-ed="delete">${d.repeat?'Удалить всю серию':'Удалить дело'}</button>`}
       <div class="edbar">
         ${d.repeat?'':tb('plan',d.planned===pd?'i-starf':'i-star',cl?'Завтра':'Сегодня',d.planned===pd)}
         ${tb('open-due','i-flag','Срок',P==='due'||d.due)}
@@ -136,6 +137,13 @@
     if(b.tagName==='LABEL')return;
     const a=b.dataset.ed,v=b.dataset.v,d=E.draft;
     if(a==='close')return closeEditor();
+    if(a==='skipDate'||a==='restoreDate'){
+      syncFields();const original=oldDraft(),dirty=original&&(JSON.stringify(E.draft)!==JSON.stringify(original)||E.target!==undefined&&String(E.target)!==String(original.goalTarget??''));
+      if(!changeRepeatDate(original,b.dataset.day,a==='restoreDate'))return closeEditor();
+      if(dirty){if(original.skippedDates)E.draft.skippedDates=original.skippedDates.slice();else delete E.draft.skippedDates;
+        E.draft.planned=original.planned;return drawEditor()}
+      return closeEditor()
+    }
     if(a==='linkNo'){
       if(E.linkFromPicker)return closeEditor();
       E.pendingGoal=null;E.pop=null;return drawEditor()

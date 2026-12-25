@@ -1,6 +1,6 @@
 /* Bottom shelf */
 .dock-in{max-width:460px;margin:0 auto;display:flex;align-items:flex-end;gap:10px}
-.shelf-items{position:relative;flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;min-width:0}
+.shelf-items{position:relative;flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;min-width:0}
 .shelf-items::after{content:"";position:absolute;left:-8px;right:-8px;bottom:22px;height:9px;border-radius:3px;background:var(--wood);border-bottom:3px solid var(--wood-dark);box-shadow:0 5px 8px -5px rgba(60,40,20,.6);z-index:0}
 .dk{position:relative;z-index:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:13px;padding:0;-webkit-tap-highlight-color:transparent;border-radius:14px}
 .dk svg{width:100%;max-width:54px;height:48px;transition:transform .2s;margin-bottom:-4px}

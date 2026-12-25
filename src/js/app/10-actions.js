@@ -1,5 +1,6 @@
   /* ---------- actions ---------- */
   function toggleDone(x,row){
+    if(skippedDate(x,today())&&!x.done)return;
     if(counted(x)){
       if(!canCheck(x))return render();
       const k=today(),days=hits(x);
@@ -19,16 +20,58 @@
     gain(-4);render();
   }
   // swipe a today row: right — done, left — tomorrow
-  let sw=null,swClick=false;
-  document.addEventListener('pointerdown',e=>{const r=e.target.closest('.swipe .row');if(!r||e.button>0)return;sw={el:r,li:r.parentElement,x:e.clientX,y:e.clientY,dx:0,on:false}});
+  let sw=null,swClick=false,trayId=null,daySkipsOpen=false;
+  function closeRepeatTray(){
+    trayId=null;document.querySelectorAll('.repeat-swipe.tray-open').forEach(li=>{li.classList.remove('tray-open');li.querySelector('.row').style.transform='';li.querySelector('.repeat-tray').inert=true});
+  }
+  function openRepeatTray(li,focus){
+    if(!li||!li.classList.contains('repeat-swipe'))return;
+    if(trayId!==li.dataset.id)closeRepeatTray();trayId=li.dataset.id;
+    li.classList.add('tray-open');li.querySelector('.row').style.transform='';
+    const tray=li.querySelector('.repeat-tray');tray.inert=false;if(focus)tray.querySelector('[data-act="skipDate"]').focus({preventScroll:true});
+  }
+  function changeRepeatDate(x,k,restore){
+    if(!x||!x.repeat||x.done||k!==today()||closed()||S.day!==k)return false;
+    const days=Array.isArray(x.skippedDates)?x.skippedDates:[];
+    if(restore){if(!days.includes(k))return false;
+      const remaining=days.filter(d=>d!==k);if(remaining.length)x.skippedDates=remaining;else delete x.skippedDates;
+    }else{if(x.planned!==k||!repeatAllowed(x,k))return false;
+      x.skippedDates=days.concat(k);x.planned=null;daySkipsOpen=true;
+    }
+    closeRepeatTray();save();return true;
+  }
+  // Some touch browsers deliver pointerup inside a just-revealed tray without
+  // a compatibility click. Activate only an explicit tap, never the reveal swipe.
+  // The keyboard/mouse path remains the native click. Consume only this touch's optional ghost.
+  let actionTouch=null,actionGhost=null;
+  const touchActions='.repeat-tray button,.day-skips [data-act="restoreDate"],.day-action [data-ed]';
+  document.addEventListener('pointerdown',e=>{actionGhost=null;actionTouch=null;
+    const b=e.target.closest(touchActions);if(!b||!e.isPrimary||(e.pointerType!=='touch'&&e.pointerType!=='pen'))return;
+    actionTouch={id:e.pointerId,b,x:e.clientX,y:e.clientY};
+  },true);
+  document.addEventListener('pointermove',e=>{const a=actionTouch;if(a&&e.pointerId===a.id&&Math.hypot(e.clientX-a.x,e.clientY-a.y)>10)actionTouch=null},true);
+  document.addEventListener('pointercancel',()=>{actionTouch=null},true);
+  document.addEventListener('pointerup',e=>{const a=actionTouch;actionTouch=null;
+    if(!a||e.pointerId!==a.id||Math.hypot(e.clientX-a.x,e.clientY-a.y)>10||!a.b.isConnected||
+       document.elementFromPoint(e.clientX,e.clientY)?.closest(touchActions)!==a.b)return;
+    actionGhost={x:e.clientX,y:e.clientY,t:performance.now()};a.b.click();
+  },true);
+  document.addEventListener('click',e=>{const g=actionGhost;
+    if(g&&e.isTrusted&&e.detail!==0&&performance.now()-g.t<800&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<15){
+      actionGhost=null;e.preventDefault();e.stopImmediatePropagation()}
+  },true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeRepeatTray()});
+  document.addEventListener('pointerdown',e=>{if(trayId&&!e.target.closest('.repeat-swipe.tray-open'))closeRepeatTray()},true);
+  document.addEventListener('pointerdown',e=>{const r=e.target.closest('.swipe .row');if(!r||e.button>0)return;if(r.parentElement.classList.contains('tray-open')){closeRepeatTray();swClick=true;setTimeout(()=>swClick=false,250);return}sw={el:r,li:r.parentElement,x:e.clientX,y:e.clientY,dx:0,on:false}});
   document.addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
     if(!sw.on){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.3){sw.on=true;sw.li.classList.add('dragging');try{sw.el.setPointerCapture(e.pointerId)}catch(_){}}else if(Math.abs(dy)>12){sw=null;return}else return}
-    const x=S.tasks.find(y=>y.id===sw.li.dataset.id);sw.dx=(x&&x.repeat)?Math.max(0,dx):dx;
+    const x=S.tasks.find(y=>y.id===sw.li.dataset.id);sw.dx=(x&&x.repeat)?Math.max(-172,dx):dx;
     sw.el.style.transform=`translateX(${sw.dx}px)`;sw.li.dataset.dir=sw.dx>=0?'r':'l';sw.li.classList.toggle('armed',Math.abs(sw.dx)>90)});
   const swEnd=()=>{if(!sw)return;const s=sw;sw=null;if(!s.on)return;swClick=true;setTimeout(()=>swClick=false,80);s.li.classList.remove('dragging');
     const x=S.tasks.find(y=>y.id===s.li.dataset.id);
-    if(x&&s.dx>90){S.swiped=true;s.el.style.transform='translateX(105%)';setTimeout(()=>toggleDone(x,null),160)}
-    else if(x&&s.dx<-90){S.swiped=true;s.el.style.transform='translateX(-105%)';x.planned=dayKey(now()+D);save();setTimeout(()=>{sayOverride=pick(['Хорошо, перенесла на завтра.','Ладно, завтра так завтра.']);render()},160)}
+    if(x&&x.repeat&&s.dx<-104){S.swiped=true;openRepeatTray(s.li,true)}
+    else if(x&&s.dx>90){S.swiped=true;s.el.style.transform='translateX(105%)';setTimeout(()=>toggleDone(x,null),160)}
+    else if(x&&!x.repeat&&s.dx<-90){S.swiped=true;s.el.style.transform='translateX(-105%)';x.planned=dayKey(now()+D);save();setTimeout(()=>{sayOverride=pick(['Хорошо, перенесла на завтра.','Ладно, завтра так завтра.']);render()},160)}
     else s.el.style.transform=''};
   document.addEventListener('pointerup',swEnd);document.addEventListener('pointercancel',()=>{if(sw){sw.el.style.transform='';sw.li.classList.remove('dragging');sw=null}});
   // care panel: tap the owl to see mood and hunger, feed right here
@@ -61,7 +104,7 @@
   document.addEventListener('click',e=>{if($('care').hidden)return;if(e.target.closest('#care')||e.target.closest('#owlSvg')||e.target.closest('#hudHunger'))return;closeCare()},true);
   let careY=0;addEventListener('scroll',()=>{if(!$('care').hidden&&Date.now()>careQuiet&&Math.abs(scrollY-careY)>40)closeCare()},{passive:true});
   document.addEventListener('click',e=>{
-    if(swClick){e.stopPropagation();e.preventDefault();return}
+    if(swClick&&(e.isTrusted||!e.target.closest(touchActions))){e.stopPropagation();e.preventDefault();return}
     if(e.target.closest('#editor')||e.target.closest('#chat .answers'))return;
     const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
     const a=b.dataset.act,id=b.dataset.id,x=id?S.tasks.find(y=>y.id===id):null;
@@ -75,7 +118,8 @@
     if(a==='pauseStay')return pauseStay();
     if(a==='jar')return openJar();
     if(a==='new')return openEditor(null);
-    if(a==='edit')return openEditor(id);
+    if(a==='edit'){closeRepeatTray();return openEditor(id)}
+    if(a==='skipDate'||a==='restoreDate'){changeRepeatDate(x,b.dataset.day,a==='restoreDate');render();return}
     if(a==='done'&&x){return toggleDone(x,b.closest('.row'))}
     else if(a==='togglePlan'&&x){if(x.planned===planDay())unseeToday(x);x.planned=x.planned===planDay()?null:planDay();const n=todayTasks().filter(y=>!y.repeat).length;if(x.planned&&!closed()){if(S.today.energy==='low'&&n>1)sayOverride=`Сил сегодня мало, а в дне уже ${cnt(n,'дело','дела','дел')}. Может, хватит одного?`;else if(n>3)sayOverride=`Уже ${cnt(n,'дело','дела','дел')} на сегодня. Может, что-то на завтра?`}}
     else if(a==='unplan'&&x){x.planned=null;unseeToday(x)}

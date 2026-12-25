@@ -1,11 +1,11 @@
   // The room is a view. Only the planner owns persistent data and rewards.
   let classicRoom=false,roomSignature='',roomBookAfterProgress=null,roomBookRequest=false,roomProgressRequest=null,roomCalendarRequest=null;
-  function openHomeLibrary(){
+  function openHomeLibrary(full=false){
     if(!libOn())return go('shop');
-    roomBookRequest=true;classicRoom=false;
+    roomBookRequest=full?'full':'shelf';classicRoom=false;
     if(view!=='home')go('home');else if(pane!==0)showPane(0);else render();
     if(window.SovaHome?.showBookcase&&$('homeRoom').contentWindow?.document?.readyState==='complete'){
-      roomBookRequest=false;window.SovaHome.showBookcase();
+      roomBookRequest=false;window.SovaHome.showBookcase(full);
     }
   }
   function openHomeReading(bookId){
@@ -149,6 +149,9 @@ get mood(){return $('scene').dataset.mood||'ok'},
         window.SovaHome?.refresh?.();window.SovaRoom?.refresh?.();
       },
       tree(){if(inline)openTree()},
+      get jarCount(){return jarToday().length},
+      jar(){if(dialog.open&&inline&&pane===0&&!tourOn)openJar()},
+
       atWindow:false,
       windowState(on){this.atWindow=on;setDots();if(this.active){$('goalsSec').hidden=!on;$('todaySec').hidden=on}},
       inline,locked:!libOn(),
@@ -176,7 +179,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
       clockReport(id){return readingClock.report(id)},
       clockManual(entry){return dialog.open&&readingClock.manual(entry)},
       clockCalendar(month){return readingClock.calendar(month)},
-      get showRequestedBookcase(){if(!inline||!roomBookRequest)return false;roomBookRequest=false;return true},
+      get showRequestedBookcase(){if(!inline||!roomBookRequest)return false;const target=roomBookRequest;roomBookRequest=false;return target},
       get requestedBookAfterProgress(){if(!inline||!roomBookAfterProgress)return null;const p=roomBookAfterProgress;roomBookAfterProgress=null;return p},
       get requestedHistoryBook(){if(!inline||!roomCalendarRequest)return null;const id=roomCalendarRequest;roomCalendarRequest=null;return id},
       get requestedProgressBook(){if(!inline||!roomProgressRequest)return null;const id=roomProgressRequest;roomProgressRequest=null;return id},

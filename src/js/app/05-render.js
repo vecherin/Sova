@@ -1,7 +1,7 @@
   /* ---------- render ---------- */
   let view='home',openList=null,showDone=false,sayOverride=null,lastKey='',preview=null;
   const hungerWord=()=>S.hunger>HUNGRY_YELLOW?'Сытая':S.hunger>0?'Хочет есть':'Голодная';
-  function go(v,arg){if(v==='library')return openHomeLibrary();if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;window.scrollTo(0,0);return showPane(2,was==='home')}
+  function go(v,arg){if(v==='fullLibrary'||v==='library')return openHomeLibrary(v==='fullLibrary');if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;window.scrollTo(0,0);return showPane(2,was==='home')}
     if(v===view&&v!=='home'&&!arg)v='home';closeCareSafe();$('peek').classList.remove('on');const wasHome=view==='home';view=v;if(arg)openList=arg;listMenu=false;confirmDel=null;showListDone=false;window.scrollTo(0,0);render();if(v==='home'&&!wasHome)showPane(0)}
   function taskRow(x,t,opts){
     const o=opts||{};const dl=x.due?dueLabel(x.due,t):null;if(dl&&o.soft&&dl.cls==='past')dl.cls='muted-past';
@@ -14,6 +14,12 @@
       <button class="check" type="button" data-act="done" data-id="${x.id}" ${o.lock||!canCheck(x)?'disabled':''} aria-label="${x.done?'Вернуть':'Отметить'}: ${esc(x.title)}">${ic('i-check')}</button>
       <button class="rbody" type="button" data-act="edit" data-id="${x.id}"><div class="rtitle">${esc(x.title)}</div>${meta?`<div class="rmeta">${meta}</div>`:''}</button>
       ${right}`;
+    if(o.swipe&&x.repeat&&x.planned===today()&&!closed())return `<li class="swipe repeat-swipe" data-id="${x.id}">
+      <div class="swipe-bg" aria-hidden="true"><span class="l">✓ Сделано</span><span class="r">Действия</span></div>
+      <div class="repeat-tray" role="group" aria-label="Действия с повтором" inert>
+        <button type="button" data-act="edit" data-id="${x.id}">Настроить<br>повтор</button>
+        <button type="button" data-act="skipDate" data-id="${x.id}" data-day="${today()}">Удалить<br>сегодня</button>
+      </div><div class="row">${inner}</div></li>`;
     if(o.swipe)return `<li class="swipe" data-id="${x.id}"><div class="swipe-bg" aria-hidden="true"><span class="l">✓ Сделано</span><span class="r">На завтра →</span></div><div class="row">${inner}</div></li>`;
     return `<li class="row ${x.done?'done':''}">${inner}</li>`;
   }
@@ -92,13 +98,20 @@
         ${showDone?`${repeatFilter(items)}<ul class="list done-list">${items.filter(x=>!S.hideDoneRepeats||!x.repeat).map(x=>taskRow(x,t,{})).join('')}</ul>`:''}`;
     }else if(items.length){
       h=`<ul class="list">${items.sort((a,b)=>a.done-b.done).map(x=>taskRow(x,t,{showList:true,soft:true,swipe:!x.done})).join('')}</ul>`;
-      if(!S.swiped)h+=`<p class="swipe-hint">Смахни дело вправо — сделано, влево — на завтра.</p>`;
+      if(!S.swiped)h+=`<p class="swipe-hint">Вправо: готово. Влево: разовое дело на завтра, у повтора длинный свайп открывает действия.</p>`;
     }else if(S.pause&&!tourOn){h='';
     }else{
       h=letter('morning')?`<div class="empty">День пока пустой. Сова оставила письмо, давай вместе выберем дела.<button class="primary" type="button" data-act="openLetter" data-kind="morning">Открыть письмо</button></div>`
         :`<div class="empty">День пока пустой. Выбери в календаре, что сделать сегодня.<button class="secondary" type="button" data-act="go" data-view="calendar">Открыть календарь</button></div>`;
     }
+    if(!isClosed){
+      const k=today(),skips=S.tasks.filter(x=>skippedDate(x,k));
+      if(skips.length)h+=`<details class="day-skips"${daySkipsOpen?' open':''}><summary>Убрано на сегодня: ${skips.length}</summary>${skips.map(x=>`<div><span>${esc(x.title)}</span><button type="button" class="link" data-act="restoreDate" data-id="${x.id}" data-day="${k}" aria-label="Вернуть сегодня: ${esc(x.title)}">Вернуть</button></div>`).join('')}</details>`;
+    }
     $('todayBody').innerHTML=pc+h;
+    const ds=$('todayBody').querySelector('.day-skips');if(ds)ds.ontoggle=()=>{if(ds.isConnected)daySkipsOpen=ds.open};
+    const trayRow=trayId&&Array.from($('todayBody').querySelectorAll('li.repeat-swipe')).find(li=>li.dataset.id===trayId);
+    if(trayRow)openRepeatTray(trayRow,false);else trayId=null;
   }
   function renderCalendar(t,isClosed){
     $('calNote').textContent=isClosed?'День закрыт. Плюсиком выбирай дела на завтра.':'Все дела по срокам. Плюсиком бери то, что хочешь сделать сегодня.';

@@ -68,3 +68,15 @@
 @media (prefers-reduced-motion:reduce){.peek,.peek svg,.peek *,.row.leaving{transition:none!important;animation:none!important}}
 @keyframes leave{60%{opacity:1}100%{opacity:.35}}
 
+
+/* Occurrence actions: the long swipe reveals buttons; release alone never skips. */
+.repeat-swipe{overflow:hidden;border-radius:16px}
+.repeat-tray{position:absolute;inset:0 0 0 auto;display:flex;align-items:stretch;width:172px;visibility:hidden}
+.repeat-tray button{flex:1;min-height:44px;border:0;border-left:1px solid var(--line);font-size:14px;line-height:1.15;font-weight:700;color:var(--paper-ink);background:var(--paper)}
+.repeat-tray button:last-child{background:color-mix(in srgb,var(--accent) 25%,var(--paper))}
+.repeat-swipe.tray-open .repeat-tray,.repeat-swipe.dragging[data-dir="l"] .repeat-tray{visibility:visible}
+.repeat-swipe.tray-open .row{transform:translateX(-172px)}
+.day-skips{margin:8px 0 0;color:var(--paper-ink);font-size:14px}.day-skips summary{cursor:pointer;min-height:44px;align-content:center}
+.day-skips>div,.day-action{display:flex;align-items:center;justify-content:space-between;gap:8px}.day-skips>div span{overflow-wrap:anywhere;min-width:0}
+.day-skips button,.day-action button{min-height:44px}.day-action{flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}.day-action small{flex-basis:100%;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.repeat-swipe .row,.repeat-swipe .swipe-bg{transition:none}}

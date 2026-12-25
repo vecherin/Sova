@@ -316,6 +316,22 @@ main header #again{display:none}
 &lt;path d="M-17 -41Q-14 3 1 2H41Q57 3 55 -41" fill="none" stroke="#bc8056" stroke-width="1.7"/&gt;
 &lt;g fill="#f3b661" stroke="#67382a" stroke-width="2"&gt;&lt;circle cx="-17" cy="-41" r="5"/&gt;&lt;circle cx="55" cy="-41" r="5"/&gt;&lt;/g&gt;&lt;/g&gt;
 &lt;/g&gt;
+&lt;!-- Glass firefly jar on the mantle; the hit area stops above the garland. --&gt;
+&lt;g id="mantleJar" role="button" aria-label="Банка светлячков на камине" tabindex="0" style="cursor:pointer" transform="translate(95 289) scale(1.22)"&gt;
+ &lt;rect id="mantleJarHit" x="-32" y="-63" width="64" height="63" rx="8" fill="transparent"/&gt;
+ &lt;g pointer-events="none"&gt;
+  &lt;ellipse cx="0" cy="-2" rx="24" ry="3" fill="#382737" opacity=".65"/&gt;
+  &lt;defs&gt;
+   &lt;linearGradient id="mantleGlass" x1="0%" y1="0%" x2="100%" y2="100%"&gt;&lt;stop stop-color="#dfebbf" stop-opacity=".85"/&gt;&lt;stop offset=".35" stop-color="#9fc6b2" stop-opacity=".42"/&gt;&lt;stop offset=".85" stop-color="#407b81" stop-opacity=".64"/&gt;&lt;stop offset="1" stop-color="#98d1c9" stop-opacity=".80"/&gt;&lt;/linearGradient&gt;
+   &lt;radialGradient id="mantleFlyGlow"&gt;&lt;stop stop-color="#fff5aa" stop-opacity=".9"/&gt;&lt;stop offset="1" stop-color="#ffd36f" stop-opacity="0"/&gt;&lt;/radialGradient&gt;
+  &lt;/defs&gt;
+  &lt;path d="M-15 -51V-44Q-21 -40 -22 -32V-10Q-22 -3 -14 -3H14Q22 -3 22 -10V-32Q21 -40 15 -44V-51Z" fill="url(#mantleGlass)" stroke="#284345" stroke-width="1.7"/&gt;
+  &lt;path d="M-15 -35Q-18 -26 -17 -14M16 -29V-10Q15 -7 11 -7" stroke="#f6f7ce" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".66"/&gt;
+  &lt;g id="mantleJarFlies"&gt;&lt;/g&gt;
+  &lt;rect x="-18" y="-57" width="36" height="10" rx="2.5" fill="#c29454" stroke="#654934" stroke-width="1.1"/&gt;
+  &lt;path d="M-14 -53H14M-12 -49v-3m6 3v-3m6 3v-3m6 3v-3m6 3v-3" stroke="#8c643e" fill="none" stroke-width="1"/&gt;
+ &lt;/g&gt;
+&lt;/g&gt;
 &lt;!-- mantle and cabinet are different targets --&gt;
 &lt;g id="strand" role="button" aria-label="Гирлянда: включить или выключить" tabindex="0"&gt;&lt;path d="M24 290 Q65 298 104 291 T182 290 Q194 291 196 279 Q202 248 197 221 Q192 188 197 171 Q231 178 262 171 T331 170 Q363 177 396 170" stroke="#3b2b26" stroke-width="1.8" fill="none" pointer-events="none"/&gt;&lt;g pointer-events="none"&gt;&lt;path d="M47 293v3" stroke="#594438" stroke-width="1.6"/&gt;&lt;circle class="roomGlow" cx="47" cy="296" r="12" fill="url(#halo)"/&gt;&lt;circle class="roomBulb" cx="47" cy="296" r="4.3" fill="#FFD27A"/&gt;&lt;/g&gt;&lt;g pointer-events="none"&gt;&lt;path d="M90 293v3" stroke="#594438" stroke-width="1.6"/&gt;&lt;circle class="roomGlow" cx="90" cy="296" r="12" fill="url(#halo)"/&gt;&lt;circle class="roomBulb" cx="90" cy="296" r="4.3" fill="#FFB98A"/&gt;&lt;/g&gt;&lt;g pointer-events="none"&gt;&lt;path d="M133 290v3" stroke="#594438" stroke-width="1.6"/&gt;&lt;circle class="roomGlow" cx="133" cy="293" r="12" fill="url(#halo)"/&gt;&lt;circle class="roomBulb" cx="133" cy="293" r="4.3" fill="#FFE3A3"/&gt;&lt;/g&gt;&lt;g pointer-events="none"&gt;&lt;path d="M176 290v3" stroke="#594438" stroke-width="1.6"/&gt;&lt;circle class="roomGlow" cx="176" cy="293" r="12" fill="url(#halo)"/&gt;&lt;circle class="roomBulb" cx="176" cy="293" r="4.3" fill="#FFD27A"/&gt;&lt;/g&gt;&lt;g pointer-events="none"&gt;&lt;path d="M198 262v3" stroke="#594438" stroke-width="1.6"/&gt;&lt;circle class="roomGlow" cx="198" cy="265" r="12" fill="url(#halo)"/&gt;&lt;circle class="roomBulb" cx="198" cy="265" r="4.3" fill="#FFB98A"/&gt;&lt;/g&gt;&lt;g pointer-events="none"&gt;&lt;path d="M197 220v3" stroke="#594438" stroke-width="1.6"/&gt;&lt;circle class="roomGlow" cx="197" cy="223" r="12" fill="url(#halo)"/&gt;&lt;circle class="roomBulb" cx="197" cy="223" r="4.3" fill="#FFE3A3"/&gt;&lt;/g&gt;&lt;g pointer-events="none"&gt;&lt;path d="M196 177v3" stroke="#594438" stroke-width="1.6"/&gt;&lt;circle class="roomGlow" cx="196" cy="180" r="12" fill="url(#halo)"/&gt;&lt;circle class="roomBulb" cx="196" cy="180" r="4.3" fill="#FFD27A"/&gt;&lt;/g&gt;&lt;g pointer-events="none"&gt;&lt;path d="M235 174v3" stroke="#594438" stroke-width="1.6"/&gt;&lt;circle class="roomGlow" cx="235" cy="177" r="12" fill="url(#halo)"/&gt;&lt;circle class="roomBulb" cx="235" cy="177" r="4.3" fill="#FFB98A"/&gt;&lt;/g&gt;&lt;g pointer-events="none"&gt;&lt;path d="M277 170v3" stroke="#594438" stroke-width="1.6"/&gt;&lt;circle class="roomGlow" cx="277" cy="173" r="12" fill="url(#halo)"/&gt;&lt;circle class="roomBulb" cx="277" cy="173" r="4.3" fill="#FFE3A3"/&gt;&lt;/g&gt;&lt;g pointer-events="none"&gt;&lt;path d="M319 170v3" stroke="#594438" stroke-width="1.6"/&gt;&lt;circle class="roomGlow" cx="319" cy="173" r="12" fill="url(#halo)"/&gt;&lt;circle class="roomBulb" cx="319" cy="173" r="4.3" fill="#FFD27A"/&gt;&lt;/g&gt;&lt;g pointer-events="none"&gt;&lt;path d="M361 173v3" stroke="#594438" stroke-width="1.6"/&gt;&lt;circle class="roomGlow" cx="361" cy="176" r="12" fill="url(#halo)"/&gt;&lt;circle class="roomBulb" cx="361" cy="176" r="4.3" fill="#FFB98A"/&gt;&lt;/g&gt;&lt;path id="strandWireHit" d="M24 290 Q65 298 104 291 T182 290 Q194 291 196 279 Q202 248 197 221 Q192 188 197 171 Q231 178 262 171 T331 170 Q363 177 396 170" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke" stroke-linecap="round"/&gt;&lt;/g&gt;
 &lt;ellipse cx="292" cy="488" rx="140" ry="31" fill="url(#shadow)"/&gt;
@@ -504,11 +520,24 @@ function playBall(){
  if(kind==='nudge'){window.frameElement.classList.remove('yarnPlaying');void ball.getBoundingClientRect();ball.classList.add('nudge');return}
  if(motion.matches){yarnReduced=setTimeout(()=&gt;{cancelYarn();interactionWake()},750);return}
  // The entire clip uses the existing scene loop, never an additional RAF.
- const vb=stage.viewBox.baseVal;yarnGame={variant,start:now(),exit:Math.max(yarnBase.x+75,vb.x+vb.width+yarnBase.r+38)};
+ const vb=stage.viewBox.baseVal;yarnGame={variant,start:now(),exit:Math.max(yarnBase.x+75,vb.x+vb.width-standingOffset+yarnBase.r+38)};
  ball.setAttribute('aria-busy','true');ball.dataset.variant=String(variant+1);$('bird').setAttribute('data-yarn-play','');interactionWake()
 }
 ball.onclick=e=&gt;{if(e.detail||e.pointerType)ball.blur();playBall()};ball.onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();playBall()}}
+function refreshMantleJar(){
+ const jar=$('mantleJar'),n=bridge.jarCount||0;
+ jar.setAttribute('aria-label',n?'Банка светлячков на камине: за сегодня '+n:'Банка светлячков на камине: сегодня пусто')
+ if(jar.dataset.count===String(n))return
+ jar.dataset.count=String(n)
+ let art='';for(let i=0;i&lt;Math.min(n,12);i++){
+  const x=[-7,8,-11,11,0,5,-3,13,-13,1,-7,7][i],y=[-23,-15,-11,-30,-9,-35,-33,-20,-34,-19,-16,-26][i]
+  art+='&lt;circle cx="'+x+'" cy="'+y+'" r="7" fill="url(#mantleFlyGlow)"/&gt;&lt;circle cx="'+x+'" cy="'+y+'" r="2" fill="#fff5b0"/&gt;'
+ }$('mantleJarFlies').innerHTML=art
+}
+$('mantleJar').onclick=()=&gt;bridge.jar()
+$('mantleJar').onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();bridge.jar()}}
 function refreshRoom(){
+ refreshMantleJar()
  const strand=$('strand'),fir=$('fir')
  strand?.classList.toggle('off',!!bridge.dark)
  strand?.setAttribute('aria-pressed',String(!bridge.dark))
@@ -546,10 +575,15 @@ const hearts=all('#floatLove use'),loveEyes=all('.joy')[0]
 const eyes=all('.eye'),lids=all('.shut'),pupils=all('.pupil'),wings=all('.wing'),flames=all('.flame'),sparks=all('#sparks circle')
 const stage=$('stage')
 $('camera').insertAdjacentHTML('beforeend','&lt;g id="mealThought" pointer-events="none" style="display:none"&gt;&lt;g fill="#fff3da" stroke="#573645" stroke-width="2"&gt;&lt;circle cx="37" cy="42" r="4"/&gt;&lt;circle cx="26" cy="30" r="7"/&gt;&lt;ellipse rx="47" ry="33"/&gt;&lt;/g&gt;&lt;use href="#mealMouse" x="-29" y="-28" width="58" height="58"/&gt;&lt;/g&gt;')
+let standingOffset=0;
 function layout(){
  const aspect=stage.clientWidth/stage.clientHeight,w=Math.max(397,516*aspect),h=w/aspect
  const readShift=(w&lt;500&amp;&amp;document.querySelector('main').classList.contains('timerRoom'))?16:0
- const cx=bridge.season?Math.max(235,Math.min(265,265-(w-445)*.32))+readShift:210
+ // Center the standing owl, not the seasonal tree; keep the chair fixed.
+ const idleCentre=bridge.season?Math.max(235,Math.min(265,265-(w-445)*.32)):210
+ const cx=idleCentre+(bridge.season?readShift:0)
+ standingOffset=idleCentre-210
+ $('roomYarn').setAttribute('transform','translate('+standingOffset+' 0)')
  stage.setAttribute('viewBox',[cx-w/2,409-h/2,w,h].join(' '));const hit=$('yarnHomeHit');if(hit)hit.setAttribute('r',Math.max(29,22*w/stage.clientWidth))
 }
 new ResizeObserver(layout).observe(stage);layout()
@@ -822,7 +856,7 @@ function frame(){
  tr('camera',move(210,371,zoom)+move(-210-25*book,-371+32*book))
  
  const s=.84+.16*land+.80*travel+.04*peek+(reading?.20*(1-land)*(1-settle):0)
- const x=290-5*stretch-15*land-65*travel+stride*6-22*peek+6*tap*look-q.flight*85
+ const x=290-5*stretch-15*land-65*travel+standingOffset*travel+stride*6-22*peek+6*tap*look-q.flight*85
  const ground=414+87*land+94*travel-(reading?21*(1-land)*(1-settle)+3*stretch:0)
  const y=ground-49*footfall-6*peek-q.hop-q.fly
  const thinking=(bridge.mouseThought||mood==='hungry')&amp;&amp;!away&amp;&amp;!reading&amp;&amp;!nap
@@ -1555,14 +1589,14 @@ if(savedClock&amp;&amp;savedClock.index&gt;=0){
 if(bridge.initial&gt;=0)begin(books[bridge.initial])
 const finishedReturn=bridge.requestedBookAfterProgress
 if(finishedReturn){const b=books.find(b=&gt;b.key===finishedReturn.k);returnToReadBook(b,finishedReturn.message)}
-bridge.showBookcase=()=&gt;showBooks()
+bridge.showBookcase=(full=false)=&gt;{showBooks();if(full)openFullShelf()}
 bridge.showHistoryFor=id=&gt;{const b=books.find(b=&gt;b.key===id);if(!b)return false;showBooks(b.state,b.id);openHistory(b.key);return true}
 const requestedHistory=bridge.requestedHistoryBook;if(requestedHistory)bridge.showHistoryFor(requestedHistory)
 bridge.showProgress=id=&gt;{const b=books.find(b=&gt;b.key===id);if(!b)return false;if(reading&amp;&amp;selected===b.id){showBooks(1,b.id);return true}showBooks(b.state,b.id);offerProgress(b,false);return true}
 const requestedProgress=bridge.requestedProgressBook
 if(requestedProgress)bridge.showProgress(requestedProgress)
 bridge.startBook=id=&gt;{const b=books.find(b=&gt;b.key===id);if(!b)return false;begin(b);return true}
-if(bridge.showRequestedBookcase)showBooks()
+const requestedBookcase=bridge.showRequestedBookcase;if(requestedBookcase)bridge.showBookcase(requestedBookcase==='full')
 &lt;/script&gt;
 
 &lt;/html&gt;
