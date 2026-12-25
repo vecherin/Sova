@@ -34,7 +34,7 @@ def main():
                s.tasks=[{id:'one',title:'Проверочная задача',list:'inbox',steps:[],done:mood==='happy',planned:today,created:Date.now(),doneAt:mood==='happy'?Date.now():null}];
               if(mood==='sick')s.sick={since:Date.now()};
               if(mood==='cozy'||mood==='trip')s.pause={kind:mood==='trip'?'trip':'sick',start:today,until:null};
-              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.7');
+              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.8');
             }""",[mood])
             pg.reload()
             if pg.locator('#install').is_visible():pg.locator('#install [data-skip]').click()

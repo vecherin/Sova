@@ -31,12 +31,18 @@
       S.day=tk;
       if(S.pause){pauseDay(tk);if(S.pause.until&&tk>S.pause.until)pauseEnd(true)}
     }
-    // repeating tasks show up in today on their own
-    if(!closed()&&!S.pause)S.tasks.forEach(x=>{if(finished(x))return;
-      if(counted(x)&&hits(x).includes(tk)){x.done=true;x.planned=tk;return}
-      if(repeatPaused(x)&&!x.done)x.planned=null;
-      else if(x.repeat&&x.shiftShared&&x.planned===tk&&!x.done&&!repeatsOn(x,tk))x.planned=null;
-      else if(x.repeat&&!x.planned&&repeatsOn(x,tk))x.planned=tk});
+    // planned is a cached occurrence, not an override of a recurring rule.
+    // Reconcile loaded saves and tomorrow's closed-day preview as well as today's plan.
+    // Completed occurrences, goal hit dates and the underlying templates are never removed.
+    const pd=planDay(),open=!closed()&&!S.pause;
+    S.tasks.forEach(x=>{
+      if(!x.repeat||finished(x))return;
+      if(open&&counted(x)&&hits(x).includes(tk)){x.done=true;x.planned=tk;return}
+      if(x.done)return;
+      if(repeatPaused(x)){x.planned=null;return}
+      if((x.planned===tk||x.planned===pd)&&!repeatAllowed(x,x.planned))x.planned=null;
+      if(open&&!x.planned&&repeatAllowed(x,tk))x.planned=tk
+    });
     if(!S.onboarded)return;
     if(S.pause){pauseEvening(t,tk);S.tasks.forEach(x=>{if(!repeatPaused(x)&&x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});return} // no letters, no illness, no moved tasks — only her own reminders
     // health: the second evening in a row with nothing done — the owl falls ill
@@ -63,7 +69,8 @@
     // reminders
     S.tasks.forEach(x=>{if(!repeatPaused(x)&&x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});
   }
-  const todayTasks=()=>S.tasks.filter(x=>x.planned===planDay());
+  const repeatAllowed=(x,k)=>!restDay(k)&&repeatsOn(x,k);
+  const todayTasks=()=>{const k=planDay();return S.tasks.filter(x=>x.planned===k&&(!x.repeat||x.done||repeatAllowed(x,k)))};
   // a declared day off («Сегодня без дел» in the morning talk): the owl is not sad or ill, the lantern waits; hunger still runs (Ilya, 18.11)
   const restDay=k=>!!(S.rest&&S.rest[k])||!!(S.pause&&k>=S.pause.from);
   const doneToday=()=>S.tasks.filter(x=>x.done&&x.planned===today()).length;

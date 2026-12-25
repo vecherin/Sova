@@ -206,7 +206,7 @@ def parts(pattern):
 css = '\n'.join(read(f).rstrip() + '\n' for f in parts('css/*.css'))
 open(os.path.join(OUT, 'styles.css'), 'w', encoding='utf8').write(css)
 
-VERSION = os.environ.get('VERSION', 'v62.7')
+VERSION = os.environ.get('VERSION', 'v62.8')
 # scripts: early scripts run on their own, the app shares one closure
 early = '\n'.join(read(f) for f in parts('js/early/*.js'))
 app = '\n'.join(read(f).rstrip() + '\n' for f in parts('js/app/*.js'))
@@ -2095,12 +2095,18 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
       S.day=tk;
       if(S.pause){pauseDay(tk);if(S.pause.until&&tk>S.pause.until)pauseEnd(true)}
     }
-    // repeating tasks show up in today on their own
-    if(!closed()&&!S.pause)S.tasks.forEach(x=>{if(finished(x))return;
-      if(counted(x)&&hits(x).includes(tk)){x.done=true;x.planned=tk;return}
-      if(repeatPaused(x)&&!x.done)x.planned=null;
-      else if(x.repeat&&x.shiftShared&&x.planned===tk&&!x.done&&!repeatsOn(x,tk))x.planned=null;
-      else if(x.repeat&&!x.planned&&repeatsOn(x,tk))x.planned=tk});
+    // planned is a cached occurrence, not an override of a recurring rule.
+    // Reconcile loaded saves and tomorrow's closed-day preview as well as today's plan.
+    // Completed occurrences, goal hit dates and the underlying templates are never removed.
+    const pd=planDay(),open=!closed()&&!S.pause;
+    S.tasks.forEach(x=>{
+      if(!x.repeat||finished(x))return;
+      if(open&&counted(x)&&hits(x).includes(tk)){x.done=true;x.planned=tk;return}
+      if(x.done)return;
+      if(repeatPaused(x)){x.planned=null;return}
+      if((x.planned===tk||x.planned===pd)&&!repeatAllowed(x,x.planned))x.planned=null;
+      if(open&&!x.planned&&repeatAllowed(x,tk))x.planned=tk
+    });
     if(!S.onboarded)return;
     if(S.pause){pauseEvening(t,tk);S.tasks.forEach(x=>{if(!repeatPaused(x)&&x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});return} // no letters, no illness, no moved tasks — only her own reminders
     // health: the second evening in a row with nothing done — the owl falls ill
@@ -2127,7 +2133,8 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
     // reminders
     S.tasks.forEach(x=>{if(!repeatPaused(x)&&x.reminder&&!x.reminded&&!x.done&&x.reminder<=t){x.reminded=true;pending.push(`Напоминание: «${x.title}»`)}});
   }
-  const todayTasks=()=>S.tasks.filter(x=>x.planned===planDay());
+  const repeatAllowed=(x,k)=>!restDay(k)&&repeatsOn(x,k);
+  const todayTasks=()=>{const k=planDay();return S.tasks.filter(x=>x.planned===k&&(!x.repeat||x.done||repeatAllowed(x,k)))};
   // a declared day off («Сегодня без дел» in the morning talk): the owl is not sad or ill, the lantern waits; hunger still runs (Ilya, 18.11)
   const restDay=k=>!!(S.rest&&S.rest[k])||!!(S.pause&&k>=S.pause.from);
   const doneToday=()=>S.tasks.filter(x=>x.done&&x.planned===today()).length;
@@ -5709,9 +5716,8 @@ ${JSON.stringify(backupPack())}`}
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li><b>Клубок.</b> Нажми на клубок в гостиной: сова теперь играет с ним тремя разными способами. Клубок стал крупнее.</li>
-        <li><b>Реплики совы.</b> Текст стал крупнее, как названия дел. Сова может менять реплику, а комната и дела остаются на месте.</li>
-        <li><b>Глаза совы.</b> Взгляд аккуратнее следит за клубком и не выходит за края глаз.</li>
+        <li><b>Повторяющиеся дела.</b> В «Сегодня» остаются только дела по расписанию. Ошибочные повторы исчезнут при открытии; в свой день они вернутся.</li>
+        <li>«Сегодня без дел» не добавляет новые повторы. Твои списки и выполненные дела сохранены.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};
@@ -8763,7 +8769,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=str(Path(__file__).
   p.clock.set_fixed_time(datetime(2026,12,23,hour-3,57,tzinfo=timezone.utc));p.goto('http://127.0.0.1:'+str(server.server_port)+'/')
   p.wait_for_function("!!localStorage.getItem('sova-sofia-v1')")
   p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);s.toured=s.onboarded=true;s.startDay='2026-12-20';s.day='2026-12-23';
-  s.lists=[{id:'home',name:'Дом'}];s.tasks=[{id:'eve',title:'Прочитать главу',list:'home',steps:[],done:false,created:Date.now(),planned:s.day}];s.letters=[{id:'e',kind:'evening',day:s.day,read:false}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.7'}""")
+  s.lists=[{id:'home',name:'Дом'}];s.tasks=[{id:'eve',title:'Прочитать главу',list:'home',steps:[],done:false,created:Date.now(),planned:s.day}];s.letters=[{id:'e',kind:'evening',day:s.day,read:false}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.8'}""")
   p.reload();p.locator('.dk[data-view=mail]').click();p.locator('[data-act=openLetter][data-kind=evening]').click()
   for name in ['Нормально','Не хватило времени','На завтра']:
    p.locator('#answers .opt',has_text=name).click()
@@ -8800,7 +8806,7 @@ def main():
         pg.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);
           s.toured=s.onboarded=true;
           s.lib={key:1,norm:10,books:[{id:'one',title:'Тестовая книга',kind:'paper',status:'reading',pos:0,pages:120}],shelves:2,log:{},logs:0,streak:1,fireDay:'2026-12-20'};
-          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.7';
+          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.8';
         }""")
         pg.reload()
         room=pg.frame_locator('#homeRoom')
@@ -9231,7 +9237,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'dist/
   s.lib={key:1,norm:10,books:[{id:'one',title:'Тестовая книга',kind:'paper',status:'reading',pos:3,pages:120}],shelves:2,log:{},logs:1,streak:0,free:true};
   s.tasks=['Сегодня 1','Сегодня 2','Входящая','Позже'].map((title,i)=>({id:'i'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:i<2?s.day:i===3?'2026-12-24':null}));
   localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.4'}""")
-  p.reload();expect(p.locator('#releaseNews')).to_contain_text('v62.7');p.locator('#newsOK').click()
+  p.reload();expect(p.locator('#releaseNews')).to_contain_text('v62.8');p.locator('#newsOK').click()
   room=p.frame_locator('#homeRoom');expect(room.locator('#shelf')).to_be_visible()
   assert not p.locator('#trialScenes').count();assert not room.locator('#showBar').count()
   expect(room.locator('#strand')).to_be_visible();expect(room.locator('#fir')).to_be_visible()
@@ -9251,6 +9257,58 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'dist/
   print(f'PASS {width}x{height} {theme}: clean install, existing data, update news once, real bookshelf click, window, mail filter, no test control, lights and ornaments kept',flush=True)
   c.close()
  b.close()
+
+=====FILE: tests/recurrence.py
+"""Production entry point, synthetic local save only. A Friday can be a shift day off."""
+import datetime, os
+from playwright.sync_api import sync_playwright
+URL=os.getenv('TEST_URL','http://127.0.0.1:8765/sofia/')
+UTC=datetime.timezone.utc
+def dt(day,h=13):return datetime.datetime(2026,12,day,h-3,tzinfo=UTC)
+def check():
+ with sync_playwright() as pw:
+  b=pw.chromium.launch(executable_path=os.getenv('CHROME'))
+  c=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,timezone_id='Europe/Moscow')
+  p=c.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+  p.clock.set_fixed_time(dt(25));p.goto(URL);p.wait_for_function("!!localStorage['sova-sofia-v1']")
+  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day,n=Date.now();
+  const custom={mode:'custom',dates:['2026-12-26','2026-12-28']},cycle={mode:'cycle',start:'2026-12-23',on:2,off:2};
+  Object.assign(s,{toured:true,onboarded:true,owlName:'QA',startDay:d,pauseHint:n,swiped:true,feathers:77,
+  shift:cycle,lists:[{id:'work',name:'Работа',workSchedule:custom}],rest:{},goals:[]});
+  const task=(id,rule)=>({id,title:id,list:'work',steps:[],done:false,repeat:true,planned:d,created:n,...rule});
+  s.tasks=[task('weekday',{days:[1,2,3,4,5]}),task('wed-sun',{days:[3,0]}),task('daily',{}),
+    task('shared-work',{shift:'work',shiftShared:true}),task('shared-off',{shift:'off',shiftShared:true}),
+    task('personal-work',{shift:'work',shiftSchedule:cycle}),task('personal-off',{shift:'off',shiftSchedule:cycle}),
+    task('legacy-work',{shift:'work'}),task('legacy-off',{shift:'off'}),task('weekend',{days:[6,0]}),
+    task('paused',{repeatPaused:true}),task('manual',{repeat:false,due:'2026-12-20'}),task('overdue',{repeat:false,due:'2026-12-20',planned:null}),
+    task('done',{days:[0],done:true,doneAt:n}),task('counted',{goal:'g',goalTarget:4,goalDays:['2026-12-21',d],due:'2026-12-30',days:[0]}),
+    task('finished',{goal:'g',goalTarget:1,goalDays:['2026-12-20'],due:'2026-12-20',done:true,planned:'2026-12-20'})];
+  localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.7'}""")
+  p.reload();p.wait_for_selector('#todayBody .rtitle')
+  def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
+  def vis(want):
+   actual=set(p.locator('#todayBody .rtitle').all_text_contents())
+   assert actual==set(want.split()),(actual,set(want.split()))
+   s=state();assert len(s['tasks'])==16 and s['feathers']==77
+   t={x['id']:x for x in s['tasks']};assert t['counted']['goalDays']==['2026-12-21','2026-12-25'] and t['finished']['goalDays']==['2026-12-20'] and t['overdue']['due']=='2026-12-20'; assert t['personal-work']['shiftSchedule']['start']=='2026-12-23' and not t['overdue']['planned']
+  friday='weekday daily shared-off personal-off legacy-off manual done counted'
+  vis(friday);p.reload();vis(friday)
+  if p.locator('#newsOK').is_visible():p.locator('#newsOK').click()
+  p.wait_for_function('!!navigator.serviceWorker.controller');c.set_offline(True);p.reload();vis(friday)
+  # A still-open app must roll from Friday night to the local Saturday and then to Monday.
+  def move(day):
+   p.clock.set_fixed_time(dt(day));p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+  move(26);vis('daily shared-work personal-off legacy-off weekend')
+  move(27);vis('daily shared-off personal-work legacy-work weekend wed-sun counted done')
+  move(28);vis('daily weekday shared-work personal-work legacy-work')
+  # Explicit "Сегодня без дел" differs from an ordinary shift off; do not throw away a manual entry/history.
+  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);s.rest[s.day]=true;s.tasks.find(x=>x.id==='manual').planned=s.day;localStorage[k]=JSON.stringify(s)}""")
+  p.reload();vis('manual')
+  # Pending off-schedule leftovers in a 23:00 tomorrow preview, while keeping manually planned tomorrow.
+  p.clock.set_fixed_time(dt(28,23));p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);for(const x of s.tasks)if(['manual','weekend'].includes(x.id))x.planned='2026-12-29';localStorage[k]=JSON.stringify(s)}""")
+  p.reload();vis('manual');assert not errors,errors
+  c.close();b.close();print('PASS: stale/current/next-day; shared and personal shifts; weekdays and off-day tasks; offline reload, rollover Friday–Monday, rest, manual and completed history.')
+if __name__=='__main__':check()
 
 =====FILE: tests/regress.py
 """Regression run for the Sova prototype.
@@ -10242,7 +10300,7 @@ async def main():
         assert len((await state())['lib']['readTime']['sessions'])==2
         assert not errs,errs
         print('PASS v62.6 timer, history, page progress, rewards, optional offline MP3, greenhouse and reload')
-        # Upgrade a second, nonempty old v62.6 library with real-shaped data,
+        # Upgrade a second, nonempty old v62.7 library with real-shaped data,
         # not preview fixtures.  Existing achievements, balance and progress survive.
         oldLib=Path("dist/upgrade-lib")
         oldLib.mkdir(exist_ok=True)
@@ -10255,7 +10313,7 @@ async def main():
           const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;
           Object.assign(s,{toured:true,onboarded:true,owlName:'Сохранить',feathers:93,medals:{tasks:[1,5,10],read:[1,5]},lightsOff:true,
             lib:{key:17,norm:10,books:[{id:'keep-paper',title:'Сохранённая книга',kind:'paper',status:'reading',pos:37,pages:240,author:'Автор',notes:'Заметка'},{id:'keep-digital',title:'Электронная',kind:'ebook',status:'want',pos:0,pages:200}],shelves:3,log:{[d]:9},logs:3,streak:5,fireDay:d,free:false,readTime:{v:1,sessions:[{id:'keep-timer',bookId:'keep-paper',title:'Сохранённая книга',spans:[{from:Date.now()-120000,to:Date.now()-60000}]}],active:null,manual:[{id:'keep-manual',bookId:'keep-paper',title:'Сохранённая книга',day:d,minutes:17}],undated:[{bookId:'keep-paper',title:'Сохранённая книга',minutes:325}],progress:[{id:'keep-progress',bookId:'keep-paper',title:'Сохранённая книга',day:d,unit:'pages',delta:5}]}},decor:{yarn:true},xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]}});
-          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.6';
+          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.7';
         }""")
         await u.reload()
         await u.locator('#homeRoom').wait_for()
@@ -10269,7 +10327,7 @@ async def main():
         await uc.set_offline(True)
         await u.reload()
         await u.locator('#releaseNews').wait_for()
-        assert 'v62.7' in await u.locator('#releaseNews').inner_text() and 'Клубок' in await u.locator('#releaseNews').inner_text()
+        assert 'v62.8' in await u.locator('#releaseNews').inner_text() and 'Повторяющиеся дела' in await u.locator('#releaseNews').inner_text()
         await u.locator('#newsOK').click()
         after=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
         prev=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")
@@ -10292,7 +10350,7 @@ async def main():
         assert end['lib']['books']==before['lib']['books'] and end['medals']==before['medals'] and end['feathers']==before['feathers']
         assert len(end['lib']['readTime']['sessions'])==2 and end['lib']['readTime']['sessions'][0]==before['lib']['readTime']['sessions'][0] and end['lib']['readTime']['manual']==before['lib']['readTime']['manual'] and end['lib']['readTime']['undated']==before['lib']['readTime']['undated'] and end['lib']['readTime']['progress']==before['lib']['readTime']['progress'] and end['lib']['readTime']['active'] is None
         assert not errs,errs
-        print('PASS exact v62.6 library, reading history, achievements, balance, yarn, ornaments and pre-upgrade backup survive offline update')
+        print('PASS exact v62.7 library, reading history, achievements, balance, yarn, ornaments and pre-upgrade backup survive offline update')
         await uc.close()
         await b.close()
 asyncio.run(main())
@@ -10316,6 +10374,8 @@ subprocess.run([sys.executable,'tests/preview6.py'],check=True)
 subprocess.run([sys.executable,'tests/evening-preview6.py'],check=True)
 
 subprocess.run([sys.executable,'tests/yarn-scenes.py'],check=True)
+
+subprocess.run([sys.executable,'tests/recurrence.py'],check=True)
 
 =====FILE: tests/room-moods.py
 """Runtime smoke of the new owl rig, using only fake state on a loopback origin.
@@ -10354,7 +10414,7 @@ def main():
                s.tasks=[{id:'one',title:'Проверочная задача',list:'inbox',steps:[],done:mood==='happy',planned:today,created:Date.now(),doneAt:mood==='happy'?Date.now():null}];
               if(mood==='sick')s.sick={since:Date.now()};
               if(mood==='cozy'||mood==='trip')s.pause={kind:mood==='trip'?'trip':'sick',start:today,until:null};
-              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.7');
+              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.8');
             }""",[mood])
             pg.reload()
             if pg.locator('#install').is_visible():pg.locator('#install [data-skip]').click()
@@ -10614,7 +10674,7 @@ with sync_playwright() as pw:
  for w,h in [(375,667),(390,844),(430,932)]:
   b=pw.chromium.launch(executable_path=os.getenv('CHROME'))
   c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1,locale='ru',timezone_id='Europe/Moscow',color_scheme='light' if w==375 else 'dark',has_touch=True,is_mobile=True,service_workers='block');p=c.new_page();p.set_default_timeout(10000);p.clock.set_fixed_time(datetime.datetime(2026,12,24,10,tzinfo=datetime.timezone.utc));errs=[];p.on('pageerror',lambda e:errs.append(str(e)));p.goto(url)
-  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,pauseHint:Date.now(),owlName:'Проверка',decor:{yarn:true},feathers:77,startDay:d,owlFound:d,xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},lib:{key:1,norm:10,books:[{id:'book-test',title:'Книга для проверки',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.7'}""")
+  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,pauseHint:Date.now(),owlName:'Проверка',decor:{yarn:true},feathers:77,startDay:d,owlFound:d,xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},lib:{key:1,norm:10,books:[{id:'book-test',title:'Книга для проверки',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.8'}""")
   p.reload();f=p.locator('#homeRoom').element_handle().content_frame();f.locator('#roomYarn').wait_for();f.wait_for_function('route===3.3',timeout=15000);p.wait_for_timeout(2400)
   def tap():
    fr=p.locator('#homeRoom').bounding_box();x,y,hit=f.locator('#yarnHomeHit').evaluate('(e)=>{let r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return [x,y,document.elementFromPoint(x,y)?.closest("#roomYarn")?.id]}');assert hit=='roomYarn';p.touchscreen.tap(fr['x']+x,fr['y']+y)
