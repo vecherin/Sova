@@ -14,7 +14,7 @@
       else if(counted(x)&&!finished(x))sayOverride=`${hitLabel(x)} · ${short(x.title,26)}. Ещё немного ближе к цели!`;
       else if(g&&!legacyRepeat(x))sayOverride=goalDone(g)?`«${short(g.title,22)}»: все дела сделаны! Загляни к окну.`:g.plant?`Ух-ху! Росток «${short(g.title,26)}» подрос.`:`Ух-ху! Цель «${short(g.title,24)}» стала ближе.`;
       if(row)row.classList.add('done','leaving');
-      const all=view==='home'&&status().allDone;
+      const all=x.planned===today()&&status().allDone;
       save();owlReact(all);setTimeout(render,750);return}
     if(repeatPaused(x)||(counted(x)&&!repeatsOn(x,today())))x.planned=null;
     gain(-4);render();
@@ -151,7 +151,7 @@
     else if(a==='mars'){marsPoke();return}
     else if(a==='bell'){marsBell();return}
     else if(a==='lantern'){sayOverride=lanternTalk()}
-    else if(a==='door'){S.doorNew=false;return go('hall')}
+    else if(a==='door'){if(!DEMO.render)return openHomeLibrary();S.doorNew=false;return go('hall')}
     else if(a==='lockedDoor'){$('hallSay').textContent=pick(['Заперто. Ключ — у Марса в лавке.','Дёргаю ручку… заперто. Марс говорит, там пыльно.','За этой дверью тихо. Ключ — у Марса.']);return}
     else if(a==='outside'){$('hallSay').textContent=pick(['Дверь на улицу. Погуляем, когда потеплеет?','За дверью — сад и тропинка. Сова пока домоседка.']);return}
     else if(a==='xmasTree'){$('hallSay').textContent=pick(['Ёлка! Пахнет хвоей и мандаринами.','Скоро Новый год! Как нарядим ёлку?','Огоньки мигают — как звёзды за окном.']);openTree();return}

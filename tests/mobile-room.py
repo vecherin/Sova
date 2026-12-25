@@ -64,9 +64,9 @@ def main():
         swipe(page.locator('#pager').bounding_box(),False);page.locator('#homeRoom').wait_for(timeout=4000)
         page.locator('.rdot[data-pane="1"]').tap();page.locator('#goalsSec').wait_for();page.wait_for_timeout(900)
         swipe(page.locator('#pager').bounding_box(),True);page.locator('#homeRoom').wait_for(timeout=4000)
-        f.locator('#roomExit').tap();assert page.locator('#hearthLaunch').is_visible() and page.locator('#homeRoom').is_hidden()
-        assert page.locator('#classicRoomWrap #care').count()==1
-        page.locator('#hearthLaunch').tap();assert page.locator('#homeRoom').is_visible()
+        assert f.locator('#roomExit').count()==0
+        assert page.locator('#v-hall').is_hidden() and page.locator('#v-library').is_hidden()
+        assert page.locator('#homeRoom').is_visible()
         # Real day/night rendering, no changes to thresholds or app state to manufacture sleep.
         page.clock.set_fixed_time(datetime.datetime(2026,12,21,20,45,tzinfo=datetime.timezone.utc))
         page.reload();f.locator('#bird').wait_for();page.wait_for_timeout(200)
@@ -79,6 +79,6 @@ def main():
         f.locator('#bird').tap();assert page.locator('#moodName').text_content()=='Спит';page.locator('#careDismiss').tap()
         f.locator('#libBtn').tap();assert f.locator('#library').is_visible()
         assert not errors,errors
-        print('PASS 390x844 touch: v62.2 backup+upgrade, same-origin storage, care/feed once, wallet, lights twice, seasonal tree, both swipes and reverses, same zoom on tap, old room/return, night pose, library access, no page errors.')
+        print('PASS 390x844 touch: v62.2 backup+upgrade, same-origin storage, care/feed once, wallet, lights twice, seasonal tree, both swipes and reverses, same zoom on tap, no legacy room, night pose, library access, no page errors.')
         ctx.close();b.close()
 if __name__=='__main__':main()

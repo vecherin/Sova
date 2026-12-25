@@ -7,9 +7,12 @@ with sync_playwright() as pw:
  for w,h in ((375,667),(390,844),(430,932)):
   browser=pw.chromium.launch(executable_path=os.environ.get('CHROME'))
   c=browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,locale='ru',timezone_id='Europe/Moscow',color_scheme='dark' if w==390 else 'light')
+  # Consume test fixture at document start. No application state changes after
+  # first-run UI starts saving.
+  c.add_init_script("if(window===top){const q=sessionStorage.getItem('sova-test-fixture');if(q){localStorage.setItem('sova-sofia-v1',q);sessionStorage.removeItem('sova-test-fixture')}}")
   p=c.new_page();err=[];p.on('pageerror',lambda e:err.append(str(e)));p.set_default_timeout(12000)
   p.clock.set_fixed_time(datetime.datetime(2026,12,25,10,tzinfo=datetime.timezone.utc));p.goto(base);p.wait_for_function("!!localStorage['sova-sofia-v1']")
-  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,swiped:true,pauseHint:Date.now(),owlName:'Филя',startDay:d,owlFound:d,decor:{yarn:true},xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},medals:{tasks:[1,5,10],read:[1,5]},lib:{key:1,norm:10,books:[{id:'sample',title:'Образец',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));localStorage[k]=JSON.stringify(s)}""")
+  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,swiped:true,pauseHint:Date.now(),owlName:'Филя',startDay:d,owlFound:d,decor:{yarn:true},xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},medals:{tasks:[1,5,10],read:[1,5]},lib:{key:1,norm:10,books:[{id:'sample',title:'Образец',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));sessionStorage.setItem('sova-test-fixture',JSON.stringify(s))}""")
   p.reload()
   if p.locator('#newsOK').is_visible():p.locator('#newsOK').click()
   F=lambda:p.locator('#homeRoom').element_handle().content_frame()

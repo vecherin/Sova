@@ -27,8 +27,29 @@
   // If the room is not in sight, the moment waits until Sofia comes back to the owl.
   let faceLater=null;
   const FACE_MS={spark:2400,love:3200};
-  function owlFace(k){if(view==='home'&&!pane&&roomVisible()&&!T&&!E){faceLater=null;owlAct(k,FACE_MS[k])}else if(k==='love'||!faceLater)faceLater=k}
-  function faceCheck(){if(owlArriveLater&&view==='home'&&!pane&&roomVisible()){owlArriveLater=false;setTimeout(()=>owlAct('arrive',2200),300);return}if(faceLater&&view==='home'&&!pane&&!T&&!E&&roomVisible()&&performance.now()>actUntil){const k=faceLater;faceLater=null;setTimeout(()=>owlAct(k,FACE_MS[k]),450)}}
+  let faceRetry=null;
+  function faceReady(){
+    if(document.hidden||view!=='home'||pane||!roomVisible()||T||E||tourOn||S.gone||S.pause?.kind==='trip'||coveredScene())return false;
+    const frame=$('homeRoom');return frame.hidden||!!window.SovaHome?.canShowFace?.();
+  }
+  function queueFaceCheck(){
+    if(faceRetry!==null||!faceLater||document.hidden||view!=='home'||pane||coveredScene()||$('homeRoom').classList.contains('libraryOpen')||window.SovaHome?.atWindow||S.gone||S.pause?.kind==='trip'||window.SovaHome?.clockState?.())return;
+    faceRetry=setTimeout(()=>{faceRetry=null;faceCheck()},400);
+  }
+  function owlFace(k){
+    if(k==='love'||!faceLater)faceLater=k;
+    faceCheck();
+  }
+  function faceCheck(){
+    if(owlArriveLater&&view==='home'&&!pane&&roomVisible()){
+      owlArriveLater=false;setTimeout(()=>{owlAct('arrive',2200);queueFaceCheck()},300);return
+    }
+    if(!faceLater)return;
+    if(!faceReady()){queueFaceCheck();return}
+    const k=faceLater;faceLater=null;
+    if(faceRetry!==null){clearTimeout(faceRetry);faceRetry=null}
+    owlAct(k,FACE_MS[k]);
+  }
   // a tap: three quick ones tickle a calm or happy owl
   let pokeTimes=[];
   function owlPoke(){

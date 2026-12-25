@@ -62,7 +62,7 @@
     if(S.feathers<it.price){marsSay=marsLine('lack');return marsShrug()}
     S.feathers-=it.price;marsWake();marsSay=marsLine(seed?'seed':k==='pill'&&S.sick?'cure':'buy');marsPurr();owlFace('spark');
     if(seed){S.pantry[k]=stock(k)+1;sayOverride=sillGoals().length>=POTS?'Семечко в запасах. Посадим, когда на подоконнике будет место.':waitingGoals().length?'Семечко есть! Посадим ждущую цель у окна?':'Семечко есть! Нажми «+» и выбери «Цель».';return}
-    if(ORN[k]){S.xmas=S.xmas||{orn:[]};S.xmas.orn.push(k);sayOverride=k==='orn_star'?'Звезда! Повешу её на самую макушку. Ёлка — в зале.':k.startsWith('gar_')?'Гирлянда! Обмотаю ёлку. Нажми на ёлку — выберешь, как ей гореть.':pick(['Повешу на ёлку! Она стоит в зале, за круглой дверью.','Ой, какая красота! Бегу наряжать ёлку.','На ёлку! Загляни в зал — посмотри, как висит.']);return}
+    if(ORN[k]){S.xmas=S.xmas||{orn:[]};S.xmas.orn.push(k);sayOverride=k==='orn_star'?'Звезда! Повешу её на самую макушку ёлки в гостиной.':k.startsWith('gar_')?'Гирлянда! Обмотаю ёлку. Нажми на ёлку — выберешь, как ей гореть.':pick(['Повешу на ёлку! Она стоит у окна в гостиной.','Ой, какая красота! Бегу наряжать ёлку.','На ёлку! Загляни в гостиную — посмотри, как висит.']);return}
     if(k==='libshelf'){S.lib.shelves++;sayOverride='Новая полка в библиотеке! Места для книг стало больше.';return}
     if(DECOR[k]){S.decor=S.decor||{};S.decor[k]=true;sayOverride=k==='yarn'?'Клубок! Буду гонять его по комнате.':k==='shelf'?'Полочка! Осталось поставить на неё книги.':k==='shelf2'?'Вторая полочка! Места хватит на целую библиотеку.':'Лежанка! Какая мягкая, спасибо.';return}
     if(k==='scarf'){S.scarf=true;sayOverride='Какой тёплый шарф! Спасибо, теперь мне ничего не страшно.';return}

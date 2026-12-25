@@ -92,7 +92,7 @@ async def main():
         from pathlib import Path
         folder=Path("dist/upgrade")
         folder.mkdir(exist_ok=True)
-        subprocess.run(["tar","xf","/tmp/sova-old.tar","-C",str(folder)],check=True)
+        subprocess.run(["tar","xf",os.environ.get("SOVA_OLD_TAR","/tmp/sova-old.tar"),"-C",str(folder)],check=True)
         upgrade=await b.new_context(viewport={"width":390,"height":844},locale='ru-RU')
         page=await upgrade.new_page()
         page.on("pageerror",lambda e: errs.append(str(e)))
@@ -129,16 +129,16 @@ async def main():
         await page.reload()
         assert not await page.locator('#releaseNews').count()
         home=page.frame_locator('#homeRoom')
-        await home.locator('#roomExit').wait_for()
+        await home.locator('#bird').wait_for()
         assert await page.is_visible('#homeRoom')
         assert await page.is_visible('.dk[data-view=lists]')
-        await home.locator('#roomExit').click()
-        await page.wait_for_selector('[data-home=close]')
-        await page.click('[data-home=close]')
-        await home.locator('#roomExit').wait_for()
+        assert not await home.locator('#roomExit').count()
+        assert not await page.locator('[data-home]').count()
+        assert await page.locator('#v-hall').is_hidden()
+        await home.locator('#bird').wait_for()
         await page.click('.dk[data-view=calendar]')
         await page.click('#v-calendar [data-view=home]')
-        await home.locator('#roomExit').wait_for()
+        await home.locator('#bird').wait_for()
         print('PASS offline default home without key, care, dock, calendar return')
         print("after upgrade",await page.evaluate("localStorage.getItem('sova-sofia-v1-build')"),await page.title(),errs)
         assert (await state())['owlName']=='Филя'
@@ -197,7 +197,7 @@ async def main():
         }""")
         await page.reload()
         room=page.frame_locator('#homeRoom')
-        await room.locator('#roomExit').wait_for()
+        await room.locator('#bird').wait_for()
         assert await page.is_visible('#homeRoom')
         await page.screenshot(path='/tmp/s-home.png')
         shelf=room.locator('#shelf')
@@ -245,7 +245,7 @@ async def main():
         await page.locator('#v-rewards [data-view=fullLibrary]').click()
         await room.locator('#fullBack').click()
         await room.locator('#library').press('Escape')
-        await room.locator('#roomExit').wait_for()
+        await room.locator('#bird').wait_for()
         # Real offline MP3 range, optional media only after explicit action.
         media=await page.evaluate("""async()=>{const r=await fetch('Sova-kamin.mp3',{headers:{Range:'bytes=0-31'}});return [r.status,r.headers.get('Content-Range'),(await r.arrayBuffer()).byteLength]}""")
         assert media==[206,'bytes 0-31/1309940',32],media
@@ -263,18 +263,19 @@ async def main():
         await room.locator('#enter').click()
         await room.locator('#leave').click()
         await room.locator('#toRoom').click()
-        await room.locator('#roomExit').click()
-        await page.click('[data-home=close]')
+        assert not await room.locator('#roomExit').count()
+        assert await room.locator('#bird').is_visible()
+        assert await page.locator('#v-hall').is_hidden()
         await page.reload()
         assert (await state())['lib']['books'][0]['pos']==7
         assert len((await state())['lib']['readTime']['sessions'])==2
         assert not errs,errs
         print('PASS v62.6 timer, history, page progress, rewards, optional offline MP3, greenhouse and reload')
-        # Upgrade a second, nonempty old v62.8 library with real-shaped data,
+        # Upgrade a second, nonempty prior production library with real-shaped data,
         # not preview fixtures.  Existing achievements, balance and progress survive.
         oldLib=Path("dist/upgrade-lib")
         oldLib.mkdir(exist_ok=True)
-        subprocess.run(["tar","xf","/tmp/sova-old.tar","-C",str(oldLib)],check=True)
+        subprocess.run(["tar","xf",os.environ.get("SOVA_OLD_TAR","/tmp/sova-old.tar"),"-C",str(oldLib)],check=True)
         uc=await b.new_context(viewport={"width":390,"height":844},locale='ru-RU',timezone_id='Europe/Moscow',has_touch=True,is_mobile=True)
         u=await uc.new_page();u.on("pageerror",lambda e: errs.append(str(e)))
         await u.goto("http://127.0.0.1:8765/upgrade-lib/")
@@ -297,7 +298,7 @@ async def main():
         await uc.set_offline(True)
         await u.reload()
         await u.locator('#releaseNews').wait_for()
-        assert 'v62.9' in await u.locator('#releaseNews').inner_text() and 'Удалить сегодня' in await u.locator('#releaseNews').inner_text()
+        assert 'v62.10' in await u.locator('#releaseNews').inner_text() and 'Удалить сегодня' in await u.locator('#releaseNews').inner_text()
         await u.locator('#newsOK').click()
         after=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
         prev=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")
@@ -320,12 +321,13 @@ async def main():
         assert end['lib']['books']==before['lib']['books'] and end['medals']==before['medals'] and end['feathers']==before['feathers']
         assert len(end['lib']['readTime']['sessions'])==2 and end['lib']['readTime']['sessions'][0]==before['lib']['readTime']['sessions'][0] and end['lib']['readTime']['manual']==before['lib']['readTime']['manual'] and end['lib']['readTime']['undated']==before['lib']['readTime']['undated'] and end['lib']['readTime']['progress']==before['lib']['readTime']['progress'] and end['lib']['readTime']['active'] is None
         assert not errs,errs
-        print('PASS exact v62.8 library, reading history, achievements, balance, yarn, ornaments and pre-upgrade backup survive offline update')
+        print('PASS prior production library, reading history, achievements, balance, yarn, ornaments and pre-upgrade backup survive offline update')
         await uc.close()
         await b.close()
 if __name__=='__main__':
     import sys,subprocess
     subprocess.run([sys.executable,'tests/skip-date.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
+    subprocess.run([sys.executable,'tests/nav-clean.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
     asyncio.run(main())
 
 
@@ -353,3 +355,5 @@ subprocess.run([sys.executable,'tests/recurrence.py'],check=True)
 for test in ['ui-layout.py','jar-ui.py']:
     subprocess.run([sys.executable,'tests/'+test],check=True,
         env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/','EVIDENCE':'/tmp'})
+
+subprocess.run([sys.executable,'tests/test-emotions.py','dist/sofia','/tmp/sova-emotions-evidence'],check=True)

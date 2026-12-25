@@ -236,6 +236,8 @@ main.closeup #travelCam *,main.closeup #travelCam,
 #stage{top:0;height:100%}.closeup #strand{visibility:hidden}#windowPane{visibility:hidden}
 #bird[data-affection] .joy{animation:none!important;opacity:var(--affection)!important}
 #bird[data-affection] .j-heart{opacity:1!important;fill:#ff91ad}
+/* Keep the original rose heart, but readable inside BOTH pupils on small phones.
+   Scale its geometry independently of the beat animation (also works in reduced motion). */
 #bird[data-affection] .shut{opacity:0!important}
 #win #info{width:auto;display:flex;align-items:center;gap:6px;max-width:100%;border-radius:16px}
 #win #info p{font-size:11px;max-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -398,7 +400,7 @@ main header #again{display:none}
 &lt;g id="roomSmile" opacity="0" pointer-events="none" fill="none" stroke="#43271d" stroke-width="4" stroke-linecap="round"&gt;&lt;path d="M75 98q13-12 26 0m18 0q13-12 26 0"/&gt;&lt;/g&gt;
 &lt;g class="fever"&gt;&lt;ellipse cx="69" cy="115" rx="9.5" ry="6" fill="#E26A55" fill-opacity=".6" /&gt;&lt;ellipse cx="151" cy="115" rx="9.5" ry="6" fill="#E26A55" fill-opacity=".6" /&gt;&lt;/g&gt;
 
-&lt;g class="joy" opacity="0"&gt;&lt;defs&gt;&lt;clipPath id="joyCL"&gt;&lt;circle cx="88" cy="96" r="19.5"/&gt;&lt;/clipPath&gt;&lt;clipPath id="joyCR"&gt;&lt;circle cx="132" cy="96" r="19.5"/&gt;&lt;/clipPath&gt;&lt;/defs&gt;&lt;g clip-path="url(#joyCL)"&gt;&lt;circle cx="88" cy="96" r="19" fill="var(--eye)"/&gt;&lt;circle cx="89" cy="94" r="14" fill="var(--pupil)"/&gt;&lt;circle class="j-shine" cx="94" cy="88.5" r="4.3" fill="#fff"/&gt;&lt;path class="j-star" d="M83 84.3 Q83.5 87.0 86.2 87.5 Q83.5 88.0 83 90.7 Q82.5 88.0 79.8 87.5 Q82.5 87.0 83 84.3Z" fill="#fff" opacity=".9"/&gt;&lt;path class="j-heart" d="M89 100 C81 95 83.5 88 89 92 C94.5 88 97 95 89 100Z" fill="#F7A3B5"/&gt;&lt;path d="M66 108 Q88 93 110 108 L110 124 L66 124Z" fill="var(--face)"/&gt;&lt;path d="M69 106 Q88 94 107 106" fill="none" stroke="var(--owl-dark)" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/&gt;&lt;/g&gt;&lt;g clip-path="url(#joyCR)"&gt;&lt;circle cx="132" cy="96" r="19" fill="var(--eye)"/&gt;&lt;circle cx="131" cy="94" r="14" fill="var(--pupil)"/&gt;&lt;circle class="j-shine" cx="136" cy="88.5" r="4.3" fill="#fff"/&gt;&lt;path class="j-star" d="M125 84.3 Q125.5 87.0 128.2 87.5 Q125.5 88.0 125 90.7 Q124.5 88.0 121.8 87.5 Q124.5 87.0 125 84.3Z" fill="#fff" opacity=".9"/&gt;&lt;path class="j-heart" d="M131 100 C123 95 125.5 88 131 92 C136.5 88 139 95 131 100Z" fill="#F7A3B5"/&gt;&lt;path d="M110 108 Q132 93 154 108 L154 124 L110 124Z" fill="var(--face)"/&gt;&lt;path d="M113 106 Q132 94 151 106" fill="none" stroke="var(--owl-dark)" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/&gt;&lt;/g&gt;&lt;/g&gt;
+&lt;g class="joy" opacity="0"&gt;&lt;defs&gt;&lt;clipPath id="joyCL"&gt;&lt;circle cx="88" cy="96" r="19.5"/&gt;&lt;/clipPath&gt;&lt;clipPath id="joyCR"&gt;&lt;circle cx="132" cy="96" r="19.5"/&gt;&lt;/clipPath&gt;&lt;/defs&gt;&lt;g clip-path="url(#joyCL)"&gt;&lt;circle cx="88" cy="96" r="19" fill="var(--eye)"/&gt;&lt;circle cx="89" cy="94" r="14" fill="var(--pupil)"/&gt;&lt;circle class="j-shine" cx="94" cy="88.5" r="4.3" fill="#fff"/&gt;&lt;path class="j-star" d="M83 84.3 Q83.5 87.0 86.2 87.5 Q83.5 88.0 83 90.7 Q82.5 88.0 79.8 87.5 Q82.5 87.0 83 84.3Z" fill="#fff" opacity=".9"/&gt;&lt;path class="j-heart" d="M89 104 C72 94 80 82 89 90 C98 82 106 94 89 104Z" fill="#F7A3B5"/&gt;&lt;path d="M66 108 Q88 93 110 108 L110 124 L66 124Z" fill="var(--face)"/&gt;&lt;path d="M69 106 Q88 94 107 106" fill="none" stroke="var(--owl-dark)" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/&gt;&lt;/g&gt;&lt;g clip-path="url(#joyCR)"&gt;&lt;circle cx="132" cy="96" r="19" fill="var(--eye)"/&gt;&lt;circle cx="131" cy="94" r="14" fill="var(--pupil)"/&gt;&lt;circle class="j-shine" cx="136" cy="88.5" r="4.3" fill="#fff"/&gt;&lt;path class="j-star" d="M125 84.3 Q125.5 87.0 128.2 87.5 Q125.5 88.0 125 90.7 Q124.5 88.0 121.8 87.5 Q124.5 87.0 125 84.3Z" fill="#fff" opacity=".9"/&gt;&lt;path class="j-heart" d="M131 104 C114 94 122 82 131 90 C140 82 148 94 131 104Z" fill="#F7A3B5"/&gt;&lt;path d="M110 108 Q132 93 154 108 L154 124 L110 124Z" fill="var(--face)"/&gt;&lt;path d="M113 106 Q132 94 151 106" fill="none" stroke="var(--owl-dark)" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/&gt;&lt;/g&gt;&lt;/g&gt;
 &lt;path id="roomBrow" opacity="0" pointer-events="none" d="M73 80l27 9m20 0 27-9" fill="none" stroke="var(--owl-dark)" stroke-width="4.3" stroke-linecap="round"/&gt;
 &lt;path id="roomWorry" opacity="0" pointer-events="none" d="M74 86q13 0 23-8m26 0q10 8 23 8" fill="none" stroke="var(--owl-dark)" stroke-width="3.6" stroke-linecap="round"/&gt;
 &lt;path id="roomTear" opacity="0" pointer-events="none" d="M77 107q-8 9-5 14t9 0q2-4-4-14" fill="#8bd6ee" stroke="#d7f0f3" stroke-width="1"/&gt;
@@ -496,8 +498,8 @@ main header #again{display:none}
 const $=id=&gt;document.getElementById(id), all=s=&gt;Array.from(document.querySelectorAll(s))
 const bridge=window.frameElement.id==="homeRoom"?parent.SovaHome:parent.SovaRoom, safe=s=&gt;String(s).replaceAll('&amp;','&amp;amp;').replaceAll('&lt;','&amp;lt;').replaceAll('"','&amp;quot;')
 $('hearthTap').onclick=()=&gt;bridge.action('fire')
-if(bridge.inline)$('roomExit').textContent='Дом'
-$('roomExit').onclick=()=&gt;bridge.action('back')
+if(bridge.inline){$('roomExit').parentElement.hidden=true;$('roomExit').remove()}
+else $('roomExit').onclick=()=&gt;bridge.action('back')
 $('firewood').onclick=()=&gt;bridge.action('wood')
 Array.from($('woodStack').children).slice(bridge.logs).forEach(n=&gt;n.remove())
 $('firewood').setAttribute('aria-label',bridge.logs?'Поленница: поленьев '+bridge.logs:'Поленница пуста')
@@ -733,11 +735,17 @@ function quickFrame(t){
  const traveling=reading?(route&gt;0||book&lt;1):route&lt;3.3||book&gt;0
  return !!yarnGame||traveling||t-arrived&lt;2.4||t-lastTap&lt;1||!!(expression.kind&amp;&amp;t-expression.start&lt;expression.duration)||oldMood!==(bridge.mood||'ok')
 }
+// The parent keeps rewards pending until the face is really visible, including after
+// replacing this frame to refresh the library. Don't consume them behind the bookcase.
+bridge.canShowFace=()=&gt;roomCanRun()&amp;&amp;roomSceneVisible&amp;&amp;!bridge.atWindow&amp;&amp;!reading&amp;&amp;!book&amp;&amp;route===3.3&amp;&amp;!document.querySelector('main').classList.contains('closeup')
+let expressionExpiry=null;
 bridge.react=(kind,ms,detail)=&gt;{
  if(kind!=='yarn-scene')cancelYarn();
  // Reset the CSS animation even for two consecutive identical gestures.
  if(bird.dataset.reaction===kind){bird.dataset.reaction='';void bird.getBoundingClientRect()}
  expression={kind,start:now(),duration:ms/1000}
+ if(expressionExpiry!==null)clearTimeout(expressionExpiry);
+ const current=expression;expressionExpiry=setTimeout(()=&gt;{expressionExpiry=null;if(expression===current){expression={kind:'',start:0,duration:0};interactionWake()}},ms+20)
  if(kind==='eat')all('[data-snack]').forEach(n=&gt;op(n,n.dataset.snack===detail?1:0))
  interactionWake()
 }

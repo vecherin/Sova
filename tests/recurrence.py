@@ -8,6 +8,9 @@ def check():
  with sync_playwright() as pw:
   b=pw.chromium.launch(executable_path=os.getenv('CHROME'))
   c=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,timezone_id='Europe/Moscow')
+  # Consume test fixture at document start. No application state changes after
+  # first-run UI starts saving.
+  c.add_init_script("if(window===top){const q=sessionStorage.getItem('sova-test-fixture');if(q){localStorage.setItem('sova-sofia-v1',q);sessionStorage.removeItem('sova-test-fixture')}}")
   p=c.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
   p.clock.set_fixed_time(dt(25));p.goto(URL);p.wait_for_function("!!localStorage['sova-sofia-v1']")
   p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day,n=Date.now();
@@ -22,10 +25,11 @@ def check():
     task('paused',{repeatPaused:true}),task('manual',{repeat:false,due:'2026-12-20'}),task('overdue',{repeat:false,due:'2026-12-20',planned:null}),
     task('done',{days:[0],done:true,doneAt:n}),task('counted',{goal:'g',goalTarget:4,goalDays:['2026-12-21',d],due:'2026-12-30',days:[0]}),
     task('finished',{goal:'g',goalTarget:1,goalDays:['2026-12-20'],due:'2026-12-20',done:true,planned:'2026-12-20'})];
-  localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.7'}""")
+  sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage[k+'-news']='v62.7'}""")
   p.reload();p.wait_for_selector('#todayBody .rtitle')
   def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
   def vis(want):
+   if want:p.wait_for_selector('#todayBody .rtitle')
    actual=set(p.locator('#todayBody .rtitle').all_text_contents())
    assert actual==set(want.split()),(actual,set(want.split()))
    s=state();assert len(s['tasks'])==16 and s['feathers']==77

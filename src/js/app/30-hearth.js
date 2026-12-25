@@ -45,6 +45,7 @@
     for(const [id,index] of [['paneOwl',0],['paneWin',1],['paneShop',2]])parkScene($(id),allPark||pane!==index);
     parkScene($('hallScene'),sleep||view!=='hall');
     window.SovaHome?.wake?.();window.SovaRoom?.wake?.();
+    if(faceLater&&!sleep)queueFaceCheck();
   }
   document.addEventListener('visibilitychange',syncScenery);
   new MutationObserver(syncScenery).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','hidden']});
@@ -107,22 +108,6 @@
  const d=new Date(Date.now()+10800000);
  const t=new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes()).getTime();
  return {night:isDark(t),snow:snowDay(t),winter:seasonOf(t)==='winter'}
-},
-house(){
- const box=owlDialog('Дом',`<div style="display:grid;gap:8px">
- <button class="secondary" data-home="lantern">Фонарик</button><button class="secondary" data-home="jar">Банка светлячков</button><button class="secondary" data-home="door">В коридор</button><button class="secondary" data-home="sky">Звёзды за окном</button><button class="secondary" data-home="meet">Повторить встречу</button><button class="secondary" data-home="words">Послушать реплики</button><button class="primary" data-home="close">В гостиную</button></div>`);
- box.onclick=e=>{
- const k=e.target.dataset.home;if(!k)return;
- if(k==='words'){
- const names=['Утро','Мало сил','Отдых','План','Вечер','Поддержка','Дневник','Ночь'];
- const keys=Object.keys(words);let i=0;
- box.innerHTML='<h2 id="noteTitle">Реплики совы</h2><small></small><p style="min-height:5em"></p><div style="display:grid;gap:8px"><button class="secondary">Ещё реплика</button><button class="secondary">Другая ситуация</button><button class="primary" data-home="close">В гостиную</button></div>';
- let j=0;function sample(){const group=words[keys[i]];box.querySelector('small').textContent=names[i]+' · '+(j+1)+' из '+group.length;box.querySelector('p').textContent=group[j];j=(j+1)%group.length}
- box.querySelectorAll('button')[0].onclick=sample;box.querySelectorAll('button')[1].onclick=()=>{i=(i+1)%keys.length;j=0;sample()};sample();return
- }
- box.close();if(k==='meet')return this.meet();
- if(k!=='close')setTimeout(()=>document.querySelector('[data-act="'+k+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true})),40)
- }
 },
 get mouseThought(){return $('scene').dataset.food==='think'},
 get mood(){return $('scene').dataset.mood||'ok'},
@@ -197,10 +182,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
       action(mode,i){
         if(!dialog.open)return;
         dialog.close();
-        if(mode==='back'){
-          if(inline)this.house()
-          return;
-        }
+        if(mode==='back')return; // installed home is the root, never a route to the retired house
         if(mode==='shop')return go('shop');
         if(!libOn()&&!['harvest','goal','basket'].includes(mode))return go('shop');
         if(['harvest','goal','basket'].includes(mode)){

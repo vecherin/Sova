@@ -1,4 +1,9 @@
 =====FILE: README.md
+## v62.10
+- В новой гостиной убрано старое меню «Дом». Серия дел доступна в наградах, книга/теплица и банка на камине остаются.
+- При двух делениях сытости сова просит покормить её; сердечки возвращаются в оба глаза в прежних состояниях радости.
+- Сохранения и повторяющиеся задачи не менялись.
+
 # Сова для Софии — исходники
 
 Приложение без библиотек и без сборщика: стили, разметка и скрипт лежат по частям в `src/`, `build.py` склеивает их.
@@ -211,7 +216,7 @@ def parts(pattern):
 css = '\n'.join(read(f).rstrip() + '\n' for f in parts('css/*.css'))
 open(os.path.join(OUT, 'styles.css'), 'w', encoding='utf8').write(css)
 
-VERSION = os.environ.get('VERSION', 'v62.9')
+VERSION = os.environ.get('VERSION', 'v62.10')
 # scripts: early scripts run on their own, the app shares one closure
 early = '\n'.join(read(f) for f in parts('js/early/*.js'))
 app = '\n'.join(read(f).rstrip() + '\n' for f in parts('js/app/*.js'))
@@ -1926,6 +1931,9 @@ dialog.owl-note{width:min(92vw,390px);max-height:86vh;max-height:86dvh;overflow:
 .install-card .ghost{margin-top:6px}
 
 
+/* Old corridor isn't a destination in the installed app; the hidden structure still supports the tour. */
+.hobbit-door{display:none!important}
+
 =====FILE: src/css/99-demo.css
 /* Demo panel (dev build only) */
 .demo{border-top:1px dashed var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px;margin-top:8px}
@@ -2315,11 +2323,11 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
     'Сил мало? Возьми одно дело — моему фонарику хватит.','Трудное дело — с утра, пока силы свежие.',
     'Утром выбери дела, вечером подведи день.','Сделаешь всё, что выбрала, — огонёк станет золотым.'];
   let lanternN=0,lanternTip=0,lanternWas='';
-  function lanternTalk(){
+  function lanternTalk(statusOnly=false){
     const st=lanternState(),n=S.streak,days=cnt(n,'день','дня','дней'),left=dayPending().length,done=doneToday();
     if(S.pause&&!tourOn)return S.pause.kind==='trip'?'Фонарик ждёт нас. Пока мы в отъезде, он не погаснет.':'Фонарик тихо светит. В пуховые дни он не гаснет.';
-    if(st!==lanternWas){lanternWas=st;lanternN=0}
-    if(lanternN++)return LANTERN_TIPS[lanternTip++%LANTERN_TIPS.length];
+    if(!statusOnly){if(st!==lanternWas){lanternWas=st;lanternN=0}
+    if(lanternN++)return LANTERN_TIPS[lanternTip++%LANTERN_TIPS.length];}
     if(st==='full')return `Всё сделано! Мой фонарик горит золотом уже ${days}. Спасибо!`;
     if(st==='on')return `Мой фонарик горит ${days} подряд. Сегодня он не погаснет — спасибо тебе!`;
     if(!done&&restDay(today()))return 'Сегодня мы отдыхаем. Фонарик подождёт до завтра.';
@@ -2344,8 +2352,11 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
 =====FILE: src/js/app/05-render.js
   /* ---------- render ---------- */
   let view='home',openList=null,showDone=false,sayOverride=null,lastKey='',preview=null;
+  // The home speech card speaks once on entering a hunger zone (not at every render).
+  // Never interrupt a specific action, a conversation, a tour, sleep or illness.
+  let announcedMealZone='';
   const hungerWord=()=>S.hunger>HUNGRY_YELLOW?'Сытая':S.hunger>0?'Хочет есть':'Голодная';
-  function go(v,arg){if(v==='fullLibrary'||v==='library')return openHomeLibrary(v==='fullLibrary');if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;window.scrollTo(0,0);return showPane(2,was==='home')}
+  function go(v,arg){if(v==='hall'&&!DEMO.render)v='home';if(v==='fullLibrary'||v==='library')return openHomeLibrary(v==='fullLibrary');if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;window.scrollTo(0,0);return showPane(2,was==='home')}
     if(v===view&&v!=='home'&&!arg)v='home';closeCareSafe();$('peek').classList.remove('on');const wasHome=view==='home';view=v;if(arg)openList=arg;listMenu=false;confirmDel=null;showListDone=false;window.scrollTo(0,0);render();if(v==='home'&&!wasHome)showPane(0)}
   function taskRow(x,t,opts){
     const o=opts||{};const dl=x.due?dueLabel(x.due,t):null;if(dl&&o.soft&&dl.cls==='past')dl.cls='muted-past';
@@ -2411,11 +2422,15 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
     $('owlName').textContent=S.owlName||'Сова';
     const hh=$('hudHunger');hh.hidden=!(S.sick||st.hz!=='green');hh.classList.toggle('mid',!S.sick&&st.hz==='yellow');$('hudHungerTxt').textContent=S.sick?'Болеет':st.hz==='red'?'Голодная':'Хочет есть';
     if(!$('care').hidden)renderCare();
-    const key=[mood,st.items.length,doneToday(),unreadLetters().length,isClosed,st.morningLate,st.allDone].join('|');
+    const mealZone=!tourOn&&!preview&&!S.pause&&!S.sick&&!S.gone&&mood!=='sleep'&&st.hz!=='green'?st.hz:'';
+    if(!mealZone)announcedMealZone='';
+    const announce=mealZone&&mealZone!==announcedMealZone&&!sayOverride&&pane===0&&!T&&!E&&!owlAway();
+    const key=[mood,st.hz,st.items.length,doneToday(),unreadLetters().length,isClosed,st.morningLate,st.allDone].join('|');
     $('bubble').hidden=tourOn&&tourI===0;
     if(tourOn){$('say').textContent='Нажми на мои слова — и мы поговорим.';lastKey=''}
     else if(pane===2){if(key!==lastKey)$('say').textContent=(preview&&PREVIEW[preview])||phrase(st)}
-    else if(owlAway()&&!sayOverride){$('owlName').textContent='Комната';$('say').textContent='Совы нет. Круглая дверь приоткрыта, оттуда тёплый свет — наверное, сова читает у камина.'}
+    else if(owlAway()&&!sayOverride){$('owlName').textContent='Комната';$('say').textContent='Сова, наверное, читает у камина. Загляни на книжную полку.'}
+    else if(announce){$('say').textContent=mealZone==='yellow'?'Я проголодалась. Покормишь меня?':'Хочу кушать… Покормишь?';announcedMealZone=mealZone}
     else if(sayOverride||key!==lastKey)$('say').textContent=sayOverride||(preview&&PREVIEW[preview])||phrase(st);
     lastKey=key;if(pane!==2||tourOn)sayOverride=null; // in the shop Mars does the talking; the owl's words wait for her room
     paneUI();
@@ -2558,7 +2573,7 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
     if(S.feathers<it.price){marsSay=marsLine('lack');return marsShrug()}
     S.feathers-=it.price;marsWake();marsSay=marsLine(seed?'seed':k==='pill'&&S.sick?'cure':'buy');marsPurr();owlFace('spark');
     if(seed){S.pantry[k]=stock(k)+1;sayOverride=sillGoals().length>=POTS?'Семечко в запасах. Посадим, когда на подоконнике будет место.':waitingGoals().length?'Семечко есть! Посадим ждущую цель у окна?':'Семечко есть! Нажми «+» и выбери «Цель».';return}
-    if(ORN[k]){S.xmas=S.xmas||{orn:[]};S.xmas.orn.push(k);sayOverride=k==='orn_star'?'Звезда! Повешу её на самую макушку. Ёлка — в зале.':k.startsWith('gar_')?'Гирлянда! Обмотаю ёлку. Нажми на ёлку — выберешь, как ей гореть.':pick(['Повешу на ёлку! Она стоит в зале, за круглой дверью.','Ой, какая красота! Бегу наряжать ёлку.','На ёлку! Загляни в зал — посмотри, как висит.']);return}
+    if(ORN[k]){S.xmas=S.xmas||{orn:[]};S.xmas.orn.push(k);sayOverride=k==='orn_star'?'Звезда! Повешу её на самую макушку ёлки в гостиной.':k.startsWith('gar_')?'Гирлянда! Обмотаю ёлку. Нажми на ёлку — выберешь, как ей гореть.':pick(['Повешу на ёлку! Она стоит у окна в гостиной.','Ой, какая красота! Бегу наряжать ёлку.','На ёлку! Загляни в гостиную — посмотри, как висит.']);return}
     if(k==='libshelf'){S.lib.shelves++;sayOverride='Новая полка в библиотеке! Места для книг стало больше.';return}
     if(DECOR[k]){S.decor=S.decor||{};S.decor[k]=true;sayOverride=k==='yarn'?'Клубок! Буду гонять его по комнате.':k==='shelf'?'Полочка! Осталось поставить на неё книги.':k==='shelf2'?'Вторая полочка! Места хватит на целую библиотеку.':'Лежанка! Какая мягкая, спасибо.';return}
     if(k==='scarf'){S.scarf=true;sayOverride='Какой тёплый шарф! Спасибо, теперь мне ничего не страшно.';return}
@@ -3430,7 +3445,7 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
       else if(counted(x)&&!finished(x))sayOverride=`${hitLabel(x)} · ${short(x.title,26)}. Ещё немного ближе к цели!`;
       else if(g&&!legacyRepeat(x))sayOverride=goalDone(g)?`«${short(g.title,22)}»: все дела сделаны! Загляни к окну.`:g.plant?`Ух-ху! Росток «${short(g.title,26)}» подрос.`:`Ух-ху! Цель «${short(g.title,24)}» стала ближе.`;
       if(row)row.classList.add('done','leaving');
-      const all=view==='home'&&status().allDone;
+      const all=x.planned===today()&&status().allDone;
       save();owlReact(all);setTimeout(render,750);return}
     if(repeatPaused(x)||(counted(x)&&!repeatsOn(x,today())))x.planned=null;
     gain(-4);render();
@@ -3567,7 +3582,7 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
     else if(a==='mars'){marsPoke();return}
     else if(a==='bell'){marsBell();return}
     else if(a==='lantern'){sayOverride=lanternTalk()}
-    else if(a==='door'){S.doorNew=false;return go('hall')}
+    else if(a==='door'){if(!DEMO.render)return openHomeLibrary();S.doorNew=false;return go('hall')}
     else if(a==='lockedDoor'){$('hallSay').textContent=pick(['Заперто. Ключ — у Марса в лавке.','Дёргаю ручку… заперто. Марс говорит, там пыльно.','За этой дверью тихо. Ключ — у Марса.']);return}
     else if(a==='outside'){$('hallSay').textContent=pick(['Дверь на улицу. Погуляем, когда потеплеет?','За дверью — сад и тропинка. Сова пока домоседка.']);return}
     else if(a==='xmasTree'){$('hallSay').textContent=pick(['Ёлка! Пахнет хвоей и мандаринами.','Скоро Новый год! Как нарядим ёлку?','Огоньки мигают — как звёзды за окном.']);openTree();return}
@@ -3715,7 +3730,7 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
       const l=letter(T.kind);if(l)l.read=true;
       if(T.kind==='intro'){S.onboarded=true;S.startDay=today()}
       else if(T.kind==='morning'){} // the morning talk gives leaves, but no longer lights the lantern
-      else if(T.kind==='mars'){libOpen();sayOverride='Ой, дверь! Марс подарил ключ? Пойдём посмотрим библиотеку — нажми на круглую дверь.'}
+      else if(T.kind==='mars'){libOpen();sayOverride='Марс подарил ключ! Пойдём посмотрим библиотеку — нажми на книжный шкаф в гостиной.'}
       else if(T.kind==='week'){S.week.due=at(now(),19,7);S.week.postponed=0;S.missed=[];S.week.lastDay=today()}
       const toWin=T.kind==='goal'||T.kind==='harvest';view='home';if(toWin)setTimeout(()=>showPane(1),0);else{setTimeout(()=>showPane(0),0);if(T.kind!=='chat'&&T.kind!=='goalcheck')setTimeout(cheer,250)}
     }
@@ -4348,8 +4363,29 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
   // If the room is not in sight, the moment waits until Sofia comes back to the owl.
   let faceLater=null;
   const FACE_MS={spark:2400,love:3200};
-  function owlFace(k){if(view==='home'&&!pane&&roomVisible()&&!T&&!E){faceLater=null;owlAct(k,FACE_MS[k])}else if(k==='love'||!faceLater)faceLater=k}
-  function faceCheck(){if(owlArriveLater&&view==='home'&&!pane&&roomVisible()){owlArriveLater=false;setTimeout(()=>owlAct('arrive',2200),300);return}if(faceLater&&view==='home'&&!pane&&!T&&!E&&roomVisible()&&performance.now()>actUntil){const k=faceLater;faceLater=null;setTimeout(()=>owlAct(k,FACE_MS[k]),450)}}
+  let faceRetry=null;
+  function faceReady(){
+    if(document.hidden||view!=='home'||pane||!roomVisible()||T||E||tourOn||S.gone||S.pause?.kind==='trip'||coveredScene())return false;
+    const frame=$('homeRoom');return frame.hidden||!!window.SovaHome?.canShowFace?.();
+  }
+  function queueFaceCheck(){
+    if(faceRetry!==null||!faceLater||document.hidden||view!=='home'||pane||coveredScene()||$('homeRoom').classList.contains('libraryOpen')||window.SovaHome?.atWindow||S.gone||S.pause?.kind==='trip'||window.SovaHome?.clockState?.())return;
+    faceRetry=setTimeout(()=>{faceRetry=null;faceCheck()},400);
+  }
+  function owlFace(k){
+    if(k==='love'||!faceLater)faceLater=k;
+    faceCheck();
+  }
+  function faceCheck(){
+    if(owlArriveLater&&view==='home'&&!pane&&roomVisible()){
+      owlArriveLater=false;setTimeout(()=>{owlAct('arrive',2200);queueFaceCheck()},300);return
+    }
+    if(!faceLater)return;
+    if(!faceReady()){queueFaceCheck();return}
+    const k=faceLater;faceLater=null;
+    if(faceRetry!==null){clearTimeout(faceRetry);faceRetry=null}
+    owlAct(k,FACE_MS[k]);
+  }
   // a tap: three quick ones tickle a calm or happy owl
   let pokeTimes=[];
   function owlPoke(){
@@ -4716,6 +4752,7 @@ ${goalPart}
   const LIB_OWL=['Ух-ху! Не отвлекай, тут самое интересное.','Совы читают медленно — зато всё запоминают.','В очках я похожа на прежнего хозяина. Правда?','Люблю шорох страниц. И треск дров.','Знаешь, как пахнут старые книги? Ванилью и пылью.'];
   const MEDAL_MAT=n=>n>=1000?['#6A5ACD','#C9C1F5','#2A2270','#2A2A5A']:n>=300?['#C9962A','#F2CC5C','#5A3F06','#B03030']:n>=100?['#8E959C','#DFE3E7','#3A4046','#5A4A8A']:n>=20?['#9C6B2F','#CF9A52','#3E2A0E','#3F6FB0']:n>=5?['#B8643A','#E08F5F','#4A2210','#C0504D']:['#B07A4A','#D9A46C','#5A3A1C','#7A9A5A'];
   function renderRewards(){
+    $('rewardLanternStatus').textContent=lanternTalk(true);
     for(const k of ['tasks','read']){
       const earned=S.medals?.[k]||[];$('rewardCount'+k).textContent=earned.length+' из '+MEDAL_STEPS.length;
       $('rewardMedals'+k).innerHTML=MEDAL_STEPS.map(n=>medalSvg(n,k,earned.includes(n))).join('');
@@ -4871,8 +4908,8 @@ ${goalPart}
   function Mr2(){say('Хозяин уехал путешествовать, а комнаты так и стоят запертые. Пыль, тишина… Ключи остались у меня.');
     later(()=>{say('Самая дорогая мне комната — библиотека. Книги хозяина разъехались по свету, полки пустые. Думаю, им пора наполниться вашими книгами.');
       buttons([['Библиотека? Как здорово!',Mr3]])},900)}
-  function Mr3(){say('Примите ключ — подарок на новоселье. Дверь круглая, рядом с совой. В библиотеке есть камин: он горит в дни, когда вы читаете.');
-    later(()=>{say('Остальные ключи — у меня в лавке. Ремонт, сударыня, требует расходов. О, замурчательно!');finishBtn('Взять ключ')},900)}
+  function Mr3(){say('Примите ключ — подарок на новоселье. Книги найдёте в шкафу рядом с совой. Камин в гостиной горит в дни, когда вы читаете.');
+    later(()=>{say('Если понадобятся новые вещи для уюта — загляните в мою лавку. О, замурчательно!');finishBtn('Взять ключ')},900)}
   // the two library screens: swipe or dots, like the owl's room
   $('libDots').addEventListener('click',e=>{const d=e.target.closest('[data-lpane]');if(d)libShow(+d.dataset.lpane,true)});
   $('libPager').addEventListener('scroll',()=>{const lp=$('libPager'),i=Math.round(lp.scrollLeft/Math.max(1,lp.clientWidth));if(i!==libPane){libPane=i;document.querySelectorAll('#libDots .rdot').forEach((d,k)=>d.classList.toggle('on',k===i))}},{passive:true});
@@ -5515,6 +5552,7 @@ ${goalPart}
     for(const [id,index] of [['paneOwl',0],['paneWin',1],['paneShop',2]])parkScene($(id),allPark||pane!==index);
     parkScene($('hallScene'),sleep||view!=='hall');
     window.SovaHome?.wake?.();window.SovaRoom?.wake?.();
+    if(faceLater&&!sleep)queueFaceCheck();
   }
   document.addEventListener('visibilitychange',syncScenery);
   new MutationObserver(syncScenery).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','hidden']});
@@ -5577,22 +5615,6 @@ ${goalPart}
  const d=new Date(Date.now()+10800000);
  const t=new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes()).getTime();
  return {night:isDark(t),snow:snowDay(t),winter:seasonOf(t)==='winter'}
-},
-house(){
- const box=owlDialog('Дом',`<div style="display:grid;gap:8px">
- <button class="secondary" data-home="lantern">Фонарик</button><button class="secondary" data-home="jar">Банка светлячков</button><button class="secondary" data-home="door">В коридор</button><button class="secondary" data-home="sky">Звёзды за окном</button><button class="secondary" data-home="meet">Повторить встречу</button><button class="secondary" data-home="words">Послушать реплики</button><button class="primary" data-home="close">В гостиную</button></div>`);
- box.onclick=e=>{
- const k=e.target.dataset.home;if(!k)return;
- if(k==='words'){
- const names=['Утро','Мало сил','Отдых','План','Вечер','Поддержка','Дневник','Ночь'];
- const keys=Object.keys(words);let i=0;
- box.innerHTML='<h2 id="noteTitle">Реплики совы</h2><small></small><p style="min-height:5em"></p><div style="display:grid;gap:8px"><button class="secondary">Ещё реплика</button><button class="secondary">Другая ситуация</button><button class="primary" data-home="close">В гостиную</button></div>';
- let j=0;function sample(){const group=words[keys[i]];box.querySelector('small').textContent=names[i]+' · '+(j+1)+' из '+group.length;box.querySelector('p').textContent=group[j];j=(j+1)%group.length}
- box.querySelectorAll('button')[0].onclick=sample;box.querySelectorAll('button')[1].onclick=()=>{i=(i+1)%keys.length;j=0;sample()};sample();return
- }
- box.close();if(k==='meet')return this.meet();
- if(k!=='close')setTimeout(()=>document.querySelector('[data-act="'+k+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true})),40)
- }
 },
 get mouseThought(){return $('scene').dataset.food==='think'},
 get mood(){return $('scene').dataset.mood||'ok'},
@@ -5667,10 +5689,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
       action(mode,i){
         if(!dialog.open)return;
         dialog.close();
-        if(mode==='back'){
-          if(inline)this.house()
-          return;
-        }
+        if(mode==='back')return; // installed home is the root, never a route to the retired house
         if(mode==='shop')return go('shop');
         if(!libOn()&&!['harvest','goal','basket'].includes(mode))return go('shop');
         if(['harvest','goal','basket'].includes(mode)){
@@ -5802,6 +5821,8 @@ ${JSON.stringify(backupPack())}`}
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
+        <li>Когда остаются две мышки сытости, сова сама просит её покормить. А когда закончены все дела на сегодня, в её глазах видно два розовых сердечка.</li>
+        <li>В гостиной больше нет старого меню «Дом». Серия дел видна в «Наградах»; библиотека и теплица открываются как раньше.</li>
         <li><b>Удалить сегодня.</b> Длинный свайп влево по повтору открывает действия. Можно убрать только сегодняшний раз и вернуть его, не меняя расписание.</li>
         <li>«Награды» снова в библиотеке. Сова стоит по центру комнаты, а на каминной полке появилась банка светлячков.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
@@ -6210,7 +6231,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     <div class="back"><button type="button" data-act="go" data-view="fullLibrary"><svg><use href="#i-back"/></svg>В библиотеку</button></div>
     <h1>Награды</h1>
     <p class="note">Медали за серии дней: фонарик — дела, книга — чтение у камина.</p>
-    <section aria-labelledby="rewardTaskH"><div class="sec-head"><h2 id="rewardTaskH">За дела</h2><span class="count" id="rewardCounttasks"></span></div><div class="medal-row" id="rewardMedalstasks"></div></section>
+    <section aria-labelledby="rewardTaskH"><div class="sec-head"><h2 id="rewardTaskH">За дела</h2><span class="count" id="rewardCounttasks"></span></div><p class="note" id="rewardLanternStatus"></p><div class="medal-row" id="rewardMedalstasks"></div></section>
     <section aria-labelledby="rewardReadH"><div class="sec-head"><h2 id="rewardReadH">За чтение</h2><span class="count" id="rewardCountread"></span></div><div class="medal-row" id="rewardMedalsread"></div></section>
   </div>
 
@@ -6782,6 +6803,8 @@ main.closeup #travelCam *,main.closeup #travelCam,
 #stage{top:0;height:100%}.closeup #strand{visibility:hidden}#windowPane{visibility:hidden}
 #bird[data-affection] .joy{animation:none!important;opacity:var(--affection)!important}
 #bird[data-affection] .j-heart{opacity:1!important;fill:#ff91ad}
+/* Keep the original rose heart, but readable inside BOTH pupils on small phones.
+   Scale its geometry independently of the beat animation (also works in reduced motion). */
 #bird[data-affection] .shut{opacity:0!important}
 #win #info{width:auto;display:flex;align-items:center;gap:6px;max-width:100%;border-radius:16px}
 #win #info p{font-size:11px;max-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -6944,7 +6967,7 @@ main header #again{display:none}
 &lt;g id="roomSmile" opacity="0" pointer-events="none" fill="none" stroke="#43271d" stroke-width="4" stroke-linecap="round"&gt;&lt;path d="M75 98q13-12 26 0m18 0q13-12 26 0"/&gt;&lt;/g&gt;
 &lt;g class="fever"&gt;&lt;ellipse cx="69" cy="115" rx="9.5" ry="6" fill="#E26A55" fill-opacity=".6" /&gt;&lt;ellipse cx="151" cy="115" rx="9.5" ry="6" fill="#E26A55" fill-opacity=".6" /&gt;&lt;/g&gt;
 
-&lt;g class="joy" opacity="0"&gt;&lt;defs&gt;&lt;clipPath id="joyCL"&gt;&lt;circle cx="88" cy="96" r="19.5"/&gt;&lt;/clipPath&gt;&lt;clipPath id="joyCR"&gt;&lt;circle cx="132" cy="96" r="19.5"/&gt;&lt;/clipPath&gt;&lt;/defs&gt;&lt;g clip-path="url(#joyCL)"&gt;&lt;circle cx="88" cy="96" r="19" fill="var(--eye)"/&gt;&lt;circle cx="89" cy="94" r="14" fill="var(--pupil)"/&gt;&lt;circle class="j-shine" cx="94" cy="88.5" r="4.3" fill="#fff"/&gt;&lt;path class="j-star" d="M83 84.3 Q83.5 87.0 86.2 87.5 Q83.5 88.0 83 90.7 Q82.5 88.0 79.8 87.5 Q82.5 87.0 83 84.3Z" fill="#fff" opacity=".9"/&gt;&lt;path class="j-heart" d="M89 100 C81 95 83.5 88 89 92 C94.5 88 97 95 89 100Z" fill="#F7A3B5"/&gt;&lt;path d="M66 108 Q88 93 110 108 L110 124 L66 124Z" fill="var(--face)"/&gt;&lt;path d="M69 106 Q88 94 107 106" fill="none" stroke="var(--owl-dark)" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/&gt;&lt;/g&gt;&lt;g clip-path="url(#joyCR)"&gt;&lt;circle cx="132" cy="96" r="19" fill="var(--eye)"/&gt;&lt;circle cx="131" cy="94" r="14" fill="var(--pupil)"/&gt;&lt;circle class="j-shine" cx="136" cy="88.5" r="4.3" fill="#fff"/&gt;&lt;path class="j-star" d="M125 84.3 Q125.5 87.0 128.2 87.5 Q125.5 88.0 125 90.7 Q124.5 88.0 121.8 87.5 Q124.5 87.0 125 84.3Z" fill="#fff" opacity=".9"/&gt;&lt;path class="j-heart" d="M131 100 C123 95 125.5 88 131 92 C136.5 88 139 95 131 100Z" fill="#F7A3B5"/&gt;&lt;path d="M110 108 Q132 93 154 108 L154 124 L110 124Z" fill="var(--face)"/&gt;&lt;path d="M113 106 Q132 94 151 106" fill="none" stroke="var(--owl-dark)" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/&gt;&lt;/g&gt;&lt;/g&gt;
+&lt;g class="joy" opacity="0"&gt;&lt;defs&gt;&lt;clipPath id="joyCL"&gt;&lt;circle cx="88" cy="96" r="19.5"/&gt;&lt;/clipPath&gt;&lt;clipPath id="joyCR"&gt;&lt;circle cx="132" cy="96" r="19.5"/&gt;&lt;/clipPath&gt;&lt;/defs&gt;&lt;g clip-path="url(#joyCL)"&gt;&lt;circle cx="88" cy="96" r="19" fill="var(--eye)"/&gt;&lt;circle cx="89" cy="94" r="14" fill="var(--pupil)"/&gt;&lt;circle class="j-shine" cx="94" cy="88.5" r="4.3" fill="#fff"/&gt;&lt;path class="j-star" d="M83 84.3 Q83.5 87.0 86.2 87.5 Q83.5 88.0 83 90.7 Q82.5 88.0 79.8 87.5 Q82.5 87.0 83 84.3Z" fill="#fff" opacity=".9"/&gt;&lt;path class="j-heart" d="M89 104 C72 94 80 82 89 90 C98 82 106 94 89 104Z" fill="#F7A3B5"/&gt;&lt;path d="M66 108 Q88 93 110 108 L110 124 L66 124Z" fill="var(--face)"/&gt;&lt;path d="M69 106 Q88 94 107 106" fill="none" stroke="var(--owl-dark)" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/&gt;&lt;/g&gt;&lt;g clip-path="url(#joyCR)"&gt;&lt;circle cx="132" cy="96" r="19" fill="var(--eye)"/&gt;&lt;circle cx="131" cy="94" r="14" fill="var(--pupil)"/&gt;&lt;circle class="j-shine" cx="136" cy="88.5" r="4.3" fill="#fff"/&gt;&lt;path class="j-star" d="M125 84.3 Q125.5 87.0 128.2 87.5 Q125.5 88.0 125 90.7 Q124.5 88.0 121.8 87.5 Q124.5 87.0 125 84.3Z" fill="#fff" opacity=".9"/&gt;&lt;path class="j-heart" d="M131 104 C114 94 122 82 131 90 C140 82 148 94 131 104Z" fill="#F7A3B5"/&gt;&lt;path d="M110 108 Q132 93 154 108 L154 124 L110 124Z" fill="var(--face)"/&gt;&lt;path d="M113 106 Q132 94 151 106" fill="none" stroke="var(--owl-dark)" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/&gt;&lt;/g&gt;&lt;/g&gt;
 &lt;path id="roomBrow" opacity="0" pointer-events="none" d="M73 80l27 9m20 0 27-9" fill="none" stroke="var(--owl-dark)" stroke-width="4.3" stroke-linecap="round"/&gt;
 &lt;path id="roomWorry" opacity="0" pointer-events="none" d="M74 86q13 0 23-8m26 0q10 8 23 8" fill="none" stroke="var(--owl-dark)" stroke-width="3.6" stroke-linecap="round"/&gt;
 &lt;path id="roomTear" opacity="0" pointer-events="none" d="M77 107q-8 9-5 14t9 0q2-4-4-14" fill="#8bd6ee" stroke="#d7f0f3" stroke-width="1"/&gt;
@@ -7042,8 +7065,8 @@ main header #again{display:none}
 const $=id=&gt;document.getElementById(id), all=s=&gt;Array.from(document.querySelectorAll(s))
 const bridge=window.frameElement.id==="homeRoom"?parent.SovaHome:parent.SovaRoom, safe=s=&gt;String(s).replaceAll('&amp;','&amp;amp;').replaceAll('&lt;','&amp;lt;').replaceAll('"','&amp;quot;')
 $('hearthTap').onclick=()=&gt;bridge.action('fire')
-if(bridge.inline)$('roomExit').textContent='Дом'
-$('roomExit').onclick=()=&gt;bridge.action('back')
+if(bridge.inline){$('roomExit').parentElement.hidden=true;$('roomExit').remove()}
+else $('roomExit').onclick=()=&gt;bridge.action('back')
 $('firewood').onclick=()=&gt;bridge.action('wood')
 Array.from($('woodStack').children).slice(bridge.logs).forEach(n=&gt;n.remove())
 $('firewood').setAttribute('aria-label',bridge.logs?'Поленница: поленьев '+bridge.logs:'Поленница пуста')
@@ -7279,11 +7302,17 @@ function quickFrame(t){
  const traveling=reading?(route&gt;0||book&lt;1):route&lt;3.3||book&gt;0
  return !!yarnGame||traveling||t-arrived&lt;2.4||t-lastTap&lt;1||!!(expression.kind&amp;&amp;t-expression.start&lt;expression.duration)||oldMood!==(bridge.mood||'ok')
 }
+// The parent keeps rewards pending until the face is really visible, including after
+// replacing this frame to refresh the library. Don't consume them behind the bookcase.
+bridge.canShowFace=()=&gt;roomCanRun()&amp;&amp;roomSceneVisible&amp;&amp;!bridge.atWindow&amp;&amp;!reading&amp;&amp;!book&amp;&amp;route===3.3&amp;&amp;!document.querySelector('main').classList.contains('closeup')
+let expressionExpiry=null;
 bridge.react=(kind,ms,detail)=&gt;{
  if(kind!=='yarn-scene')cancelYarn();
  // Reset the CSS animation even for two consecutive identical gestures.
  if(bird.dataset.reaction===kind){bird.dataset.reaction='';void bird.getBoundingClientRect()}
  expression={kind,start:now(),duration:ms/1000}
+ if(expressionExpiry!==null)clearTimeout(expressionExpiry);
+ const current=expression;expressionExpiry=setTimeout(()=&gt;{expressionExpiry=null;if(expression===current){expression={kind:'',start:0,duration:0};interactionWake()}},ms+20)
  if(kind==='eat')all('[data-snack]').forEach(n=&gt;op(n,n.dataset.snack===detail?1:0))
  interactionWake()
 }
@@ -8884,7 +8913,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=str(Path(__file__).
   p.clock.set_fixed_time(datetime(2026,12,23,hour-3,57,tzinfo=timezone.utc));p.goto('http://127.0.0.1:'+str(server.server_port)+'/')
   p.wait_for_function("!!localStorage.getItem('sova-sofia-v1')")
   p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);s.toured=s.onboarded=true;s.startDay='2026-12-20';s.day='2026-12-23';
-  s.lists=[{id:'home',name:'Дом'}];s.tasks=[{id:'eve',title:'Прочитать главу',list:'home',steps:[],done:false,created:Date.now(),planned:s.day}];s.letters=[{id:'e',kind:'evening',day:s.day,read:false}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.9'}""")
+  s.lists=[{id:'home',name:'Дом'}];s.tasks=[{id:'eve',title:'Прочитать главу',list:'home',steps:[],done:false,created:Date.now(),planned:s.day}];s.letters=[{id:'e',kind:'evening',day:s.day,read:false}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.10'}""")
   p.reload();p.locator('.dk[data-view=mail]').click();p.locator('[data-act=openLetter][data-kind=evening]').click()
   for name in ['Нормально','Не хватило времени','На завтра']:
    p.locator('#answers .opt',has_text=name).click()
@@ -8921,12 +8950,12 @@ def main():
         pg.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);
           s.toured=s.onboarded=true;
           s.lib={key:1,norm:10,books:[{id:'one',title:'Тестовая книга',kind:'paper',status:'reading',pos:0,pages:120}],shelves:2,log:{},logs:0,streak:1,fireDay:'2026-12-20'};
-          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.9';
+          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.10';
         }""")
         pg.reload()
         room=pg.frame_locator('#homeRoom')
         def home_state(fire,count):
-            expect(room.locator('#roomExit')).to_be_visible()
+            expect(room.locator('#bird')).to_be_visible()
             assert pg.evaluate('window.SovaHome.fire')==fire
             assert pg.evaluate('window.SovaHome.logs')==count
             expect(room.locator('#woodStack > g')).to_have_count(count)
@@ -9178,7 +9207,7 @@ async def main():
   await pg.reload()
   await hide_news()
   room=pg.frame_locator('#homeRoom')
-  await expect(room.locator('#roomExit')).to_be_visible()
+  await expect(room.locator('#bird')).to_be_visible()
   tor=room.locator('#strand')
   before=bool((await st()).get('lightsOff'))
   await expect(tor).to_be_visible()
@@ -9194,7 +9223,7 @@ async def main():
   assert bool((await st()).get('lightsOff'))!=before and await geom()==prior
   await pg.touchscreen.tap(pos['x']+pos['width']/2,pos['y']+pos['height']/2)
   assert bool((await st()).get('lightsOff'))==before and await geom()==prior
-  await expect(room.locator('#roomExit')).to_be_visible()
+  await expect(room.locator('#bird')).to_be_visible()
   await expect(room.locator('#fir')).to_be_visible()
   assert await pg.locator('#trialScenes').count()==0 and await room.locator('#showBar').count()==0
   print('PASS no test panel, living-room strand toggle preserves camera, lights state and tree remain',flush=True)
@@ -9212,7 +9241,7 @@ async def main():
   pager=await pg.locator('#pager').bounding_box()
   y=int(pager['y']+pager['height']*.56)
   await swipe(int(pager['x']+pager['width']*.75),y,int(pager['x']+pager['width']*.18))
-  await expect(room.locator('#roomExit')).to_be_visible()
+  await expect(room.locator('#bird')).to_be_visible()
   print('PASS window click and swipes including return; Mars swipe and return',flush=True)
   await room.locator('#bird').evaluate('(n)=>n.dispatchEvent(new MouseEvent("click",{bubbles:true}))')
   await expect(pg.locator('#care')).to_be_visible()
@@ -9230,7 +9259,7 @@ async def main():
   print('PASS owl tap, mood, satiety, feed exactly once, persistence, no classic room',flush=True)
   await pg.clock.set_fixed_time(datetime.datetime(2026,12,22,0,15,tzinfo=datetime.timezone.utc))
   await pg.reload()
-  await expect(room.locator('#roomExit')).to_be_visible()
+  await expect(room.locator('#bird')).to_be_visible()
   assert await pg.evaluate('window.SovaHome.mood')=='sleep'
   lid=room.locator('.shut').first
   await expect(lid).to_have_attribute('opacity','1',timeout=6500)
@@ -9250,9 +9279,12 @@ with sync_playwright() as pw:
  for w,h in ((375,667),(390,844),(430,932)):
   browser=pw.chromium.launch(executable_path=os.environ.get('CHROME'))
   c=browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,locale='ru',timezone_id='Europe/Moscow',color_scheme='dark' if w==390 else 'light')
+  # Consume test fixture at document start. No application state changes after
+  # first-run UI starts saving.
+  c.add_init_script("if(window===top){const q=sessionStorage.getItem('sova-test-fixture');if(q){localStorage.setItem('sova-sofia-v1',q);sessionStorage.removeItem('sova-test-fixture')}}")
   p=c.new_page();err=[];p.on('pageerror',lambda e:err.append(str(e)));p.set_default_timeout(12000)
   p.clock.set_fixed_time(datetime.datetime(2026,12,25,10,tzinfo=datetime.timezone.utc));p.goto(base);p.wait_for_function("!!localStorage['sova-sofia-v1']")
-  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,swiped:true,pauseHint:Date.now(),owlName:'Филя',startDay:d,owlFound:d,decor:{yarn:true},xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},medals:{tasks:[1,5,10],read:[1,5]},lib:{key:1,norm:10,books:[{id:'sample',title:'Образец',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));localStorage[k]=JSON.stringify(s)}""")
+  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,swiped:true,pauseHint:Date.now(),owlName:'Филя',startDay:d,owlFound:d,decor:{yarn:true},xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},medals:{tasks:[1,5,10],read:[1,5]},lib:{key:1,norm:10,books:[{id:'sample',title:'Образец',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));sessionStorage.setItem('sova-test-fixture',JSON.stringify(s))}""")
   p.reload()
   if p.locator('#newsOK').is_visible():p.locator('#newsOK').click()
   F=lambda:p.locator('#homeRoom').element_handle().content_frame()
@@ -9356,9 +9388,9 @@ def main():
         swipe(page.locator('#pager').bounding_box(),False);page.locator('#homeRoom').wait_for(timeout=4000)
         page.locator('.rdot[data-pane="1"]').tap();page.locator('#goalsSec').wait_for();page.wait_for_timeout(900)
         swipe(page.locator('#pager').bounding_box(),True);page.locator('#homeRoom').wait_for(timeout=4000)
-        f.locator('#roomExit').tap();assert page.locator('#hearthLaunch').is_visible() and page.locator('#homeRoom').is_hidden()
-        assert page.locator('#classicRoomWrap #care').count()==1
-        page.locator('#hearthLaunch').tap();assert page.locator('#homeRoom').is_visible()
+        assert f.locator('#roomExit').count()==0
+        assert page.locator('#v-hall').is_hidden() and page.locator('#v-library').is_hidden()
+        assert page.locator('#homeRoom').is_visible()
         # Real day/night rendering, no changes to thresholds or app state to manufacture sleep.
         page.clock.set_fixed_time(datetime.datetime(2026,12,21,20,45,tzinfo=datetime.timezone.utc))
         page.reload();f.locator('#bird').wait_for();page.wait_for_timeout(200)
@@ -9371,9 +9403,63 @@ def main():
         f.locator('#bird').tap();assert page.locator('#moodName').text_content()=='Спит';page.locator('#careDismiss').tap()
         f.locator('#libBtn').tap();assert f.locator('#library').is_visible()
         assert not errors,errors
-        print('PASS 390x844 touch: v62.2 backup+upgrade, same-origin storage, care/feed once, wallet, lights twice, seasonal tree, both swipes and reverses, same zoom on tap, old room/return, night pose, library access, no page errors.')
+        print('PASS 390x844 touch: v62.2 backup+upgrade, same-origin storage, care/feed once, wallet, lights twice, seasonal tree, both swipes and reverses, same zoom on tap, no legacy room, night pose, library access, no page errors.')
         ctx.close();b.close()
 if __name__=='__main__':main()
+
+=====FILE: tests/nav-clean.py
+"""Production entrypoints only: all data is created in disposable mobile contexts."""
+import os,datetime,copy
+from playwright.sync_api import sync_playwright
+U=os.getenv('TEST_URL','http://127.0.0.1:8765/sofia/')
+UTC=datetime.timezone.utc
+with sync_playwright() as pw:
+ for w,h in [(375,667),(390,844),(430,932)]:
+  b=pw.chromium.launch(executable_path=os.getenv('CHROME'))
+  c=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,timezone_id='Europe/Moscow',color_scheme='dark' if w==390 else 'light',reduced_motion='reduce')
+  p=c.new_page();err=[];p.on('pageerror',lambda e:err.append(str(e)));p.set_default_timeout(10000)
+  p.clock.set_fixed_time(datetime.datetime(2026,12,25,10,tzinfo=UTC));p.goto(U);p.wait_for_function("!!localStorage['sova-sofia-v1']")
+  p.evaluate("""()=>{let k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,goals:[{id:'reached',title:'Готовая цель',doneAt:n-86400000,created:n-12*86400000,steps:[],plant:'lemon'}],lib:{key:1,norm:10,books:[{id:'sample',title:'Образец',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Обычное дело','Регулярное дело'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:n,planned:d,...(i?{repeat:true,days:[1,3,5]}:{})}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.10'}""")
+  p.reload()
+  def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
+  base=state()
+  def f():return p.locator('#homeRoom').element_handle().content_frame()
+  def no_old():
+   assert p.locator('#v-hall').is_hidden() and p.locator('#v-library').is_hidden()
+   assert p.locator('#classicRoomWrap').is_hidden() or p.locator('#homeRoom').is_visible()
+   assert f().locator('#roomExit').count()==0 and f().locator('#again').is_hidden()
+   assert p.locator('[data-home]').count()==0 and p.locator('#hearthLaunch').is_hidden()
+  f().wait_for_function("route===3.3")
+  no_old();assert p.locator('#homeRoom').is_visible()
+  assert p.locator('#dock .shelf-items .dk').count()==4
+  assert p.locator('#todayBody li').count()>=2
+  # Real entry via cupboard, full shelf, awards, then back to the same modern home.
+  f().locator('#shelf [data-room-row="0"] .fixedSpine:nth-of-type(4)').tap()
+  f().locator('#fullLib').tap();f().locator('#fullRewards').tap()
+  p.locator('#v-rewards').wait_for()
+  assert 'фонарик' in p.locator('#rewardLanternStatus').inner_text().lower()
+  assert p.locator('#v-hall').is_hidden() and p.locator('#v-library').is_hidden()
+  p.locator('#v-rewards [data-view=fullLibrary]').tap();f().locator('#fullBack').tap();f().locator('#dismiss').tap()
+  no_old()
+  # Bank retained; archive and star-selection still have their original entrypoints.
+  f().locator('#mantleJarHit').tap();p.locator('#jarSheet').wait_for();p.locator('[data-jf=close]').tap()
+  p.locator('.rdot[data-pane="1"]').tap();f().locator('#toRoom').wait_for()
+  p.locator('#chooseStars').tap();p.locator('#skySave').wait_for();p.locator('#skyCancel').tap()
+  p.evaluate('window.scrollTo(0,0)');f().locator('#enter').tap();p.wait_for_timeout(350)
+  try:f().locator('#leave').tap()
+  except Exception:
+   print('GREENHOUSE GEOMETRY',p.evaluate('({sy:scrollY,win:[innerWidth,innerHeight],frame:document.querySelector("#homeRoom").getBoundingClientRect().toJSON()})'),f().locator('#leave').bounding_box());p.screenshot(path='/tmp/sova-nav-greenhouse.png');raise
+  f().locator('#toRoom').tap()
+  no_old()
+  p.locator('.dk[data-view=lists]').tap();assert p.locator('#newsLink').is_visible() and p.locator('[data-act=backupSave]').is_visible()
+  p.locator('#v-lists [data-view=home]').tap();f().locator('#bird').wait_for();no_old()
+  p.wait_for_function("!!navigator.serviceWorker.controller")
+  c.set_offline(True);p.reload();f().locator('#bird').wait_for();no_old()
+  for k in ['tasks','goals','medals','lib','feathers','jar','sky','doorNew']:
+   assert state().get(k)==base.get(k),(k,state().get(k),base.get(k))
+  assert not err,err
+  print(f'PASS {w}x{h}: no retired house menu or scenes, visible awards/streak, jar, stars, greenhouse, lists/backup, offline reopen; state intact.',flush=True)
+  c.close();b.close()
 
 =====FILE: tests/preview6.py
 """Release v62.7: reviewed preview behavior without demo seeds, on synthetic data only."""
@@ -9401,7 +9487,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'dist/
   s.lib={key:1,norm:10,books:[{id:'one',title:'Тестовая книга',kind:'paper',status:'reading',pos:3,pages:120}],shelves:2,log:{},logs:1,streak:0,free:true};
   s.tasks=['Сегодня 1','Сегодня 2','Входящая','Позже'].map((title,i)=>({id:'i'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:i<2?s.day:i===3?'2026-12-24':null}));
   localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.4'}""")
-  p.reload();expect(p.locator('#releaseNews')).to_contain_text('v62.9');p.locator('#newsOK').click()
+  p.reload();expect(p.locator('#releaseNews')).to_contain_text('v62.10');p.locator('#newsOK').click()
   room=p.frame_locator('#homeRoom');expect(room.locator('#shelf')).to_be_visible()
   assert not p.locator('#trialScenes').count();assert not room.locator('#showBar').count()
   expect(room.locator('#strand')).to_be_visible();expect(room.locator('#fir')).to_be_visible()
@@ -9433,6 +9519,9 @@ def check():
  with sync_playwright() as pw:
   b=pw.chromium.launch(executable_path=os.getenv('CHROME'))
   c=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,timezone_id='Europe/Moscow')
+  # Consume test fixture at document start. No application state changes after
+  # first-run UI starts saving.
+  c.add_init_script("if(window===top){const q=sessionStorage.getItem('sova-test-fixture');if(q){localStorage.setItem('sova-sofia-v1',q);sessionStorage.removeItem('sova-test-fixture')}}")
   p=c.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
   p.clock.set_fixed_time(dt(25));p.goto(URL);p.wait_for_function("!!localStorage['sova-sofia-v1']")
   p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day,n=Date.now();
@@ -9447,10 +9536,11 @@ def check():
     task('paused',{repeatPaused:true}),task('manual',{repeat:false,due:'2026-12-20'}),task('overdue',{repeat:false,due:'2026-12-20',planned:null}),
     task('done',{days:[0],done:true,doneAt:n}),task('counted',{goal:'g',goalTarget:4,goalDays:['2026-12-21',d],due:'2026-12-30',days:[0]}),
     task('finished',{goal:'g',goalTarget:1,goalDays:['2026-12-20'],due:'2026-12-20',done:true,planned:'2026-12-20'})];
-  localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.7'}""")
+  sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage[k+'-news']='v62.7'}""")
   p.reload();p.wait_for_selector('#todayBody .rtitle')
   def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
   def vis(want):
+   if want:p.wait_for_selector('#todayBody .rtitle')
    actual=set(p.locator('#todayBody .rtitle').all_text_contents())
    assert actual==set(want.split()),(actual,set(want.split()))
    s=state();assert len(s['tasks'])==16 and s['feathers']==77
@@ -10288,7 +10378,7 @@ async def main():
         from pathlib import Path
         folder=Path("dist/upgrade")
         folder.mkdir(exist_ok=True)
-        subprocess.run(["tar","xf","/tmp/sova-old.tar","-C",str(folder)],check=True)
+        subprocess.run(["tar","xf",os.environ.get("SOVA_OLD_TAR","/tmp/sova-old.tar"),"-C",str(folder)],check=True)
         upgrade=await b.new_context(viewport={"width":390,"height":844},locale='ru-RU')
         page=await upgrade.new_page()
         page.on("pageerror",lambda e: errs.append(str(e)))
@@ -10325,16 +10415,16 @@ async def main():
         await page.reload()
         assert not await page.locator('#releaseNews').count()
         home=page.frame_locator('#homeRoom')
-        await home.locator('#roomExit').wait_for()
+        await home.locator('#bird').wait_for()
         assert await page.is_visible('#homeRoom')
         assert await page.is_visible('.dk[data-view=lists]')
-        await home.locator('#roomExit').click()
-        await page.wait_for_selector('[data-home=close]')
-        await page.click('[data-home=close]')
-        await home.locator('#roomExit').wait_for()
+        assert not await home.locator('#roomExit').count()
+        assert not await page.locator('[data-home]').count()
+        assert await page.locator('#v-hall').is_hidden()
+        await home.locator('#bird').wait_for()
         await page.click('.dk[data-view=calendar]')
         await page.click('#v-calendar [data-view=home]')
-        await home.locator('#roomExit').wait_for()
+        await home.locator('#bird').wait_for()
         print('PASS offline default home without key, care, dock, calendar return')
         print("after upgrade",await page.evaluate("localStorage.getItem('sova-sofia-v1-build')"),await page.title(),errs)
         assert (await state())['owlName']=='Филя'
@@ -10393,7 +10483,7 @@ async def main():
         }""")
         await page.reload()
         room=page.frame_locator('#homeRoom')
-        await room.locator('#roomExit').wait_for()
+        await room.locator('#bird').wait_for()
         assert await page.is_visible('#homeRoom')
         await page.screenshot(path='/tmp/s-home.png')
         shelf=room.locator('#shelf')
@@ -10441,7 +10531,7 @@ async def main():
         await page.locator('#v-rewards [data-view=fullLibrary]').click()
         await room.locator('#fullBack').click()
         await room.locator('#library').press('Escape')
-        await room.locator('#roomExit').wait_for()
+        await room.locator('#bird').wait_for()
         # Real offline MP3 range, optional media only after explicit action.
         media=await page.evaluate("""async()=>{const r=await fetch('Sova-kamin.mp3',{headers:{Range:'bytes=0-31'}});return [r.status,r.headers.get('Content-Range'),(await r.arrayBuffer()).byteLength]}""")
         assert media==[206,'bytes 0-31/1309940',32],media
@@ -10459,18 +10549,19 @@ async def main():
         await room.locator('#enter').click()
         await room.locator('#leave').click()
         await room.locator('#toRoom').click()
-        await room.locator('#roomExit').click()
-        await page.click('[data-home=close]')
+        assert not await room.locator('#roomExit').count()
+        assert await room.locator('#bird').is_visible()
+        assert await page.locator('#v-hall').is_hidden()
         await page.reload()
         assert (await state())['lib']['books'][0]['pos']==7
         assert len((await state())['lib']['readTime']['sessions'])==2
         assert not errs,errs
         print('PASS v62.6 timer, history, page progress, rewards, optional offline MP3, greenhouse and reload')
-        # Upgrade a second, nonempty old v62.8 library with real-shaped data,
+        # Upgrade a second, nonempty prior production library with real-shaped data,
         # not preview fixtures.  Existing achievements, balance and progress survive.
         oldLib=Path("dist/upgrade-lib")
         oldLib.mkdir(exist_ok=True)
-        subprocess.run(["tar","xf","/tmp/sova-old.tar","-C",str(oldLib)],check=True)
+        subprocess.run(["tar","xf",os.environ.get("SOVA_OLD_TAR","/tmp/sova-old.tar"),"-C",str(oldLib)],check=True)
         uc=await b.new_context(viewport={"width":390,"height":844},locale='ru-RU',timezone_id='Europe/Moscow',has_touch=True,is_mobile=True)
         u=await uc.new_page();u.on("pageerror",lambda e: errs.append(str(e)))
         await u.goto("http://127.0.0.1:8765/upgrade-lib/")
@@ -10493,7 +10584,7 @@ async def main():
         await uc.set_offline(True)
         await u.reload()
         await u.locator('#releaseNews').wait_for()
-        assert 'v62.9' in await u.locator('#releaseNews').inner_text() and 'Удалить сегодня' in await u.locator('#releaseNews').inner_text()
+        assert 'v62.10' in await u.locator('#releaseNews').inner_text() and 'Удалить сегодня' in await u.locator('#releaseNews').inner_text()
         await u.locator('#newsOK').click()
         after=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
         prev=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")
@@ -10516,12 +10607,13 @@ async def main():
         assert end['lib']['books']==before['lib']['books'] and end['medals']==before['medals'] and end['feathers']==before['feathers']
         assert len(end['lib']['readTime']['sessions'])==2 and end['lib']['readTime']['sessions'][0]==before['lib']['readTime']['sessions'][0] and end['lib']['readTime']['manual']==before['lib']['readTime']['manual'] and end['lib']['readTime']['undated']==before['lib']['readTime']['undated'] and end['lib']['readTime']['progress']==before['lib']['readTime']['progress'] and end['lib']['readTime']['active'] is None
         assert not errs,errs
-        print('PASS exact v62.8 library, reading history, achievements, balance, yarn, ornaments and pre-upgrade backup survive offline update')
+        print('PASS prior production library, reading history, achievements, balance, yarn, ornaments and pre-upgrade backup survive offline update')
         await uc.close()
         await b.close()
 if __name__=='__main__':
     import sys,subprocess
     subprocess.run([sys.executable,'tests/skip-date.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
+    subprocess.run([sys.executable,'tests/nav-clean.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
     asyncio.run(main())
 
 
@@ -10550,6 +10642,8 @@ for test in ['ui-layout.py','jar-ui.py']:
     subprocess.run([sys.executable,'tests/'+test],check=True,
         env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/','EVIDENCE':'/tmp'})
 
+subprocess.run([sys.executable,'tests/test-emotions.py','dist/sofia','/tmp/sova-emotions-evidence'],check=True)
+
 =====FILE: tests/room-moods.py
 """Runtime smoke of the new owl rig, using only fake state on a loopback origin.
 After python3 build.py sofia: CHROME=/path/to/chromium python3 tests/room-moods.py
@@ -10576,6 +10670,15 @@ def main():
         pg.goto('http://127.0.0.1:'+str(server.server_port)+'/')
         room=pg.frame_locator('#homeRoom')
         pg.set_default_timeout(7000)
+        def touch_visible(button):
+            # Real touch at the visible button, without Playwright's centering scroll.
+            # The care menu deliberately closes on a deliberate page scroll. An absent,
+            # off-screen or occluded button remains a hard failure, not a bypass.
+            expect(button).to_be_visible()
+            rect=button.bounding_box();x=rect['x']+rect['width']/2;y=rect['y']+rect['height']/2
+            assert 0<x<390 and 0<y<844,(button,rect)
+            assert button.evaluate('(b,xy)=>b.contains(document.elementFromPoint(...xy))',[x,y]),(button,rect)
+            pg.touchscreen.tap(x,y)
         def boot(mood,hour=11,reduce=False):
             pg.emulate_media(reduced_motion='reduce' if reduce else 'no-preference')
             pg.clock.set_fixed_time(datetime(2026,12,21,hour,15,0,9000,tzinfo=timezone.utc))  # deterministic first idle for the normal owl; clock still ticks
@@ -10587,7 +10690,7 @@ def main():
                s.tasks=[{id:'one',title:'Проверочная задача',list:'inbox',steps:[],done:mood==='happy',planned:today,created:Date.now(),doneAt:mood==='happy'?Date.now():null}];
               if(mood==='sick')s.sick={since:Date.now()};
               if(mood==='cozy'||mood==='trip')s.pause={kind:mood==='trip'?'trip':'sick',start:today,until:null};
-              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.9');
+              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.10');
             }""",[mood])
             pg.reload()
             if pg.locator('#install').is_visible():pg.locator('#install [data-skip]').click()
@@ -10618,9 +10721,10 @@ def main():
         assert fr.evaluate("!!document.querySelector('#body #earsRear .ear-l path')&&!!document.querySelector('#body #earsRear .ear-r path')")
         print('actual idle scheduler moved both revised rear-layer tufts at the original 0/80ms delay, ±16°, 700ms')
         # Build 6 intentionally stabilizes an idle standing head. The wing still breathes;
-        # the visible home menu replays the animated greeting and its moving face.
+        # Exercise the retained animation through its private QA bridge only; there is no menu in production.
         moves(fr,'.wing-l')
-        room.locator('#roomExit').click();pg.locator('[data-home=meet]').click()
+        assert room.locator('#roomExit').count()==0
+        pg.evaluate('window.SovaHome.meet()')
         fr.wait_for_function('route>0.1 && route<2.8',timeout=8000)
         moves(fr,'#face')
         fr.wait_for_function('route===3.3',timeout=9000)
@@ -10649,7 +10753,7 @@ def main():
         print('happy hop, purchased yarn finite scene, repeat ignored, smile and mood restored')
         fr=boot('hungry');opacity(fr,'#beakOpen',.8);opacity(fr,'#roomPulse',.7,4500)
         room.locator('#bird').tap(force=True)
-        pg.get_by_role('button',name='Покормить',exact=True).tap();pg.get_by_role('button',name='Дать: Жучок').tap()
+        touch_visible(pg.get_by_role('button',name='Покормить',exact=True));touch_visible(pg.get_by_role('button',name='Дать: Жучок'))
         expect(room.locator('#bird')).to_have_attribute('data-reaction','eat')
         opacity(fr,'#roomSnack',.8,750);opacity(fr,'#beakOpen',.4,1100);opacity(fr,'#roomSmile',.8,1500)
         assert pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1')).pantry.bug")==1
@@ -10674,7 +10778,7 @@ def main():
         assert fr.evaluate('!yarnGame') and 'Сейчас не до игр' in pg.locator('#say').inner_text()
         room.locator('#bird').tap(force=True)
         opacity(fr,'#roomSneeze',.75,1300)
-        pg.get_by_role('button',name='Вылечить',exact=True).tap();pg.get_by_role('button',name='Дать лекарство').tap()
+        touch_visible(pg.get_by_role('button',name='Вылечить',exact=True));touch_visible(pg.get_by_role('button',name='Дать лекарство'))
         expect(room.locator('#bird')).to_have_attribute('data-reaction','heal')
         opacity(fr,'#roomHeart',.6,1300)
         assert pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1')).sick") is None
@@ -10729,6 +10833,9 @@ with sync_playwright() as pw:
  for w,h in [(375,667),(390,844),(430,932)]:
   b=pw.chromium.launch(executable_path=os.getenv('CHROME'))
   c=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,timezone_id='Europe/Moscow',color_scheme='dark' if w==390 else 'light',reduced_motion='reduce' if w==375 else 'no-preference')
+  # Install queued save at the next document start; the first-run coach can
+  # otherwise save its own state over the fixture before reload completes.
+  c.add_init_script("if(window===top){const q=sessionStorage.getItem('sova-test-fixture');if(q){localStorage.setItem('sova-sofia-v1',q);sessionStorage.removeItem('sova-test-fixture')}}")
   p=c.new_page();p.set_default_timeout(10000);errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
   p.clock.set_fixed_time(day(25));p.goto(U);p.wait_for_function("!!localStorage['sova-sofia-v1']")
   p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;
@@ -10736,8 +10843,9 @@ with sync_playwright() as pw:
    Object.assign(s,{toured:true,onboarded:true,owlName:'Проверка',startDay:d,pauseHint:n,swiped:true,feathers:77,
      tasks:[task('series',{repeat:true,days:[1,3,5],goal:'sample',goalTarget:4,goalDays:['2026-12-23'],due:'2026-12-30'}),task('manual',{}),task('other',{repeat:true,days:[1,3,5]}),task('past',{done:true,doneAt:n,planned:'2026-12-24'})],
      goals:[{id:'sample',title:'Пример',created:n,due:'2026-12-30'}]});
-   localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.9'}""");p.reload()
+   sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage[k+'-news']='v62.10'}""");p.reload()
   def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
+  p.locator('#todayBody li[data-id=series]').wait_for(state='visible')
   base=state()
   def task(i='series'):return next(x for x in state()['tasks'] if x['id']==i)
   # Mobile taps can be delivered asynchronously; keep all exact-state assertions.
@@ -10869,6 +10977,131 @@ async def main():
 asyncio.run(main())
 
 
+=====FILE: tests/test-emotions.py
+"""Regression through the home PWA, isolated origin and generated data only. CHROME optional."""
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from threading import Thread
+from pathlib import Path
+from datetime import datetime,timezone
+from functools import partial
+from playwright.sync_api import sync_playwright,expect
+import os,sys,io,json
+from PIL import Image
+ROOT=Path(sys.argv[1]).resolve();out=Path(sys.argv[2]).resolve();out.mkdir(exist_ok=True,parents=True)
+baseline=os.getenv('BASELINE')=='1'; sizes=[(375,667),(390,844),(430,932)]
+if os.getenv('ONE'): sizes=[v for v in sizes if v[0]==int(os.getenv('ONE'))]
+KEY='sova-sofia-v1'
+class H(SimpleHTTPRequestHandler):
+ def log_message(self,*a):pass
+def run():
+ with ThreadingHTTPServer(('127.0.0.1',0),partial(H,directory=str(ROOT))) as serv,sync_playwright() as pw:
+  Thread(target=serv.serve_forever,daemon=True).start()
+  b=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--no-sandbox','--disable-dev-shm-usage'])
+  for W,Hg in sizes:
+   c=b.new_context(viewport={'width':W,'height':Hg},device_scale_factor=2,has_touch=True,is_mobile=True,locale='ru',timezone_id='UTC',reduced_motion='reduce' if W==375 else 'no-preference',color_scheme='dark' if W==430 else 'light',service_workers='block')
+   # Install a full synthetic fixture at document start, not while the onboarding editor
+   # is opening/saving. A queued fixture is consumed once, so reload tests keep actual app state.
+   c.add_init_script("if(window===top){const q=sessionStorage.getItem('sova-test-fixture');if(q){localStorage.setItem('sova-sofia-v1',q);sessionStorage.removeItem('sova-test-fixture')}if(!localStorage.getItem('sova-sofia-v1')){localStorage.setItem('sova-sofia-v1',"+json.dumps(json.dumps({'day': '2026-12-25', 'diary': [{'id': 'safe', 'text': 'не трогать'}], 'dueMoved': '2026-12-25', 'energy': {}, 'evenings': [], 'feathers': 0, 'goals': [], 'gone': None, 'hunger': 80, 'jar': [], 'lastFed': 1798196400000, 'lastTick': 1798196400000, 'letters': [{'day': '2026-12-25', 'id': '6ngoqdy', 'kind': 'morning', 'read': False}], 'lib': {'books': [{'id': 'book', 'kind': 'paper', 'pages': 10, 'pos': 8, 'status': 'reading', 'title': 'Проба книги'}], 'key': 1, 'log': {}, 'logs': 3, 'norm': 10, 'shelves': 2, 'streak': 0}, 'lists': [{'color': 'var(--calm)', 'id': 't', 'name': 'Проверка'}], 'medals': {'read': [], 'tasks': [1, 3, 7]}, 'missed': [], 'offset': 0, 'onboarded': True, 'owlName': 'Филя', 'pantry': {'bug': 3, 'fish': 2, 'mouse': 2}, 'pause': None, 'pauseHint': 1798196400000, 'scarf': False, 'sick': None, 'since': 1798196400000, 'startDay': '2026-12-25', 'streak': 0, 'streakDay': None, 'tasks': [{'created': 1798196400000, 'done': False, 'id': 's0', 'list': 't', 'planned': '2026-12-25', 'steps': [], 'title': 'Первое'}, {'created': 1798196400000, 'done': False, 'id': 's1', 'list': 't', 'planned': '2026-12-25', 'steps': [], 'title': 'Последнее'}], 'today': {'energy': None, 'full': False, 'minimal': False, 'plan': None, 'seen': ['s0', 's1']}, 'toured': True, 'v': 7, 'week': {'due': 1798398000000, 'postponed': 0, 'score': []}, 'wins': []},ensure_ascii=False),ensure_ascii=False)+");localStorage.setItem('sova-sofia-v1-news','v62.10');sessionStorage.setItem('sova-browser','1')}}")
+   p=c.new_page();p.set_default_timeout(10000);errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
+   p.clock.set_fixed_time(datetime(2026,12,25,11,0,0,tzinfo=timezone.utc));p.goto('http://127.0.0.1:'+str(serv.server_port)+'/')
+   room=p.frame_locator('#homeRoom')
+   def data():return p.evaluate("k=>JSON.parse(localStorage.getItem(k))",KEY)
+   def setup(h=36,sleep=False):
+    p.clock.set_fixed_time(datetime(2026,12,25,2 if sleep else 11,0,0,tzinfo=timezone.utc))
+    p.evaluate("""([k,h])=>{let s=JSON.parse(localStorage.getItem(k)), day='2026-12-25';Object.assign(s,{offset:0,day,startDay:day,toured:true,onboarded:true,owlName:'Филя',sick:null,gone:null,pause:null,hunger:h,lastTick:Date.now(),lastFed:Date.now(),jar:[],pauseHint:Date.now(),pantry:{bug:3,fish:2,mouse:2},diary:[{id:'safe',text:'не трогать'}],lists:[{id:'t',name:'Проверка',color:'var(--calm)'}],tasks:['Первое','Последнее'].map((title,i)=>({id:'s'+i,list:'t',title,steps:[],done:false,planned:day,created:Date.now()})),medals:{tasks:[1,3,7],read:[]},lib:{key:1,norm:10,books:[{id:'book',title:'Проба книги',kind:'paper',status:'reading',pos:8,pages:10}],shelves:2,log:{},logs:3,streak:0}});sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage.setItem(k+'-news',location.href.includes('no-such')?'none':'v62.10');sessionStorage.setItem('sova-browser','1') }""",[KEY,h])
+    p.reload();n=p.locator('#newsOK')
+    if n.is_visible():n.click()
+    fr=p.locator('#homeRoom').element_handle().content_frame();pass
+    expect(room.locator('#bird')).to_have_attribute('data-standing','',timeout=13000)
+    return fr
+   def msg():return p.locator('#say').inner_text()
+   def hungry():return any(x in msg() for x in ('Я проголодалась','кушать','Покормишь','Животик'))
+   def visible_tap(selector):
+    # Avoid Playwright scrolling half the room just to center a button that's already
+    # tappable: this app intentionally closes its care tray on a deliberate page scroll.
+    el=p.locator(selector);expect(el).to_be_visible()
+    rect=el.bounding_box();x=rect['x']+rect['width']/2;y=rect['y']+rect['height']/2
+    assert 0<x<W and 0<y<Hg,(selector,rect)
+    assert el.evaluate('(b,xy)=>b.contains(document.elementFromPoint(...xy))',[x,y]),(selector,rect)
+    p.touchscreen.tap(x,y)
+   def eyes(fr,document=False):
+    # Report the actual visible pink pixels in each pupil, not merely a CSS class.
+    fr.wait_for_function("""()=>{let x=document.querySelectorAll('.joy .j-heart');return x.length===2&&Number(getComputedStyle(x[0]).opacity)>.6&&Number(getComputedStyle(x[0].closest('.joy')).opacity)>.6}""",timeout=7000)
+    # Hold the already visible animation in the same frame while taking the screenshot and
+    # measuring both eyes. Sequential DOM reads on a moving head give mismatched coordinates.
+    fbox=p.locator('#homeRoom').bounding_box()
+    rects=fr.evaluate('''()=>{window.__testAnim=document.getAnimations().filter(a=>a.playState==='running');for(const a of __testAnim)a.pause();stopFrame();return Array.from(document.querySelectorAll('.joy .j-heart'),n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})}''')
+    boxes=[dict(x=fbox['x']+a[0],y=fbox['y']+a[1],width=a[2],height=a[3]) for a in rects]
+    im=Image.open(io.BytesIO(p.screenshot())).convert('RGB'); counts=[]
+    fr.evaluate("()=>{for(const a of __testAnim)a.play();interactionWake()}")
+    for box in boxes:
+     box={k:int(v*2) for k,v in box.items()}
+     crop=im.crop((box['x']-4,box['y']-4,box['x']+box['width']+5,box['y']+box['height']+5))
+     counts.append(sum(1 for r,g,b in crop.getdata() if r>200 and b>g+8 and r>g+40 and 85<g<195))
+    if not baseline:assert min(counts)>12,(counts,boxes)
+    print('Rendered pink pixels L/R',counts,flush=True)
+    if document:im.save(out/f'hearts-{W}.png')
+   fr=setup()
+   print('INITIAL',W,msg(),flush=True)
+   if baseline:
+    assert not hungry(),msg()
+   else:
+    assert hungry(),msg()
+    expect(room.locator('#mealThought')).to_be_visible()
+    p.screenshot(path=str(out/f'hungry-{W}.png'))
+    # The task stays available; a rerender cannot repeatedly overwrite a new interaction.
+    m=msg(); p.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); assert msg()==m
+    room.locator('#bird').tap(force=True);expect(p.locator('#care')).to_be_visible()
+    expect(p.locator('#hungerTag')).to_have_attribute('aria-label','Сытость: хочет есть, 2 из 5')
+    visible_tap('#care [data-care="open"]')
+    visible_tap('#care [data-care="fish"]')
+    expect(p.locator('#care')).to_be_hidden()
+    assert data()['pantry']['fish']==1 and data()['hunger']>40
+    m=msg();p.evaluate("document.dispatchEvent(new Event('visibilitychange'))");assert msg()==m and not hungry()
+    p.reload();expect(room.locator('#bird')).to_have_attribute('data-standing','',timeout=13000)
+    assert data()['pantry']['fish']==1 and not hungry()
+    for val,pips in [(12,1),(0,0),(60,3)]:
+     fr=setup(val);assert hungry()==(pips<3),(pips,msg());room.locator('#bird').tap(force=True);assert p.locator('#hungerPips .on').count()==pips
+    fr=setup(43);assert not hungry()
+    p.clock.set_fixed_time(datetime(2026,12,25,12,0,0,tzinfo=timezone.utc));p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert 20<data()['hunger']<=40 and hungry(),(data()['hunger'],msg())
+    fr=setup(38,True);assert not hungry() and room.locator('#bird').get_attribute('data-mood')=='sleep'
+    fr=setup(80)
+   # Complete a real task: ordinary completion sparks; finishing the day brings hearts.
+   p.locator('#todayBody [data-act="done"][data-id=s0]').tap()
+   expect(room.locator('#bird')).to_have_attribute('data-reaction','spark',timeout=6000)
+   p.wait_for_timeout(900)
+   p.locator('#todayBody [data-act="done"][data-id=s1]').tap()
+   eyes(fr,True);p.wait_for_timeout(3700)
+   if not baseline:assert room.locator('.j-heart').first.evaluate("n=>Number(getComputedStyle(n).opacity)")<.1
+   assert all(x['done'] for x in data()['tasks'])
+   # Mark last today task from a list; return to main, not a forever-spark.
+   fr=setup(80)
+   p.locator('#todayBody [data-act="done"][data-id=s0]').tap();p.wait_for_timeout(1000)
+   p.locator('#dock [data-view="lists"]').tap()
+   p.locator('.lrow[data-list=t]:visible').tap()
+   p.locator('#listTasks [data-act="done"][data-id=s1]').tap()
+   p.wait_for_timeout(1100)
+   p.locator('#dock [data-view="lists"]').tap();p.locator('#dock [data-view="lists"]').tap()
+   if baseline:
+    p.wait_for_timeout(900); print('OLD after returning from list, reaction=',room.locator('#bird').get_attribute('data-reaction'),flush=True)
+   else:
+    fr=p.locator('#homeRoom').element_handle().content_frame();eyes(fr)
+    assert data()['diary'][0]['text']=='не трогать' and data()['pantry']['fish']==2 and data()['lib']['books'][0]['pos']==8
+    fr=setup(80)
+    room.locator('#shelf [data-room-row="0"] .fixedSpine:nth-of-type(4)').tap()
+    expect(room.locator('#library')).to_be_visible()
+    room.locator('#logBook').tap()
+    room.locator('#finishedPos').fill('10');room.locator('#finishedForm button[type=submit]').tap()
+    expect(room.locator('#progressAck')).to_contain_text('Прогресс сохранён',timeout=7000)
+    p.wait_for_timeout(3550);assert data()['lib']['books'][0]['pos']==10
+    room.locator('#dismiss').tap()
+    fr=p.locator('#homeRoom').element_handle().content_frame();eyes(fr)
+   assert not errors,errors
+   print('PASS',W,Hg,'baseline' if baseline else 'candidate',flush=True);c.close()
+  b.close()
+run()
+
 =====FILE: tests/ui-layout.py
 """Private simulator only: use a disposable browser profile, never a user's save."""
 import datetime, os, re
@@ -10879,9 +11112,12 @@ with sync_playwright() as pw:
  for w,h in ((375,667),(390,844),(430,932)):
   browser=pw.chromium.launch(executable_path=os.environ.get('CHROME'))
   c=browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,locale='ru',timezone_id='Europe/Moscow',color_scheme='dark' if w==390 else 'light')
+  # Consume test fixture at document start. No application state changes after
+  # first-run UI starts saving.
+  c.add_init_script("if(window===top){const q=sessionStorage.getItem('sova-test-fixture');if(q){localStorage.setItem('sova-sofia-v1',q);sessionStorage.removeItem('sova-test-fixture')}}")
   p=c.new_page();err=[];p.on('pageerror',lambda e:err.append(str(e)));p.set_default_timeout(12000)
   p.clock.set_fixed_time(datetime.datetime(2026,12,25,10,tzinfo=datetime.timezone.utc));p.goto(base);p.wait_for_function("!!localStorage['sova-sofia-v1']")
-  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,swiped:true,pauseHint:Date.now(),owlName:'Филя',startDay:d,owlFound:d,decor:{yarn:true},xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},medals:{tasks:[1,5,10],read:[1,5]},lib:{key:1,norm:10,books:[{id:'sample',title:'Образец',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));localStorage[k]=JSON.stringify(s)}""")
+  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,swiped:true,pauseHint:Date.now(),owlName:'Филя',startDay:d,owlFound:d,decor:{yarn:true},xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},medals:{tasks:[1,5,10],read:[1,5]},lib:{key:1,norm:10,books:[{id:'sample',title:'Образец',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));sessionStorage.setItem('sova-test-fixture',JSON.stringify(s))}""")
   p.reload()
   if p.locator('#newsOK').is_visible():p.locator('#newsOK').click()
   F=lambda:p.locator('#homeRoom').element_handle().content_frame()
@@ -10942,7 +11178,7 @@ with sync_playwright() as pw:
  for w,h in [(375,667),(390,844),(430,932)]:
   b=pw.chromium.launch(executable_path=os.getenv('CHROME'))
   c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1,locale='ru',timezone_id='Europe/Moscow',color_scheme='light' if w==375 else 'dark',has_touch=True,is_mobile=True,service_workers='block');p=c.new_page();p.set_default_timeout(10000);p.clock.set_fixed_time(datetime.datetime(2026,12,24,10,tzinfo=datetime.timezone.utc));errs=[];p.on('pageerror',lambda e:errs.append(str(e)));p.goto(url)
-  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,pauseHint:Date.now(),owlName:'Проверка',decor:{yarn:true},feathers:77,startDay:d,owlFound:d,xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},lib:{key:1,norm:10,books:[{id:'book-test',title:'Книга для проверки',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.9'}""")
+  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,pauseHint:Date.now(),owlName:'Проверка',decor:{yarn:true},feathers:77,startDay:d,owlFound:d,xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},lib:{key:1,norm:10,books:[{id:'book-test',title:'Книга для проверки',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.10'}""")
   p.reload();f=p.locator('#homeRoom').element_handle().content_frame();f.locator('#roomYarn').wait_for();f.wait_for_function('route===3.3',timeout=15000);p.wait_for_timeout(2400)
   def tap():
    fr=p.locator('#homeRoom').bounding_box();x,y,hit=f.locator('#yarnHomeHit').evaluate('(e)=>{let r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return [x,y,document.elementFromPoint(x,y)?.closest("#roomYarn")?.id]}');assert hit=='roomYarn';p.touchscreen.tap(fr['x']+x,fr['y']+y)
