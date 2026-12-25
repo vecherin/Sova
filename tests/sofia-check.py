@@ -3,7 +3,7 @@ from playwright.async_api import async_playwright
 UA='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=__import__('os').getenv('CHROME','/usr/bin/google-chrome'))
         # 1) desktop: SW, offline, backup
         ctx = await b.new_context(viewport={'width':430,'height':932}, device_scale_factor=2, locale='ru-RU', accept_downloads=True)
         pg = await ctx.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))

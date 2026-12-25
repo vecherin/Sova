@@ -37,7 +37,7 @@ async def main():
   await pg.reload()
   await hide_news()
   room=pg.frame_locator('#homeRoom')
-  await expect(room.locator('#roomExit')).to_be_visible()
+  await expect(room.locator('#bird')).to_be_visible()
   tor=room.locator('#strand')
   before=bool((await st()).get('lightsOff'))
   await expect(tor).to_be_visible()
@@ -53,7 +53,7 @@ async def main():
   assert bool((await st()).get('lightsOff'))!=before and await geom()==prior
   await pg.touchscreen.tap(pos['x']+pos['width']/2,pos['y']+pos['height']/2)
   assert bool((await st()).get('lightsOff'))==before and await geom()==prior
-  await expect(room.locator('#roomExit')).to_be_visible()
+  await expect(room.locator('#bird')).to_be_visible()
   await expect(room.locator('#fir')).to_be_visible()
   assert await pg.locator('#trialScenes').count()==0 and await room.locator('#showBar').count()==0
   print('PASS no test panel, living-room strand toggle preserves camera, lights state and tree remain',flush=True)
@@ -71,7 +71,7 @@ async def main():
   pager=await pg.locator('#pager').bounding_box()
   y=int(pager['y']+pager['height']*.56)
   await swipe(int(pager['x']+pager['width']*.75),y,int(pager['x']+pager['width']*.18))
-  await expect(room.locator('#roomExit')).to_be_visible()
+  await expect(room.locator('#bird')).to_be_visible()
   print('PASS window click and swipes including return; Mars swipe and return',flush=True)
   await room.locator('#bird').evaluate('(n)=>n.dispatchEvent(new MouseEvent("click",{bubbles:true}))')
   await expect(pg.locator('#care')).to_be_visible()
@@ -89,7 +89,7 @@ async def main():
   print('PASS owl tap, mood, satiety, feed exactly once, persistence, no classic room',flush=True)
   await pg.clock.set_fixed_time(datetime.datetime(2026,12,22,0,15,tzinfo=datetime.timezone.utc))
   await pg.reload()
-  await expect(room.locator('#roomExit')).to_be_visible()
+  await expect(room.locator('#bird')).to_be_visible()
   assert await pg.evaluate('window.SovaHome.mood')=='sleep'
   lid=room.locator('.shut').first
   await expect(lid).to_have_attribute('opacity','1',timeout=6500)

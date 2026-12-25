@@ -7,7 +7,7 @@ permissions:
 jobs:
   chromium:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -28,7 +28,7 @@ jobs:
           node --check dist/sofia/app.js
           node --check dist/sofia/sw.js
       - run: |
-          pip install playwright==1.51.0
+          pip install playwright==1.51.0 Pillow
           python -m playwright install --only-shell chromium
       - name: Check backups, update, offline, harvest and both themes
         run: |

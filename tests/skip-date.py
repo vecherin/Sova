@@ -8,6 +8,9 @@ with sync_playwright() as pw:
  for w,h in [(375,667),(390,844),(430,932)]:
   b=pw.chromium.launch(executable_path=os.getenv('CHROME'))
   c=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,timezone_id='Europe/Moscow',color_scheme='dark' if w==390 else 'light',reduced_motion='reduce' if w==375 else 'no-preference')
+  # Install queued save at the next document start; the first-run coach can
+  # otherwise save its own state over the fixture before reload completes.
+  c.add_init_script("if(window===top){const q=sessionStorage.getItem('sova-test-fixture');if(q){localStorage.setItem('sova-sofia-v1',q);sessionStorage.removeItem('sova-test-fixture')}}")
   p=c.new_page();p.set_default_timeout(10000);errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
   p.clock.set_fixed_time(day(25));p.goto(U);p.wait_for_function("!!localStorage['sova-sofia-v1']")
   p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;
@@ -15,8 +18,9 @@ with sync_playwright() as pw:
    Object.assign(s,{toured:true,onboarded:true,owlName:'Проверка',startDay:d,pauseHint:n,swiped:true,feathers:77,
      tasks:[task('series',{repeat:true,days:[1,3,5],goal:'sample',goalTarget:4,goalDays:['2026-12-23'],due:'2026-12-30'}),task('manual',{}),task('other',{repeat:true,days:[1,3,5]}),task('past',{done:true,doneAt:n,planned:'2026-12-24'})],
      goals:[{id:'sample',title:'Пример',created:n,due:'2026-12-30'}]});
-   localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.9'}""");p.reload()
+   sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage[k+'-news']='v62.10'}""");p.reload()
   def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
+  p.locator('#todayBody li[data-id=series]').wait_for(state='visible')
   base=state()
   def task(i='series'):return next(x for x in state()['tasks'] if x['id']==i)
   # Mobile taps can be delivered asynchronously; keep all exact-state assertions.

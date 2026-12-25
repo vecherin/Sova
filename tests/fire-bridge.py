@@ -24,12 +24,12 @@ def main():
         pg.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);
           s.toured=s.onboarded=true;
           s.lib={key:1,norm:10,books:[{id:'one',title:'Тестовая книга',kind:'paper',status:'reading',pos:0,pages:120}],shelves:2,log:{},logs:0,streak:1,fireDay:'2026-12-20'};
-          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.9';
+          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.10';
         }""")
         pg.reload()
         room=pg.frame_locator('#homeRoom')
         def home_state(fire,count):
-            expect(room.locator('#roomExit')).to_be_visible()
+            expect(room.locator('#bird')).to_be_visible()
             assert pg.evaluate('window.SovaHome.fire')==fire
             assert pg.evaluate('window.SovaHome.logs')==count
             expect(room.locator('#woodStack > g')).to_have_count(count)

@@ -23,6 +23,15 @@ def main():
         pg.goto('http://127.0.0.1:'+str(server.server_port)+'/')
         room=pg.frame_locator('#homeRoom')
         pg.set_default_timeout(7000)
+        def touch_visible(button):
+            # Real touch at the visible button, without Playwright's centering scroll.
+            # The care menu deliberately closes on a deliberate page scroll. An absent,
+            # off-screen or occluded button remains a hard failure, not a bypass.
+            expect(button).to_be_visible()
+            rect=button.bounding_box();x=rect['x']+rect['width']/2;y=rect['y']+rect['height']/2
+            assert 0<x<390 and 0<y<844,(button,rect)
+            assert button.evaluate('(b,xy)=>b.contains(document.elementFromPoint(...xy))',[x,y]),(button,rect)
+            pg.touchscreen.tap(x,y)
         def boot(mood,hour=11,reduce=False):
             pg.emulate_media(reduced_motion='reduce' if reduce else 'no-preference')
             pg.clock.set_fixed_time(datetime(2026,12,21,hour,15,0,9000,tzinfo=timezone.utc))  # deterministic first idle for the normal owl; clock still ticks
@@ -34,7 +43,7 @@ def main():
                s.tasks=[{id:'one',title:'Проверочная задача',list:'inbox',steps:[],done:mood==='happy',planned:today,created:Date.now(),doneAt:mood==='happy'?Date.now():null}];
               if(mood==='sick')s.sick={since:Date.now()};
               if(mood==='cozy'||mood==='trip')s.pause={kind:mood==='trip'?'trip':'sick',start:today,until:null};
-              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.9');
+              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.10');
             }""",[mood])
             pg.reload()
             if pg.locator('#install').is_visible():pg.locator('#install [data-skip]').click()
@@ -65,9 +74,10 @@ def main():
         assert fr.evaluate("!!document.querySelector('#body #earsRear .ear-l path')&&!!document.querySelector('#body #earsRear .ear-r path')")
         print('actual idle scheduler moved both revised rear-layer tufts at the original 0/80ms delay, ±16°, 700ms')
         # Build 6 intentionally stabilizes an idle standing head. The wing still breathes;
-        # the visible home menu replays the animated greeting and its moving face.
+        # Exercise the retained animation through its private QA bridge only; there is no menu in production.
         moves(fr,'.wing-l')
-        room.locator('#roomExit').click();pg.locator('[data-home=meet]').click()
+        assert room.locator('#roomExit').count()==0
+        pg.evaluate('window.SovaHome.meet()')
         fr.wait_for_function('route>0.1 && route<2.8',timeout=8000)
         moves(fr,'#face')
         fr.wait_for_function('route===3.3',timeout=9000)
@@ -96,7 +106,7 @@ def main():
         print('happy hop, purchased yarn finite scene, repeat ignored, smile and mood restored')
         fr=boot('hungry');opacity(fr,'#beakOpen',.8);opacity(fr,'#roomPulse',.7,4500)
         room.locator('#bird').tap(force=True)
-        pg.get_by_role('button',name='Покормить',exact=True).tap();pg.get_by_role('button',name='Дать: Жучок').tap()
+        touch_visible(pg.get_by_role('button',name='Покормить',exact=True));touch_visible(pg.get_by_role('button',name='Дать: Жучок'))
         expect(room.locator('#bird')).to_have_attribute('data-reaction','eat')
         opacity(fr,'#roomSnack',.8,750);opacity(fr,'#beakOpen',.4,1100);opacity(fr,'#roomSmile',.8,1500)
         assert pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1')).pantry.bug")==1
@@ -121,7 +131,7 @@ def main():
         assert fr.evaluate('!yarnGame') and 'Сейчас не до игр' in pg.locator('#say').inner_text()
         room.locator('#bird').tap(force=True)
         opacity(fr,'#roomSneeze',.75,1300)
-        pg.get_by_role('button',name='Вылечить',exact=True).tap();pg.get_by_role('button',name='Дать лекарство').tap()
+        touch_visible(pg.get_by_role('button',name='Вылечить',exact=True));touch_visible(pg.get_by_role('button',name='Дать лекарство'))
         expect(room.locator('#bird')).to_have_attribute('data-reaction','heal')
         opacity(fr,'#roomHeart',.6,1300)
         assert pg.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1')).sick") is None
