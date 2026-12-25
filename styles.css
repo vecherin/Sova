@@ -747,9 +747,22 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 @media (prefers-reduced-motion:reduce){.peek,.peek svg,.peek *,.row.leaving{transition:none!important;animation:none!important}}
 @keyframes leave{60%{opacity:1}100%{opacity:.35}}
 
+
+/* Occurrence actions: the long swipe reveals buttons; release alone never skips. */
+.repeat-swipe{overflow:hidden;border-radius:16px}
+.repeat-tray{position:absolute;inset:0 0 0 auto;display:flex;align-items:stretch;width:172px;visibility:hidden}
+.repeat-tray button{flex:1;min-height:44px;border:0;border-left:1px solid var(--line);font-size:14px;line-height:1.15;font-weight:700;color:var(--paper-ink);background:var(--paper)}
+.repeat-tray button:last-child{background:color-mix(in srgb,var(--accent) 25%,var(--paper))}
+.repeat-swipe.tray-open .repeat-tray,.repeat-swipe.dragging[data-dir="l"] .repeat-tray{visibility:visible}
+.repeat-swipe.tray-open .row{transform:translateX(-172px)}
+.day-skips{margin:8px 0 0;color:var(--paper-ink);font-size:14px}.day-skips summary{cursor:pointer;min-height:44px;align-content:center}
+.day-skips>div,.day-action{display:flex;align-items:center;justify-content:space-between;gap:8px}.day-skips>div span{overflow-wrap:anywhere;min-width:0}
+.day-skips button,.day-action button{min-height:44px}.day-action{flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}.day-action small{flex-basis:100%;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.repeat-swipe .row,.repeat-swipe .swipe-bg{transition:none}}
+
 /* Bottom shelf */
 .dock-in{max-width:460px;margin:0 auto;display:flex;align-items:flex-end;gap:10px}
-.shelf-items{position:relative;flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;min-width:0}
+.shelf-items{position:relative;flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;min-width:0}
 .shelf-items::after{content:"";position:absolute;left:-8px;right:-8px;bottom:22px;height:9px;border-radius:3px;background:var(--wood);border-bottom:3px solid var(--wood-dark);box-shadow:0 5px 8px -5px rgba(60,40,20,.6);z-index:0}
 .dk{position:relative;z-index:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:13px;padding:0;-webkit-tap-highlight-color:transparent;border-radius:14px}
 .dk svg{width:100%;max-width:54px;height:48px;transition:transform .2s;margin-bottom:-4px}
