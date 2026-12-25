@@ -1,4 +1,10 @@
 =====FILE: README.md
+## v62.11 · кандидат
+- Старая серия дел на фонарике справа: число на бумажной бирочке у ручки; клубок зеркально слева со всеми тремя сценами и исходной репликой после третьего полноценного клипа.
+- Серия чтения в библиотеке и меню камина. Запас расходуется только по явной кнопке, полено летит и огонь разгорается без пересоздания гостиной. Сохранены исходная норма, награды, история, пауза, звук чтения.
+- Выбрана деревянная рама тонким крестом; банка светлячков на отдельной настенной полочке. Восстановлены четыре прежние реплики гирлянды (день/сон).
+- Основа b593a255 / main 4868d3f. Модель S, призовые счётчики и ключ сохранения прежние. Техническая чистка A/B1 не входит.
+
 ## v62.10
 - В новой гостиной убрано старое меню «Дом». Серия дел доступна в наградах, книга/теплица и банка на камине остаются.
 - При двух делениях сытости сова просит покормить её; сердечки возвращаются в оба глаза в прежних состояниях радости.
@@ -216,7 +222,7 @@ def parts(pattern):
 css = '\n'.join(read(f).rstrip() + '\n' for f in parts('css/*.css'))
 open(os.path.join(OUT, 'styles.css'), 'w', encoding='utf8').write(css)
 
-VERSION = os.environ.get('VERSION', 'v62.10')
+VERSION = os.environ.get('VERSION', 'v62.11')
 # scripts: early scripts run on their own, the app shares one closure
 early = '\n'.join(read(f) for f in parts('js/early/*.js'))
 app = '\n'.join(read(f).rstrip() + '\n' for f in parts('js/app/*.js'))
@@ -5110,7 +5116,7 @@ ${goalPart}
      Tapping the jar opens it close up: the fireflies fly about inside; tap one — the owl says what it was for. */
   const JAR_MAX=1000,JAR_SHOW=26;
   let jarTap=0,jarNew=false;
-  function jarInit(){if(S.jar)return;if(S.onboarded&&!tourOn){sayOverride=S.toured&&!classicRoom?'Нажми на банку светлячков на камине. За дело — светлячок!':'Смотри: на полочке банка светлячков! Каждое сделанное сегодня дело — светлячок. Нажми на неё.';S.jarHi=now()}S.jar=S.tasks.filter(x=>x.done&&x.doneAt).sort((a,b)=>a.doneAt-b.doneAt).map(x=>({id:x.id,title:x.title,at:x.doneAt}))}
+  function jarInit(){if(S.jar)return;if(S.onboarded&&!tourOn){sayOverride=S.toured&&!classicRoom?'Нажми на банку светлячков на отдельной полочке. За дело — светлячок!':'Смотри: на полочке банка светлячков! Каждое сделанное сегодня дело — светлячок. Нажми на неё.';S.jarHi=now()}S.jar=S.tasks.filter(x=>x.done&&x.doneAt).sort((a,b)=>a.doneAt-b.doneAt).map(x=>({id:x.id,title:x.title,at:x.doneAt}))}
   function jarAdd(x){jarInit();S.jar.push({id:x.id,title:x.title,at:now()});if(S.jar.length>JAR_MAX)S.jar.splice(0,S.jar.length-JAR_MAX);jarNew=true}
   function jarDrop(x){jarInit();for(let i=S.jar.length-1;i>=0;i--)if(S.jar[i].id===x.id&&dayKey(S.jar[i].at)===today()){S.jar.splice(i,1);return}}
   // fixed places inside the glass, so the jar looks the same each time; the newest ones are on top
@@ -5580,6 +5586,7 @@ ${goalPart}
     const a=obtainFireAudio();fireSoundWanted=true;
     try{await a.play();return true}catch{fireSoundWanted=false;notifyFireSound();return false}
   }
+  const homeRoomSignature=()=>JSON.stringify([libOn(),libBooks(),S.lib?.logs,fireState(),S.goals,FRUITS.map(fruitCount),sillGoals().map(stageOf)]);
   function syncHomeRoom(){
     const frame=$('homeRoom');
     const active=view==='home'&&pane===0&&S.toured&&!tourOn;
@@ -5593,12 +5600,33 @@ ${goalPart}
     if($('care').parentNode!==host)host.appendChild($('care'));
     syncScenery();
     if(frame.hidden)return;
-    const sig=JSON.stringify([libOn(),libBooks(),S.lib?.logs,fireState(),S.goals,FRUITS.map(fruitCount),sillGoals().map(stageOf)]);
+    const sig=homeRoomSignature();
     window.SovaHome?.refresh?.();
     window.SovaHome?.wake?.();
     if(sig===roomSignature)return;
     roomSignature=sig;
     openHearth(null,true);
+  }
+  // Fireplace opens a read-only card. Only the explicit button consumes a log.
+  let roomFireFlight=null;
+  function hearthMenuState(){
+    const L=S.lib;
+    if(!L)return {days:0,stock:0,ready:false,lit:false,canThrow:false,note:'Задай норму чтения.'};
+    const lit=L.fireDay===today(),ready=!lit&&L.ready===today(),stock=L.logs||0;
+    return {days:L.streak||0,stock,ready,lit,canThrow:!lit&&(ready||stock>0),
+      note:lit?'Камин уже горит сегодня.':ready?'Полено за сегодняшнюю норму готово.':stock?'Одно полено из запаса поддержит серию.':L.norm?`До нормы чтения ${pg(Math.max(0,L.norm-readToday()))}.`:'Задай норму на день — камин будет гореть в дни чтения.'};
+  }
+  function hearthMenuThrow(){
+    const L=S.lib,m=hearthMenuState();if(!libOn()||!m.canThrow)return false;
+    const old={ready:L.ready,logs:L.logs,streak:L.streak,fireDay:L.fireDay},oldSig=homeRoomSignature();
+    // Same transitions as the original fireTap()/pileThrow(), without touching retired scene DOM.
+    if(m.ready)L.ready=null;else L.logs--;
+    fireFor(today());
+    if(!save()){Object.assign(L,old);return false}
+    const flight={stock:m.ready?0:m.stock};
+    if(roomSignature===oldSig&&window.SovaHome?.animateFireLog){roomSignature=homeRoomSignature();window.SovaHome.animateFireLog(flight)}else roomFireFlight=flight;
+    sayOverride=m.ready?(L.streak>1?`Пш-ш! Огонь разгорелся. Камин горит ${cnt(L.streak,'день','дня','дней')} подряд!`:'Пш-ш! Огонь разгорелся.'):`Полено из поленницы — в огонь. Камин горит ${cnt(L.streak,'день','дня','дней')}. В запасе ${L.logs}.`;
+    render();return true;
   }
   function openHearth(bookId,inline=false){
     if(!inline&&!libOn())return;
@@ -5607,6 +5635,7 @@ ${goalPart}
     if(!inline&&dialog.open)return;
     const books=libBooks(),plants=sillGoals(),keys=['mandarin','avocado','mango','lemon','cactus'];
     const crop=g=>({title:g.title,k:keys.indexOf(g.plant),label:PLANTS[g.plant]||'Растение'});
+    let yarnSceneReply=null;
     window[inline?'SovaHome':'SovaRoom']={
       get active(){return dialog.open&&(!inline||pane===0)},
       get graphicsVisible(){return !document.hidden&&!coveredScene(inline?null:$('hearthDialog'))},
@@ -5622,13 +5651,28 @@ get mood(){return $('scene').dataset.mood||'ok'},
         if(inline&&dialog.open&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();
       },
       dismissCare(){if(inline&&!$('care').hidden)closeCare()},
+      get taskStreak(){return S.streak||0},
+      get taskStreakState(){return lanternState()},
+      get taskStreakLabel(){return 'Серия дел: '+cnt(S.streak||0,'день','дня','дней')+'. Нажми, чтобы узнать подробнее.'},
+      taskStreakInfo(){if(inline&&dialog.open&&pane===0&&!tourOn&&!this.atWindow&&this.graphicsVisible)$('say').textContent=lanternTalk()},
       get scarf(){return !!S.scarf},
       get hasYarn(){return !!(inline&&S.decor?.yarn&&!S.pause&&!S.gone)},
       yarn(sceneMs=0){
         if(!this.hasYarn||!dialog.open||pane!==0||tourOn)return '';
         $('say').textContent=yarnPlay(sceneMs);
-        if(sceneMs)return ['sleep','sick','sulky'].includes(this.mood)?'nudge':'scene';
+        if(sceneMs){
+          const kind=['sleep','sick','sulky'].includes(this.mood)?'nudge':'scene';
+          yarnSceneReply=kind==='scene'?$('say').textContent:null;
+          return kind;
+        }
         return document.querySelector('.decor-yarn')?.classList.contains('roll')?'roll':'nudge';
+      },
+      // Speech only: the new clip calls this after its THIRD completed game.
+      // Keep the older v55 wording, without reviving the old tangle animation.
+      yarnAllPlayed(){
+        if(inline&&window.SovaHome===this&&dialog.open&&pane===0&&!tourOn&&!this.atWindow&&this.graphicsVisible&&this.hasYarn&&yarnSceneReply!==null&&$('say').textContent===yarnSceneReply)
+          $('say').textContent='Уууух, наигралась!';
+        yarnSceneReply=null;
       },
       get dark(){return !!S.lightsOff},
       get season(){return xmasOn(now())},
@@ -5638,6 +5682,9 @@ get mood(){return $('scene').dataset.mood||'ok'},
         const prev=S.lightsOff;S.lightsOff=!prev;
         if(!save()){S.lightsOff=prev;return}
         $('scene').dataset.lights=S.lightsOff?'0':'1';
+        // Same four replies as the original data-act="lights" interaction.
+        const sl=status().mood==='sleep';
+        $('say').textContent=S.lightsOff?(sl?'М-м… Спасибо. В темноте спится слаще.':'Гирлянда погасла. Нажми на неё ещё раз — зажжётся.'):(sl?'Ой… Кто зажёг свет? Я же сплю.':'Гирлянда горит. Так уютнее!');
         window.SovaHome?.refresh?.();window.SovaRoom?.refresh?.();
       },
       tree(){if(inline)openTree()},
@@ -5647,7 +5694,10 @@ get mood(){return $('scene').dataset.mood||'ok'},
       atWindow:false,
       windowState(on){this.atWindow=on;setDots();if(this.active){$('goalsSec').hidden=!on;$('todaySec').hidden=on}},
       inline,locked:!libOn(),
-      fire:fireState(),logs:S.lib?.logs||0,initial:books.findIndex(b=>b.id===bookId),
+      get fire(){return fireState()},get logs(){return S.lib?.logs||0},initial:books.findIndex(b=>b.id===bookId),
+      fireMenuState:hearthMenuState,
+      throwFireLog(){return this.active&&dialog.open&&!tourOn&&hearthMenuThrow()},
+      takeFireFlight(){if(!inline)return null;const p=roomFireFlight;roomFireFlight=null;return p},
       books:books.map((b,id)=>({id,key:b.id,name:b.title,author:b.author||'',state:['want','reading','done'].indexOf(b.status),page:b.pos||0,total:pagesOf(b),digital:b.kind!=='paper'})),
       archive:reachedGoals().map(g=>({...crop(g),date:new Date(g.doneAt).toLocaleDateString('ru-RU'),steps:goalSteps(g).map(x=>x.title)})),
       plants:plants.map(g=>({...crop(g),ready:stageOf(g)===4&&FRUITS.includes(g.plant)})),
@@ -5821,10 +5871,10 @@ ${JSON.stringify(backupPack())}`}
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li>Когда остаются две мышки сытости, сова сама просит её покормить. А когда закончены все дела на сегодня, в её глазах видно два розовых сердечка.</li>
-        <li>В гостиной больше нет старого меню «Дом». Серия дел видна в «Наградах»; библиотека и теплица открываются как раньше.</li>
-        <li><b>Удалить сегодня.</b> Длинный свайп влево по повтору открывает действия. Можно убрать только сегодняшний раз и вернуть его, не меняя расписание.</li>
-        <li>«Награды» снова в библиотеке. Сова стоит по центру комнаты, а на каминной полке появилась банка светлячков.</li>
+        <li>Клубок теперь слева, а справа, рядом с совой, снова стоит фонарик серии дел — с маленькой бирочкой на ручке.</li>
+        <li>В библиотеке видна серия чтения. Нажми на камин, чтобы посмотреть серию и запас поленьев; подбросить полено можно отдельной кнопкой.</li>
+        <li>У окна тонкие деревянные перекладины крестом. Банка светлячков теперь на своей полочке.</li>
+        <li>Когда сова наигралась с клубком, она снова об этом говорит. Вернулись её реплики при включении и выключении гирлянды, в том числе ночью.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};
@@ -6600,6 +6650,16 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 @keyframes throb{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
 @keyframes bristle{35%{scale:1.07}}
 #lifeBob{transform-origin:110px 196px}#roomBelly{transform-origin:110px 158px}
+#floorLantern{cursor:pointer;touch-action:manipulation;outline:none}
+#floorLantern .halo,#floorLantern .eve,#floorLantern .spark{pointer-events:none}
+#floorLantern .halo{opacity:.9}#floorLantern .core{opacity:.85}
+#floorLantern .spark{opacity:0}
+#floorLantern[data-state="full"] .lantern-flame{fill:#ffc93c}#floorLantern[data-state="full"] .glass{fill:#ffe7a0;fill-opacity:.6}#floorLantern[data-state="full"] .spark{opacity:1}
+#floorLantern[data-state="off"] .lit{opacity:0}#floorLantern[data-state="off"] .glass{fill-opacity:.3}
+#floorLantern[data-state="wait"] .halo{opacity:.25}#floorLantern[data-state="wait"] .core{opacity:.3}#floorLantern[data-state="wait"] .eve{opacity:.45}
+#floorLantern:focus-visible #floorLanternHit{stroke:#f8cc75;stroke-width:1.75;stroke-dasharray:3 3}
+@media (prefers-reduced-motion:no-preference){#floorLantern[data-state="full"] .lantern-flame,#floorLantern[data-state="wait"] .lantern-flame{transform-box:fill-box;transform-origin:50% 100%;animation:floorFlick 1.4s ease-in-out infinite}#floorLantern[data-state="full"] .spark path{transform-box:fill-box;transform-origin:50% 50%;animation:floorSpark 2.2s ease-in-out infinite}}
+@keyframes floorFlick{0%,100%{transform:scale(1)}50%{transform:scale(.84,1.12)}}@keyframes floorSpark{0%,100%{opacity:.6;transform:scale(.7)}50%{opacity:1;transform:scale(1.05)}}
 #roomYarn{cursor:pointer;touch-action:manipulation;outline:none}#roomYarn:focus-visible #yarnHomeHit{stroke:#f8cc75;stroke-width:1.75;stroke-dasharray:3 3}.yarn-ball{transform-box:fill-box;transform-origin:center}
 .yarn-thread{stroke-dasharray:48;stroke-dashoffset:48}.life-thread{stroke-dasharray:420;stroke-dashoffset:420;opacity:0;pointer-events:none}
 @keyframes breath{0%,100%{transform:scale(1)}45%{transform:scale(1.012,1.022)}}
@@ -6746,6 +6806,19 @@ button:active{transform:scale(.97)}button:focus-visible,[role=button]:focus-visi
 button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #again{font-size:14px;border:1px solid #ffebc747;background:#132026bb;padding:0 13px}
 #stage{position:absolute;top:calc(48px + env(safe-area-inset-top));height:calc(100% - 141px - env(safe-area-inset-bottom) - env(safe-area-inset-top));width:100%;overflow:visible;user-select:none;-webkit-user-select:none}
+#fireMenu{box-sizing:border-box;width:min(88vw,320px);max-width:320px;max-height:92%;margin:auto;border:1px solid #d59a61;border-radius:22px;padding:18px 16px 16px;background:#fff2d6;color:#482925;text-align:center;box-shadow:0 12px 36px #160c17a0;overflow:auto}
+#fireMenu::backdrop{background:#160c175e}
+#fireMenu h2{margin:0 44px 12px;font:normal 23px Georgia,serif}
+#fireMenuClose{position:absolute;right:5px;top:3px;min-width:44px;min-height:44px;padding:0;font:28px/1 sans-serif;color:#815032}
+.fireMenuStats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fireMenuStats div{border-radius:13px;background:#eeddbd;padding:10px 3px}
+.fireMenuStats b,.fireMenuStats small{display:block;overflow-wrap:anywhere}
+.fireMenuStats small{color:#765035;font-size:12px;margin-bottom:4px}
+.fireMenuStats b{font:700 18px/1.2 -apple-system,BlinkMacSystemFont,sans-serif}
+#fireMenuNote{font-size:14px;line-height:1.35;margin:12px 0}
+#fireMenuThrow{background:#205454;color:#fff4d4;min-height:46px;width:100%;padding:0 10px}
+#fireMenuThrow:disabled{background:#e5d0ae;color:#7a624b;cursor:default}
+#roomFireFlight,#roomFireFlash{pointer-events:none}
 #shelf:hover,#shelf:focus-visible{filter:brightness(1.15)}
 #dock{position:absolute;left:0;right:0;bottom:0;padding:26px 8px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(transparent,#24141bba 40%,#221621);display:grid;justify-items:center;align-items:center}
 #dock&gt;div{display:flex;align-items:center;justify-content:center;gap:9px}
@@ -6886,7 +6959,8 @@ main header #again{display:none}
 &lt;g fill="#f3b661" stroke="#67382a" stroke-width="2"&gt;&lt;circle cx="-17" cy="-41" r="5"/&gt;&lt;circle cx="55" cy="-41" r="5"/&gt;&lt;/g&gt;&lt;/g&gt;
 &lt;/g&gt;
 &lt;!-- Glass firefly jar on the mantle; the hit area stops above the garland. --&gt;
-&lt;g id="mantleJar" role="button" aria-label="Банка светлячков на камине" tabindex="0" style="cursor:pointer" transform="translate(95 289) scale(1.22)"&gt;
+&lt;g id="mantleJar" role="button" aria-label="Банка светлячков на отдельной полочке" tabindex="0" style="cursor:pointer" transform="translate(95 289) scale(1.22)"&gt;
+ &lt;g aria-hidden="true" pointer-events="none"&gt;&lt;path d="M-21 2v12l9-12 M21 2v12L12 2" fill="#634231" stroke="#382a29" stroke-width="1.5"/&gt;&lt;rect x="-32" y="-3" width="64" height="7" rx="2" fill="url(#wood)" stroke="#4d342d" stroke-width="1.6"/&gt;&lt;path d="M-30 -2h60" stroke="#d9a069" stroke-width="1.3"/&gt;&lt;/g&gt;
  &lt;rect id="mantleJarHit" x="-32" y="-63" width="64" height="63" rx="8" fill="transparent"/&gt;
  &lt;g pointer-events="none"&gt;
   &lt;ellipse cx="0" cy="-2" rx="24" ry="3" fill="#382737" opacity=".65"/&gt;
@@ -7037,7 +7111,6 @@ main header #again{display:none}
 &lt;path d="M122 104a24 24 0 1 0 16 35a25 25 0 0 1-16-35" fill="#ffe396"/&gt;&lt;path fill="#ffedaf" transform="translate(112 110) scale(2)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(56 171) scale(4)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(149 168) scale(3)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(136 174) scale(4)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(137 94) scale(4)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(169 125) scale(3)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(134 158) scale(2)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(66 129) scale(2)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(50 177) scale(3)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(100 157) scale(1)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(35 171) scale(4)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(38 172) scale(2)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(151 154) scale(2)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(56 128) scale(4)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(39 132) scale(1)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(39 114) scale(3)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(118 124) scale(1)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(83 111) scale(1)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(67 136) scale(2)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(63 110) scale(2)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(39 91) scale(3)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(104 109) scale(2)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(159 114) scale(1)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(38 147) scale(2)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(37 121) scale(2)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(113 94) scale(4)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(159 102) scale(2)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(59 93) scale(4)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(101 155) scale(1)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path fill="#ffedaf" transform="translate(162 126) scale(3)" d="M0 -1 Q.1 -.12 .76 0 Q.1 .12 0 1 Q-.1 .12 -.76 0 Q-.1 -.12 0 -1"/&gt;&lt;path transform="translate(21 182)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#254366"/&gt;&lt;path transform="translate(35 191)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#254366"/&gt;&lt;path transform="translate(49 176)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#254366"/&gt;&lt;path transform="translate(63 171)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#254366"/&gt;&lt;path transform="translate(77 178)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#254366"/&gt;&lt;path transform="translate(91 181)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#254366"/&gt;&lt;path transform="translate(105 174)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#254366"/&gt;&lt;path transform="translate(119 159)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#254366"/&gt;&lt;path transform="translate(133 180)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#254366"/&gt;&lt;path transform="translate(147 181)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#254366"/&gt;&lt;path transform="translate(161 175)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#254366"/&gt;&lt;path transform="translate(175 187)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#254366"/&gt;&lt;path transform="translate(21 205)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#182e44"/&gt;&lt;path transform="translate(35 203)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#182e44"/&gt;&lt;path transform="translate(49 194)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#182e44"/&gt;&lt;path transform="translate(63 185)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#182e44"/&gt;&lt;path transform="translate(77 192)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#182e44"/&gt;&lt;path transform="translate(91 187)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#182e44"/&gt;&lt;path transform="translate(105 206)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#182e44"/&gt;&lt;path transform="translate(119 196)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#182e44"/&gt;&lt;path transform="translate(133 199)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#182e44"/&gt;&lt;path transform="translate(147 186)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#182e44"/&gt;&lt;path transform="translate(161 193)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#182e44"/&gt;&lt;path transform="translate(175 198)" d="M0 0L-12 28H-8L-17 46H-10L-25 70V100H23V70L10 46H17L8 28H12Z" fill="#182e44"/&gt;
 &lt;/g&gt;&lt;g id="weatherSnow" fill="white"&gt;&lt;/g&gt;&lt;path d="M20 177Q60 165 94 174T175 171V230H19" fill="#b9d1e4"/&gt;
 &lt;path d="M23 189Q115 169 178 185V230H21" fill="#e1e9fa"/&gt;
-&lt;path d="M65 85V227M28 115H168" stroke="#56343b" stroke-width="4"/&gt;
 &lt;path fill="#a3b4cf" d="M109 177C111 184 160 185 106 209L148 213C179 181 114 182 116 177Z"/&gt;
 &lt;path d="M110 179l8 1m0 2 9 1m-8 2 15 1m-10 3 17 1m-18 3 19 2m-26 3 24 4" stroke="#fbe8c7" stroke-width="2.1" stroke-linecap="round"/&gt;
 &lt;g id="lamps"&gt;&lt;g transform="translate(101 181) scale(0.55)"&gt;&lt;ellipse rx="6" ry="1.5" fill="#9ab0cb"/&gt;&lt;path d="M0 0v-12" stroke="#273344" stroke-width="2"/&gt;&lt;circle cy="-12" r="16" fill="url(#halo)"/&gt;&lt;path d="M-3 -15h6l-1 6h-4Z" fill="#ffdc72" stroke="#50322b"/&gt;&lt;path d="M-4 -15l4-4 4 4Z" fill="#33384c"/&gt;&lt;circle cy="-12" r="1.5" fill="#fffbd8"/&gt;&lt;/g&gt;&lt;g transform="translate(142 187) scale(0.79)"&gt;&lt;ellipse rx="6" ry="1.5" fill="#9ab0cb"/&gt;&lt;path d="M0 0v-12" stroke="#273344" stroke-width="2"/&gt;&lt;circle cy="-12" r="16" fill="url(#halo)"/&gt;&lt;path d="M-3 -15h6l-1 6h-4Z" fill="#ffdc72" stroke="#50322b"/&gt;&lt;path d="M-4 -15l4-4 4 4Z" fill="#33384c"/&gt;&lt;circle cy="-12" r="1.5" fill="#fffbd8"/&gt;&lt;/g&gt;&lt;g transform="translate(117 196) scale(0.92)"&gt;&lt;ellipse rx="6" ry="1.5" fill="#9ab0cb"/&gt;&lt;path d="M0 0v-12" stroke="#273344" stroke-width="2"/&gt;&lt;circle cy="-12" r="16" fill="url(#halo)"/&gt;&lt;path d="M-3 -15h6l-1 6h-4Z" fill="#ffdc72" stroke="#50322b"/&gt;&lt;path d="M-4 -15l4-4 4 4Z" fill="#33384c"/&gt;&lt;circle cy="-12" r="1.5" fill="#fffbd8"/&gt;&lt;/g&gt;&lt;/g&gt;&lt;g transform="translate(112 177) scale(.8) translate(-112 -177)" id="house" role="button" aria-label="Войти в теплицу"&gt;
@@ -7050,6 +7123,7 @@ main header #again{display:none}
 &lt;rect x="105" y="156" width="14" height="21" fill="#306057"/&gt;&lt;path d="M108 159H116V169H108Z" fill="#ffe59a"/&gt;&lt;circle cx="116" cy="172" r="1" fill="#ffd46a"/&gt;
 &lt;path d="M76 151L112 127L148 151" fill="none" stroke="#28474f" stroke-width="4" stroke-linecap="round"/&gt;&lt;path d="M76 149L112 125L148 149" fill="none" stroke="#f6f7ff" stroke-width="4" stroke-linecap="round"/&gt;
 &lt;rect x="73" y="119" width="80" height="61" fill="transparent"/&gt;&lt;/g&gt;&lt;g pointer-events="none"&gt;&lt;circle cx="30" cy="86" r="0.24" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="4s" begin="-0s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="83" cy="123" r="0.35" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="5s" begin="-1s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="136" cy="160" r="0.45999999999999996" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="6s" begin="-2s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="51" cy="197" r="0.5700000000000001" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="7s" begin="-3s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="104" cy="122" r="0.24" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="8s" begin="-4s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="157" cy="159" r="0.35" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="4s" begin="-5s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="72" cy="196" r="0.45999999999999996" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="5s" begin="-6s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="125" cy="121" r="0.5700000000000001" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="6s" begin="-0s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="40" cy="158" r="0.24" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="7s" begin="-1s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="93" cy="195" r="0.35" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="8s" begin="-2s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="146" cy="120" r="0.45999999999999996" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="4s" begin="-3s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="61" cy="157" r="0.5700000000000001" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="5s" begin="-4s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="114" cy="194" r="0.24" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="6s" begin="-5s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="167" cy="119" r="0.35" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="7s" begin="-6s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="82" cy="156" r="0.45999999999999996" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="8s" begin="-0s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="135" cy="193" r="0.5700000000000001" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="4s" begin="-1s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="50" cy="118" r="0.24" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="5s" begin="-2s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="103" cy="155" r="0.35" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="6s" begin="-3s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="156" cy="192" r="0.45999999999999996" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="7s" begin="-4s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="71" cy="117" r="0.5700000000000001" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="8s" begin="-5s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="124" cy="154" r="0.24" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="4s" begin="-6s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="39" cy="191" r="0.35" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="5s" begin="-0s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="92" cy="116" r="0.45999999999999996" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="6s" begin="-1s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="145" cy="153" r="0.5700000000000001" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="7s" begin="-2s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="60" cy="190" r="0.24" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="8s" begin="-3s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="113" cy="115" r="0.35" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="4s" begin="-4s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="166" cy="152" r="0.45999999999999996" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="5s" begin="-5s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="81" cy="189" r="0.5700000000000001" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="6s" begin="-6s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="134" cy="114" r="0.24" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="7s" begin="-0s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="49" cy="151" r="0.35" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="8s" begin="-1s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="102" cy="188" r="0.45999999999999996" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="4s" begin="-2s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="155" cy="113" r="0.5700000000000001" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="5s" begin="-3s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="70" cy="150" r="0.24" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="6s" begin="-4s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="123" cy="187" r="0.35" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="7s" begin="-5s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="38" cy="112" r="0.45999999999999996" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="8s" begin="-6s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="91" cy="149" r="0.5700000000000001" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="4s" begin="-0s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="144" cy="186" r="0.24" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="5s" begin="-1s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="59" cy="111" r="0.35" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="6s" begin="-2s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="112" cy="148" r="0.45999999999999996" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="7s" begin="-3s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="165" cy="185" r="0.5700000000000001" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="8s" begin="-4s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="80" cy="110" r="0.24" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="4s" begin="-5s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="133" cy="147" r="0.35" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="5s" begin="-6s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="48" cy="184" r="0.45999999999999996" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="6s" begin="-0s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="101" cy="109" r="0.5700000000000001" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="7s" begin="-1s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="154" cy="146" r="0.24" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="8s" begin="-2s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="69" cy="183" r="0.35" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="4s" begin="-3s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="122" cy="108" r="0.45999999999999996" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="5s" begin="-4s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="37" cy="145" r="0.5700000000000001" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="6s" begin="-5s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="90" cy="182" r="0.24" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="7s" begin="-6s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="143" cy="107" r="0.35" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="8s" begin="-0s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="58" cy="144" r="0.45999999999999996" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="4s" begin="-1s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;circle cx="111" cy="181" r="0.5700000000000001" fill="white" opacity=".8"&gt;&lt;animateTransform attributeName="transform" type="translate" from="0 -22" to="4 32" dur="5s" begin="-2s" repeatCount="indefinite"/&gt;&lt;/circle&gt;&lt;/g&gt;&lt;/g&gt;
+&lt;g id="woodMullions" pointer-events="none" aria-hidden="true" clip-path="url(#window)"&gt;&lt;path d="M98 87V227M28 157H168" stroke="#3b2425" stroke-width="4.6" fill="none"/&gt;&lt;path d="M98 87V227M28 157H168" stroke="#a56a45" stroke-width="3.1" fill="none"/&gt;&lt;path d="M98 87V227M28 157H168" stroke="#e0a96b" stroke-width=".8" fill="none" opacity=".8"/&gt;&lt;/g&gt;
 &lt;path d="M11 234H185L191 242H5Z" fill="#e5a464"/&gt;&lt;rect x="5" y="241" width="186" height="8" rx="3" fill="url(#wood)" stroke="#40222a"/&gt;
 &lt;g id="pots"&gt;&lt;/g&gt;&lt;rect id="hit" role="button" tabindex="0" aria-label="Приблизить окно" x="10" y="78" width="179" height="171" fill="transparent"/&gt;
 &lt;/g&gt;&lt;/g&gt;&lt;/svg&gt;
@@ -7060,23 +7134,53 @@ main header #again{display:none}
 &lt;div id="choice" hidden&gt;&lt;button class="primary" id="start"&gt;&lt;svg viewBox="0 0 24 24"&gt;&lt;path d="M6 4v16l14-8Z" fill="currentColor"/&gt;&lt;/svg&gt;Начать читать&lt;/button&gt;&lt;button id="cancel" class="secondary"&gt;Отмена&lt;/button&gt;&lt;/div&gt;
 &lt;div id="clock" hidden&gt;&lt;div&gt;&lt;small id="status"&gt;Читаем&lt;/small&gt;&lt;div role="timer" id="timer"&gt;00:00&lt;/div&gt;&lt;/div&gt;&lt;button class="primary" id="toggle"&gt;Пауза&lt;/button&gt;&lt;button class="secondary" id="reset"&gt;Завершить&lt;/button&gt;&lt;button type="button" class="secondary" id="fireSound" aria-pressed="false"&gt;Камин · выключен&lt;/button&gt;&lt;/div&gt;
 &lt;/div&gt;
+&lt;dialog id="fireMenu" aria-labelledby="fireMenuTitle"&gt;
+ &lt;button id="fireMenuClose" aria-label="Закрыть"&gt;×&lt;/button&gt;
+ &lt;h2 id="fireMenuTitle"&gt;Камин&lt;/h2&gt;
+ &lt;div class="fireMenuStats"&gt;&lt;div&gt;&lt;small&gt;Серия чтения&lt;/small&gt;&lt;b id="fireMenuDays"&gt;0 дней&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;small&gt;В поленнице&lt;/small&gt;&lt;b id="fireMenuStock"&gt;0 поленьев&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;
+ &lt;p id="fireMenuNote"&gt;&lt;/p&gt;&lt;button id="fireMenuThrow"&gt;Подбросить полено&lt;/button&gt;
+&lt;/dialog&gt;
 &lt;/main&gt;&lt;div id="garden" inert&gt;&lt;/div&gt;
 &lt;script&gt;'use strict';
 const $=id=&gt;document.getElementById(id), all=s=&gt;Array.from(document.querySelectorAll(s))
 const bridge=window.frameElement.id==="homeRoom"?parent.SovaHome:parent.SovaRoom, safe=s=&gt;String(s).replaceAll('&amp;','&amp;amp;').replaceAll('&lt;','&amp;lt;').replaceAll('"','&amp;quot;')
-$('hearthTap').onclick=()=&gt;bridge.action('fire')
+// Day series and reserve are shown only on request, never spent on opening.
+const fireCard=$('fireMenu'),fireHit=$('hearthTap');
+function logWord(n,forms){return n+' '+forms[(n%100&gt;=11&amp;&amp;n%100&lt;=14)?2:n%10===1?0:n%10&gt;=2&amp;&amp;n%10&lt;=4?1:2]}
+function showFireMenu(){
+ if(bridge.locked||!bridge.inline)return bridge.action('fire');
+ if(!bridge.active||fireCard.open)return;
+ const m=bridge.fireMenuState();
+ $('fireMenuDays').textContent=logWord(m.days,['день','дня','дней']);
+ $('fireMenuStock').textContent=logWord(m.stock,['полено','полена','поленьев']);
+ $('fireMenuNote').textContent=m.note;$('fireMenuThrow').disabled=!m.canThrow;
+ bridge.dismissCare?.();fireCard.showModal();$('fireMenuClose').focus();
+}
+fireHit.setAttribute('tabindex','0');fireHit.onclick=showFireMenu;
+fireHit.onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();showFireMenu()}};
+$('fireMenuClose').onclick=()=&gt;fireCard.close();
+fireCard.onclick=e=&gt;{if(e.target===fireCard){const r=fireCard.getBoundingClientRect();if(e.clientX&lt;r.left||e.clientX&gt;r.right||e.clientY&lt;r.top||e.clientY&gt;r.bottom)fireCard.close()}};
+$('fireMenuThrow').onclick=()=&gt;{if($('fireMenuThrow').disabled)return;$('fireMenuThrow').disabled=true;fireCard.close();if(!bridge.throwFireLog())showFireMenu()};
+const flight=bridge.takeFireFlight?.(),flightArt=$('woodStack').firstElementChild.cloneNode(true);
+
 if(bridge.inline){$('roomExit').parentElement.hidden=true;$('roomExit').remove()}
 else $('roomExit').onclick=()=&gt;bridge.action('back')
 $('firewood').onclick=()=&gt;bridge.action('wood')
 Array.from($('woodStack').children).slice(bridge.logs).forEach(n=&gt;n.remove())
 $('firewood').setAttribute('aria-label',bridge.logs?'Поленница: поленьев '+bridge.logs:'Поленница пуста')
-if(bridge.fire!=='lit')all('.flame,#sparks,#fireLight').forEach(n=&gt;n.style.display='none')
+if(bridge.fire!=='lit'||(flight&amp;&amp;!matchMedia('(prefers-reduced-motion: reduce)').matches))all('.flame,#sparks,#fireLight').forEach(n=&gt;n.style.display='none')
 const speciesIndex=k=&gt;[0,1,3,4,2][k]??2
 
 const ball=$('roomYarn');$('camera').append(ball) // foreground: the ball rolls on the rug, in front of the toes.
+$('camera').insertAdjacentHTML('beforeend','&lt;g style="display:none" class="lantern" id="floorLantern" tabindex="0" role="button" aria-label="Серия дел — 0 дней"&gt;&lt;defs&gt;&lt;radialGradient id="floorLanternGlow"&gt;&lt;stop offset="0" stop-color="#f8bc65" stop-opacity=".85"/&gt;&lt;stop offset="1" stop-color="#f8bc65" stop-opacity="0"/&gt;&lt;/radialGradient&gt;&lt;/defs&gt;&lt;g transform="translate(322 257) scale(1.28) translate(-322 -257)"&gt;&lt;ellipse class="eve lit" cx="322" cy="262" rx="58" ry="11" fill="url(#floorLanternGlow)"/&gt;&lt;circle class="halo lit" cx="322" cy="238" r="46" fill="url(#floorLanternGlow)"/&gt;&lt;circle class="halo lit core" cx="322" cy="240" r="22" fill="url(#floorLanternGlow)"/&gt;\n          &lt;path d="M315 222 q7 -10 14 0" stroke="#533a31" stroke-width="2" fill="none"/&gt;&lt;rect x="311" y="222" width="22" height="5" rx="2" fill="#533a31"/&gt;\n          &lt;rect class="glass" x="312" y="227" width="20" height="26" rx="3" fill="#FFF3CF" fill-opacity=".38" stroke="#533a31" stroke-width="2"/&gt;\n          &lt;rect x="319" y="242" width="6" height="10" rx="1.500" fill="#f8e9c9"/&gt;&lt;path d="M322 242 v-3" stroke="#5A4130" stroke-width="1" stroke-linecap="round"/&gt;&lt;path class="lantern-flame lit" d="M322 232 C325 236 325 240 322 241 C319 240 319 236 322 232Z" fill="#fccc73"/&gt;\n          &lt;rect x="309" y="252" width="26" height="5" rx="2" fill="#533a31"/&gt;&lt;/g&gt;\n          &lt;g class="spark" fill="#FFE29A"&gt;&lt;path d="M300 200 l1.600 4 4 1.600 -4 1.600 -1.600 4 -1.600 -4 -4 -1.600 4 -1.600Z"/&gt;&lt;path d="M345 214 l1.300 3.200 3.200 1.300 -3.200 1.300 -1.300 3.200 -1.300 -3.200 -3.200 -1.300 3.200 -1.300Z"/&gt;&lt;path d="M340 188 l1 2.500 2.500 1 -2.500 1 -1 2.500 -1 -2.500 -2.500 -1 2.500 -1Z"/&gt;&lt;/g&gt;\n          &lt;g class="streak-tag"&gt;&lt;path d="M325 210 Q334 207 340 216 L341 221" fill="none" stroke="#d7b681" stroke-width="1.8" stroke-linecap="round"/&gt;&lt;path d="M325 210 Q334 207 340 216 L341 221" fill="none" stroke="#5b3e31" stroke-width=".55" opacity=".8"/&gt;&lt;g id="floorStreakTag" transform="translate(335 215) rotate(13)"&gt;&lt;path d="M3 0H35Q38 0 38 3V19Q38 22 35 22H3L0 19V3Z" fill="#573e32" opacity=".35" transform="translate(1 1.6)"/&gt;&lt;path d="M3 0H35Q38 0 38 3V19Q38 22 35 22H3L0 19V3Z" fill="#efdbb2" stroke="#654636" stroke-width="1.2"/&gt;&lt;path d="M3 1.8H34M1.8 18.5L4 20H34" fill="none" stroke="#f9edcf" stroke-width=".7" opacity=".9"/&gt;&lt;circle cx="4.3" cy="6.1" r="1.7" fill="#654636"/&gt;&lt;path d="M4.3 6.1 Q2.5 2 4.5 .4" fill="none" stroke="#876548" stroke-width="1.05" stroke-linecap="round"/&gt;&lt;text id="floorStreak" x="21" y="16" text-anchor="middle" font-family="Lora,Georgia,serif" font-weight="700" font-size="15" fill="#3A2E26"&gt;&lt;/text&gt;&lt;/g&gt;&lt;/g&gt;\n          &lt;rect id="floorLanternHit" x="295" y="183" width="54" height="80" fill="transparent"/&gt;&lt;/g&gt;')
+$('camera').append(ball); // Keep the crossing, rolling yarn in front of the stationary floor lantern.
 const yarnBase={x:300,y:609,r:24.5},yarnDur=[4.65,4.2,6.17];let yarnGame=null,yarnReduced=null;
-function cancelYarn(){
+// Dialogue-only streak; the original game's counter and all its motion/limits stay unchanged.
+let yarnSpeechN=0,yarnSpeechT=0;
+function cancelYarn(completed=false){
  if(!yarnGame&amp;&amp;!yarnReduced)return;
+ if(completed){yarnSpeechT=now();if(++yarnSpeechN===3){yarnSpeechN=0;bridge.yarnAllPlayed?.()}}
+ else yarnSpeechN=0;
  yarnGame=null;if(yarnReduced!==null){clearTimeout(yarnReduced);yarnReduced=null}
  $('bird').removeAttribute('data-yarn-play');ball.removeAttribute('aria-busy');ball.removeAttribute('data-variant');window.frameElement.classList.remove('yarnPlaying');if(expression.kind==='yarn-scene'){expression={kind:'',start:0,duration:0};$('bird').dataset.reaction=''}
  tr('yarnTravel',move(yarnBase.x,yarnBase.y,1.75));tr('yarnSpin','');attr('yarnShadow','cx',yarnBase.x);attr('yarnShadow','cy',yarnBase.y+22);attr('yarnShadow','rx',19);op('yarnShadow',.28);op('yarnLoose',0);
@@ -7086,16 +7190,19 @@ function playBall(){
  const variant=Math.floor(Math.random()*3),duration=motion.matches?.7:yarnDur[variant];
  window.frameElement.classList.add('yarnPlaying');const kind=bridge.yarn(duration*1000);if(!kind){window.frameElement.classList.remove('yarnPlaying');return;}
  ball.classList.remove('nudge');
- if(kind==='nudge'){window.frameElement.classList.remove('yarnPlaying');void ball.getBoundingClientRect();ball.classList.add('nudge');return}
- if(motion.matches){yarnReduced=setTimeout(()=&gt;{cancelYarn();interactionWake()},750);return}
+ if(kind==='nudge'){yarnSpeechN=0;window.frameElement.classList.remove('yarnPlaying');void ball.getBoundingClientRect();ball.classList.add('nudge');return}
+ // The old series resets after 5 s; for finite clips that is the idle time AFTER the previous clip.
+ if(now()-yarnSpeechT&gt;5)yarnSpeechN=0;
+ if(motion.matches){yarnReduced=setTimeout(()=&gt;{cancelYarn(true);interactionWake()},750);return}
  // The entire clip uses the existing scene loop, never an additional RAF.
- const vb=stage.viewBox.baseVal;yarnGame={variant,start:now(),exit:Math.max(yarnBase.x+75,vb.x+vb.width-standingOffset+yarnBase.r+38)};
+ const vb=stage.viewBox.baseVal;yarnGame={variant,start:now(),exit:Math.max(yarnBase.x+75,420+standingOffset-vb.x+yarnBase.r+38)};
  ball.setAttribute('aria-busy','true');ball.dataset.variant=String(variant+1);$('bird').setAttribute('data-yarn-play','');interactionWake()
 }
 ball.onclick=e=&gt;{if(e.detail||e.pointerType)ball.blur();playBall()};ball.onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();playBall()}}
+$('camera').append($('mantleJar')); // The wall shelf is independent of the hearth.
 function refreshMantleJar(){
  const jar=$('mantleJar'),n=bridge.jarCount||0;
- jar.setAttribute('aria-label',n?'Банка светлячков на камине: за сегодня '+n:'Банка светлячков на камине: сегодня пусто')
+ jar.setAttribute('aria-label',n?'Банка светлячков на отдельной полочке: за сегодня '+n:'Банка светлячков на отдельной полочке: сегодня пусто')
  if(jar.dataset.count===String(n))return
  jar.dataset.count=String(n)
  let art='';for(let i=0;i&lt;Math.min(n,12);i++){
@@ -7107,6 +7214,8 @@ $('mantleJar').onclick=()=&gt;bridge.jar()
 $('mantleJar').onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();bridge.jar()}}
 function refreshRoom(){
  refreshMantleJar()
+ const taskLantern=$('floorLantern'),n=bridge.taskStreak||0;taskLantern.style.display=bridge.inline?'':'none';
+ taskLantern.dataset.state=bridge.taskStreakState||'off';const tagNum=$('floorStreak'),digits=String(n).length;tagNum.textContent=n;tagNum.setAttribute('font-size',digits&lt;=3?'15':digits===4?'12.5':'11');if(digits&gt;=4)tagNum.setAttribute('textLength','29');else tagNum.removeAttribute('textLength');tagNum.setAttribute('lengthAdjust','spacingAndGlyphs');taskLantern.setAttribute('aria-label',bridge.taskStreakLabel||'Серия дел. Нажми, чтобы узнать подробнее.')
  const strand=$('strand'),fir=$('fir')
  strand?.classList.toggle('off',!!bridge.dark)
  strand?.setAttribute('aria-pressed',String(!bridge.dark))
@@ -7127,6 +7236,8 @@ function refreshRoom(){
 if($('strand'))$('strand').onclick=()=&gt;{bridge.lights();refreshRoom()}
 if($('strand'))$('strand').onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();$('strand').onclick()}}
 $('fir').onclick=()=&gt;bridge.tree()
+$('floorLantern').onclick=()=&gt;bridge.taskStreakInfo?.()
+$('floorLantern').onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();bridge.taskStreakInfo?.()}}
 bridge.refresh=refreshRoom;refreshRoom()
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const sin=Math.sin, pi=Math.PI, clamp=x=&gt;Math.max(0,Math.min(1,x))
@@ -7152,8 +7263,15 @@ function layout(){
  const idleCentre=bridge.season?Math.max(235,Math.min(265,265-(w-445)*.32)):210
  const cx=idleCentre+(bridge.season?readShift:0)
  standingOffset=idleCentre-210
- $('roomYarn').setAttribute('transform','translate('+standingOffset+' 0)')
+ $('roomYarn').setAttribute('transform','translate('+(420+standingOffset)+' 0) scale(-1 1)')
  stage.setAttribute('viewBox',[cx-w/2,409-h/2,w,h].join(' '));const hit=$('yarnHomeHit');if(hit)hit.setAttribute('r',Math.max(29,22*w/stage.clientWidth))
+ const scale=stage.clientWidth/w,lanternScale=1.65;const lx=idleCentre+Math.min(141,w/2-51*lanternScale-7),ly=612;
+ $('floorLantern').setAttribute('transform','translate('+lx+' '+ly+') scale('+lanternScale+') translate(-322 -257)');
+ const lh=$('floorLanternHit'),lw=Math.max(42,44/(lanternScale*scale));lh.setAttribute('x',322-lw/2);lh.setAttribute('width',lw);
+ // The separate wall shelf remains clear of the cabinet and fireplace.
+ const jar=$('mantleJar'),vx=cx-w/2,vy=409-h/2,freeRight=(196-vx)*scale;
+ if(jar&amp;&amp;scale&gt;0){const sx=Math.max(84,Math.min(freeRight-29,stage.clientWidth-30)),sy=60,k=44/(63*scale),x=sx/scale+vx,y=sy/scale+vy;jar.setAttribute('transform','translate('+x+' '+y+') scale('+k+')')}
+
 }
 new ResizeObserver(layout).observe(stage);layout()
 const now=()=&gt;performance.now()/1000
@@ -7256,7 +7374,7 @@ function syncMotion(){
 function yarnPose(t){
  if(!yarnGame)return null;
  const {variant,start,exit}=yarnGame,a=t-start,dur=yarnDur[variant];
- if(a&gt;=dur){cancelYarn();return null}
+ if(a&gt;=dur){cancelYarn(true);return null}
  const {x:home,y:floor,r}=yarnBase,left=126,tossSpin=-(home-left)/r*180/pi;
  const p={x:home,y:floor,rot:0,sx:1,sy:1,foot:0,wingL:0,wingR:0,sway:0,smile:0,ears:0,gazeX:0,gazeY:0,thread:0,threadDir:1};
  const out=(v)=&gt;1-(1-clamp(v))**2.25,delta=(a,b)=&gt;clamp((t-start-a)/(b-a)),lerp=(a,b,f)=&gt;a+(b-a)*f;
@@ -7291,11 +7409,12 @@ function yarnPose(t){
  // Follow the ball even when it is off-screen: a roll keeps the gaze below the
  // horizon; the throw naturally moves it from downward to upward and back.
  const gx=p.x-210,gy=p.y-(595-1.8*(201-96));
- const norm=Math.max(80,Math.hypot(gx,gy));p.gazeX=5.1*gx/norm*attention;p.gazeY=5.1*gy/norm*attention;
+ const norm=Math.max(80,Math.hypot(gx,gy));p.gazeX=-5.1*gx/norm*attention;p.gazeY=5.1*gy/norm*attention;
  p.smile=pulse(a,happy,happy+.16,dur-.19,dur);p.ears=sin((a-happy)*28)*pulse(a,happy-.02,happy+.12,dur-.27,dur)*8;
  tr('yarnTravel',move(p.x,p.y,1.75*p.sx,1.75*p.sy));tr('yarnSpin',rot(p.rot));
  attr('yarnShadow','cx',p.x);attr('yarnShadow','cy',floor+22+Math.max(0,p.y-floor));attr('yarnShadow','rx',19*(1-(floor-p.y)*.0015));op('yarnShadow',.28*(1-clamp((floor-p.y)/165)*.72));
  if(p.thread&gt;1){let l=p.thread*p.threadDir,L=Math.abs(l),x=p.x,y=p.y;attr('yarnLoose','d',`M${x} ${y+12} Q${x+l*.27} ${y+L*.1} ${x+l*.45} ${y+L*.26} T${x+l*.74} ${y+L*.12} Q${x+l*.91} ${y+L*.03} ${x+l} ${y+L*.26}`);op('yarnLoose',Math.min(1,p.thread/10))}else op('yarnLoose',0);
+ [p.wingL,p.wingR]=[p.wingR,p.wingL];p.sway=-p.sway;
  return p
 }
 function quickFrame(t){
@@ -7454,9 +7573,9 @@ function frame(){
  op('tailFront',tailScale&gt;0?1:0)
  for(let i=0;i&lt;2;i++){
    const side=i?1:-1,lift=Math.max(0,side*stride)
-   const kick=i&amp;&amp;yp?yp.foot:0,reach=yp?(i?yp.wingR:yp.wingL):0;
-   if(i){op('yarnKickLeg',ease(kick,0,.25));if(kick)attr('yarnKickLeg','d',`M131 186 Q${130+11*kick} ${191-3*kick} ${129+19*kick} ${194+3*kick}`)}
-   tr('foot'+i,move((i?129:91)+side*(lift*6+sit*4)+19*kick,196-16*lift-7*footfall-3*sit+3*kick,1+lift*.16,1+lift*.19)+rot(side*(lift*19+sit*12+footfall*13)-14*kick)+move(i?-129:-91,-196))
+   const kick=!i&amp;&amp;yp?yp.foot:0,reach=yp?(i?yp.wingR:yp.wingL):0;
+   if(!i){op('yarnKickLeg',ease(kick,0,.25));if(kick)attr('yarnKickLeg','d',`M${220-131} 186 Q${220-(130+11*kick)} ${191-3*kick} ${220-(129+19*kick)} ${194+3*kick}`)}
+   tr('foot'+i,move((i?129:91)+side*(lift*6+sit*4)-19*kick,196-16*lift-7*footfall-3*sit+3*kick,1+lift*.16,1+lift*.19)+rot(side*(lift*19+sit*12+footfall*13)+14*kick)+move(i?-129:-91,-196))
    const pivot=i?157:63;
    tr(wings[i],reach?move(pivot,108)+rot(-side*13*reach)+move(0,0,1,1+.32*reach)+move(-pivot,-108):rot(-side*(6+(i?wave:0)+51*footfall+14*up+side*14*stride+breath*1.4+tap*13+q.wing),pivot,108))
  }
@@ -7570,7 +7689,31 @@ document.addEventListener('visibilitychange',wake)
 new MutationObserver(wake).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']})
 bridge.wake=wake
 bridge.reactWake=interactionWake
-syncMotion()
+// Use the original fire animation durations (560 ms flight, 1.5 s flare),
+// with a log copied from the modern room's own basket; no persistent flags.
+function showFireFlight(flight){
+ if(!flight)return;
+ if(motion.matches){all('.flame,#sparks,#fireLight').forEach(n=&gt;n.style.display='');return}
+ all('.flame,#sparks,#fireLight').forEach(n=&gt;n.style.display='none');
+ const ns='http://www.w3.org/2000/svg',g=$('hearthGroup'),log=document.createElementNS(ns,'g'),flash=document.createElementNS(ns,'ellipse');
+ log.id='roomFireFlight';log.setAttribute('aria-hidden','true');flightArt.removeAttribute('transform');log.append(flightArt);
+ const xy=[[0,-9],[21,-9],[42,-9],[10,-26],[31,-26]][Math.min(4,Math.max(0,flight.stock-1))],x=48+.72*xy[0],y=460+.72*xy[1];
+ log.setAttribute('transform',`translate(${x} ${y}) scale(.72)`);g.append(log);
+ let start=null;function fly(ts){if(start===null)start=ts;const q=Math.min(1,(ts-start)/560),u=q*q*(3-2*q);
+ log.setAttribute('transform',`translate(${x+(90-x)*u} ${y+(405-y)*u-28*Math.sin(Math.PI*u)}) rotate(${-50*u}) scale(${.72+.35*Math.sin(Math.PI*u)-.25*u})`);log.setAttribute('opacity',String(q&gt;.85?(1-q)/.15:1));
+ if(q&lt;1)return requestAnimationFrame(fly);
+ log.remove();all('.flame,#sparks,#fireLight').forEach(n=&gt;n.style.display='');
+ flash.id='roomFireFlash';flash.setAttribute('aria-hidden','true');flash.setAttribute('cx','90');flash.setAttribute('cy','390');flash.setAttribute('rx','145');flash.setAttribute('ry','140');flash.setAttribute('fill','url(#halo)');g.append(flash);
+ const a=flash.animate([{opacity:1},{opacity:.4,offset:.3},{opacity:0}],{duration:1500,easing:'ease-out'});a.onfinish=()=&gt;flash.remove();interactionWake();
+ }requestAnimationFrame(fly);
+}
+bridge.animateFireLog=flight=&gt;{
+ // A committed manual log only changes the fire and basket; keep the owl pose and camera.
+ Array.from($('woodStack').children).slice(bridge.logs).forEach(n=&gt;n.remove());
+ $('firewood').setAttribute('aria-label',bridge.logs?'Поленница: поленьев '+bridge.logs:'Поленница пуста');
+ showFireFlight(flight);interactionWake();
+}
+syncMotion();showFireFlight(flight)
 &lt;/script&gt;&lt;template id="green"&gt;&lt;style&gt;*{box-sizing:border-box}:host{margin:0;color:#3e3022;font:16px Nunito,sans-serif;background:#263f39}main{max-width:660px;margin:auto;min-height:100dvh;position:relative;isolation:isolate;box-shadow:0 0 70px #112822}
 #glass{position:absolute;inset:0;margin:auto;max-width:660px;z-index:-1;background:linear-gradient(#90babe,#ffebc2 57%,#c6ded4);overflow:hidden}
 #glass svg{width:100%;height:100%}#glass:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#77482e 1%,#be8858 2%,transparent 3% 32%,#8d633843 33% 34%,transparent 35% 65%,#8d633843 66% 67%,transparent 68% 97%,#be8858 98%,#77482e 99%),repeating-linear-gradient(130deg,transparent 0 95px,#ffffff17 96px 112px,transparent 113px 175px)}
@@ -7811,6 +7954,8 @@ bridge.plants.forEach((p,i)=&gt;{
 
 #library[open]{display:flex;flex-direction:column;overflow:hidden;padding:14px}
 #library h2{margin:4px 0 12px}
+#libraryReadingSeries{margin:-5px 0 8px;align-self:center;flex-shrink:0;border-radius:20px;padding:5px 12px;background:#eddab8;color:#765035;font:700 13px/1.3 Nunito,sans-serif}
+#library.history #libraryReadingSeries,#library.manual #libraryReadingSeries,#library.finish #libraryReadingSeries,#library.fullShelf #libraryReadingSeries{display:none}
 #dismiss{position:absolute;right:9px;top:6px;min-width:44px}
 #titles{flex:1 1 155px;overflow:auto;min-height:0;border-radius:12px;background:#41262a;overscroll-behavior:contain}
 #titles h3{margin:0;color:#ffdda0;font:15px Lora,serif;padding:10px 12px 5px}
@@ -7956,7 +8101,7 @@ main.timerRoom:not(.closeup) #stage{height:calc(100% - 108px)}
 @media(prefers-reduced-motion:reduce){#library[open]{animation:none}}
 
 &lt;/style&gt;
-&lt;dialog id="library"&gt;&lt;button id="dismiss" aria-label="Закрыть"&gt;✕&lt;/button&gt;&lt;h2&gt;Библиотека&lt;/h2&gt;&lt;section id="titles"&gt;&lt;/section&gt;&lt;div id="details"&gt;&lt;/div&gt;&lt;p id="progressAck" role="status" hidden&gt;&lt;/p&gt;&lt;footer id="actions"&gt;&lt;button id="readBook"&gt;Читать&lt;/button&gt;&lt;button id="logBook"&gt;Внести данные&lt;/button&gt;&lt;/footer&gt;&lt;button id="readHistory" type="button"&gt;&lt;svg aria-hidden="true" viewBox="0 0 24 24"&gt;&lt;circle cx="12" cy="12" r="8.5"/&gt;&lt;path d="M12 6.5V12l4 2"/&gt;&lt;/svg&gt;История чтения&lt;/button&gt;&lt;nav id="histNav" aria-label="Вид истории"&gt;&lt;button type="button" id="histCalTab"&gt;Календарь&lt;/button&gt;&lt;button type="button" id="histBookTab"&gt;По книгам&lt;/button&gt;&lt;/nav&gt;&lt;section id="histContent" aria-label="История чтения"&gt;&lt;div id="histBooksPanel"&gt;&lt;label for="histFilter"&gt;Книга&lt;/label&gt;&lt;select id="histFilter"&gt;&lt;/select&gt;&lt;div id="histLife"&gt;&lt;b id="histBookTotal"&gt;&lt;/b&gt;&lt;small id="histUndated"&gt;&lt;/small&gt;&lt;/div&gt;&lt;div id="histTotals"&gt;&lt;/div&gt;&lt;details id="weekDetail"&gt;&lt;summary&gt;По дням этой недели&lt;/summary&gt;&lt;ol id="histDays"&gt;&lt;/ol&gt;&lt;/details&gt;&lt;div id="histBookList"&gt;&lt;label for="histPeriod"&gt;Период&lt;/label&gt;&lt;select id="histPeriod"&gt;&lt;option value="month"&gt;Выбранный месяц&lt;/option&gt;&lt;option value="all"&gt;За всё время&lt;/option&gt;&lt;/select&gt;&lt;div id="histBookRows"&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div id="readingCalendar"&gt;&lt;div class="calNav"&gt;&lt;button id="histPrev" type="button" aria-label="Предыдущий месяц"&gt;‹&lt;/button&gt;&lt;b id="histMonth"&gt;&lt;/b&gt;&lt;button id="histNext" type="button" aria-label="Следующий месяц"&gt;›&lt;/button&gt;&lt;/div&gt;&lt;div id="calMonthTotal"&gt;&lt;/div&gt;&lt;div class="calWeek" aria-hidden="true"&gt;&lt;span&gt;Пн&lt;/span&gt;&lt;span&gt;Вт&lt;/span&gt;&lt;span&gt;Ср&lt;/span&gt;&lt;span&gt;Чт&lt;/span&gt;&lt;span&gt;Пт&lt;/span&gt;&lt;span&gt;Сб&lt;/span&gt;&lt;span&gt;Вс&lt;/span&gt;&lt;/div&gt;&lt;div id="histCalGrid" aria-label="Календарь чтения всех книг"&gt;&lt;/div&gt;&lt;small id="calLegend"&gt;1–3 точки — 1–3 и более книг с временем или прогрессом.&lt;/small&gt;&lt;section id="histDayDetail" aria-live="polite"&gt;&lt;/section&gt;&lt;/div&gt;&lt;p id="histSince"&gt;Таймер ведёт историю с этого обновления. Ранее известное время можно добавить вручную, в том числе без даты.&lt;/p&gt;&lt;/section&gt;&lt;div id="histFoot"&gt;&lt;button id="histBack"&gt;К книгам&lt;/button&gt;&lt;button id="histAdd" type="button"&gt;Добавить время&lt;/button&gt;&lt;/div&gt;&lt;section id="manualContent" aria-label="Добавить время чтения"&gt;&lt;form id="manualForm"&gt;&lt;label for="manualBook"&gt;Книга&lt;/label&gt;&lt;select id="manualBook" required&gt;&lt;/select&gt;&lt;label for="manualMode"&gt;Когда читала&lt;/label&gt;&lt;select id="manualMode"&gt;&lt;option value="dated"&gt;Указать дату&lt;/option&gt;&lt;option value="undated"&gt;Без даты / ранее прочитано&lt;/option&gt;&lt;/select&gt;&lt;div id="manualDateWrap"&gt;&lt;label for="manualDate"&gt;Дата&lt;/label&gt;&lt;input id="manualDate" type="date" required&gt;&lt;/div&gt;&lt;div class="durationFields"&gt;&lt;label&gt;Часы&lt;input id="manualHours" type="number" min="0" max="24" step="1" value="0" required inputmode="numeric"&gt;&lt;/label&gt;&lt;label&gt;Минуты&lt;input id="manualMinutes" type="number" min="0" max="59" step="1" value="0" required inputmode="numeric"&gt;&lt;/label&gt;&lt;/div&gt;&lt;p id="manualHint"&gt;&lt;/p&gt;&lt;p id="manualError" hidden role="alert"&gt;&lt;/p&gt;&lt;button id="manualSave" type="submit"&gt;Добавить время&lt;/button&gt;&lt;button id="manualCancel" type="button"&gt;Назад к истории&lt;/button&gt;&lt;/form&gt;&lt;/section&gt;&lt;section id="finishContent" aria-label="Записать прогресс"&gt;&lt;p id="finishedNote"&gt;Время чтения уже записано.&lt;/p&gt;&lt;h3 id="finishedBook"&gt;&lt;/h3&gt;&lt;form id="finishedForm"&gt;&lt;label for="finishedPos" id="finishedLabel"&gt;&lt;/label&gt;&lt;p id="finishedHint"&gt;&lt;/p&gt;&lt;input id="finishedPos" type="number" step="1" inputmode="numeric" required&gt;&lt;p id="finishedErr" role="alert" hidden&gt;Проверь значение. Время чтения сохранено.&lt;/p&gt;&lt;button id="finishedSave" type="submit"&gt;Записать прогресс&lt;/button&gt;&lt;button id="finishedSkip" type="button"&gt;Не сейчас&lt;/button&gt;&lt;/form&gt;&lt;/section&gt;&lt;button id="addTitle"&gt;＋ Добавить книгу&lt;/button&gt;&lt;button id="fullLib"&gt;Вся библиотека&lt;/button&gt;&lt;section id="fullShelfContent" aria-label="Все книги"&gt;&lt;div id="fullShelfRows"&gt;&lt;/div&gt;&lt;div class="fullTools"&gt;&lt;button id="fullAdd" type="button"&gt;Добавить книгу&lt;/button&gt;&lt;button id="fullNorm" type="button"&gt;Норма чтения&lt;/button&gt;&lt;button id="fullHistory" type="button"&gt;История чтения&lt;/button&gt;&lt;/div&gt;&lt;/section&gt;&lt;div id="fullShelfFoot"&gt;&lt;button id="fullBack" type="button"&gt;К шкафу&lt;/button&gt;&lt;button id="fullRewards" type="button"&gt;Награды&lt;/button&gt;&lt;/div&gt;&lt;/dialog&gt;
+&lt;dialog id="library"&gt;&lt;button id="dismiss" aria-label="Закрыть"&gt;✕&lt;/button&gt;&lt;h2&gt;Библиотека&lt;/h2&gt;&lt;p id="libraryReadingSeries" aria-live="polite"&gt;&lt;/p&gt;&lt;section id="titles"&gt;&lt;/section&gt;&lt;div id="details"&gt;&lt;/div&gt;&lt;p id="progressAck" role="status" hidden&gt;&lt;/p&gt;&lt;footer id="actions"&gt;&lt;button id="readBook"&gt;Читать&lt;/button&gt;&lt;button id="logBook"&gt;Внести данные&lt;/button&gt;&lt;/footer&gt;&lt;button id="readHistory" type="button"&gt;&lt;svg aria-hidden="true" viewBox="0 0 24 24"&gt;&lt;circle cx="12" cy="12" r="8.5"/&gt;&lt;path d="M12 6.5V12l4 2"/&gt;&lt;/svg&gt;История чтения&lt;/button&gt;&lt;nav id="histNav" aria-label="Вид истории"&gt;&lt;button type="button" id="histCalTab"&gt;Календарь&lt;/button&gt;&lt;button type="button" id="histBookTab"&gt;По книгам&lt;/button&gt;&lt;/nav&gt;&lt;section id="histContent" aria-label="История чтения"&gt;&lt;div id="histBooksPanel"&gt;&lt;label for="histFilter"&gt;Книга&lt;/label&gt;&lt;select id="histFilter"&gt;&lt;/select&gt;&lt;div id="histLife"&gt;&lt;b id="histBookTotal"&gt;&lt;/b&gt;&lt;small id="histUndated"&gt;&lt;/small&gt;&lt;/div&gt;&lt;div id="histTotals"&gt;&lt;/div&gt;&lt;details id="weekDetail"&gt;&lt;summary&gt;По дням этой недели&lt;/summary&gt;&lt;ol id="histDays"&gt;&lt;/ol&gt;&lt;/details&gt;&lt;div id="histBookList"&gt;&lt;label for="histPeriod"&gt;Период&lt;/label&gt;&lt;select id="histPeriod"&gt;&lt;option value="month"&gt;Выбранный месяц&lt;/option&gt;&lt;option value="all"&gt;За всё время&lt;/option&gt;&lt;/select&gt;&lt;div id="histBookRows"&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div id="readingCalendar"&gt;&lt;div class="calNav"&gt;&lt;button id="histPrev" type="button" aria-label="Предыдущий месяц"&gt;‹&lt;/button&gt;&lt;b id="histMonth"&gt;&lt;/b&gt;&lt;button id="histNext" type="button" aria-label="Следующий месяц"&gt;›&lt;/button&gt;&lt;/div&gt;&lt;div id="calMonthTotal"&gt;&lt;/div&gt;&lt;div class="calWeek" aria-hidden="true"&gt;&lt;span&gt;Пн&lt;/span&gt;&lt;span&gt;Вт&lt;/span&gt;&lt;span&gt;Ср&lt;/span&gt;&lt;span&gt;Чт&lt;/span&gt;&lt;span&gt;Пт&lt;/span&gt;&lt;span&gt;Сб&lt;/span&gt;&lt;span&gt;Вс&lt;/span&gt;&lt;/div&gt;&lt;div id="histCalGrid" aria-label="Календарь чтения всех книг"&gt;&lt;/div&gt;&lt;small id="calLegend"&gt;1–3 точки — 1–3 и более книг с временем или прогрессом.&lt;/small&gt;&lt;section id="histDayDetail" aria-live="polite"&gt;&lt;/section&gt;&lt;/div&gt;&lt;p id="histSince"&gt;Таймер ведёт историю с этого обновления. Ранее известное время можно добавить вручную, в том числе без даты.&lt;/p&gt;&lt;/section&gt;&lt;div id="histFoot"&gt;&lt;button id="histBack"&gt;К книгам&lt;/button&gt;&lt;button id="histAdd" type="button"&gt;Добавить время&lt;/button&gt;&lt;/div&gt;&lt;section id="manualContent" aria-label="Добавить время чтения"&gt;&lt;form id="manualForm"&gt;&lt;label for="manualBook"&gt;Книга&lt;/label&gt;&lt;select id="manualBook" required&gt;&lt;/select&gt;&lt;label for="manualMode"&gt;Когда читала&lt;/label&gt;&lt;select id="manualMode"&gt;&lt;option value="dated"&gt;Указать дату&lt;/option&gt;&lt;option value="undated"&gt;Без даты / ранее прочитано&lt;/option&gt;&lt;/select&gt;&lt;div id="manualDateWrap"&gt;&lt;label for="manualDate"&gt;Дата&lt;/label&gt;&lt;input id="manualDate" type="date" required&gt;&lt;/div&gt;&lt;div class="durationFields"&gt;&lt;label&gt;Часы&lt;input id="manualHours" type="number" min="0" max="24" step="1" value="0" required inputmode="numeric"&gt;&lt;/label&gt;&lt;label&gt;Минуты&lt;input id="manualMinutes" type="number" min="0" max="59" step="1" value="0" required inputmode="numeric"&gt;&lt;/label&gt;&lt;/div&gt;&lt;p id="manualHint"&gt;&lt;/p&gt;&lt;p id="manualError" hidden role="alert"&gt;&lt;/p&gt;&lt;button id="manualSave" type="submit"&gt;Добавить время&lt;/button&gt;&lt;button id="manualCancel" type="button"&gt;Назад к истории&lt;/button&gt;&lt;/form&gt;&lt;/section&gt;&lt;section id="finishContent" aria-label="Записать прогресс"&gt;&lt;p id="finishedNote"&gt;Время чтения уже записано.&lt;/p&gt;&lt;h3 id="finishedBook"&gt;&lt;/h3&gt;&lt;form id="finishedForm"&gt;&lt;label for="finishedPos" id="finishedLabel"&gt;&lt;/label&gt;&lt;p id="finishedHint"&gt;&lt;/p&gt;&lt;input id="finishedPos" type="number" step="1" inputmode="numeric" required&gt;&lt;p id="finishedErr" role="alert" hidden&gt;Проверь значение. Время чтения сохранено.&lt;/p&gt;&lt;button id="finishedSave" type="submit"&gt;Записать прогресс&lt;/button&gt;&lt;button id="finishedSkip" type="button"&gt;Не сейчас&lt;/button&gt;&lt;/form&gt;&lt;/section&gt;&lt;button id="addTitle"&gt;＋ Добавить книгу&lt;/button&gt;&lt;button id="fullLib"&gt;Вся библиотека&lt;/button&gt;&lt;section id="fullShelfContent" aria-label="Все книги"&gt;&lt;div id="fullShelfRows"&gt;&lt;/div&gt;&lt;div class="fullTools"&gt;&lt;button id="fullAdd" type="button"&gt;Добавить книгу&lt;/button&gt;&lt;button id="fullNorm" type="button"&gt;Норма чтения&lt;/button&gt;&lt;button id="fullHistory" type="button"&gt;История чтения&lt;/button&gt;&lt;/div&gt;&lt;/section&gt;&lt;div id="fullShelfFoot"&gt;&lt;button id="fullBack" type="button"&gt;К шкафу&lt;/button&gt;&lt;button id="fullRewards" type="button"&gt;Награды&lt;/button&gt;&lt;/div&gt;&lt;/dialog&gt;
 &lt;script&gt;
 $('dock').insertAdjacentHTML('beforeend','&lt;button class="secondary" id="libBtn" aria-label="Библиотека"&gt;&lt;svg viewBox="0 0 24 24"&gt;&lt;path d="M3 4h4v16H3zM10 4h3v16h-3zM15 5l4-1 3 15-4 1z"/&gt;&lt;/svg&gt;&lt;/button&gt;')
 const library=$('library'),titles=$('titles'),tabs=['Хочу прочитать','Читаю сейчас','Прочитано'],palette=['#bb5840','#338582','#af7746','#6375a3','#99844a','#9d526a','#60744a']
@@ -7970,6 +8115,7 @@ function draw(){
 }
 function showBooks(j=1,id=selected){
  library.classList.remove('history','manual','finish','fullShelf');$('progressAck').hidden=true;library.querySelector('h2').textContent='Библиотека';tab=j;draw();titles.replaceChildren();details.replaceChildren()
+ $('libraryReadingSeries').textContent='Серия чтения · '+logWord(bridge.fireMenuState().days,['день','дня','дней']);
  const bookChoice=books.find(b=&gt;b.id===id&amp;&amp;b.state===j)||books.find(b=&gt;b.state===j);viewBookChoice=bookChoice?.id??-1
  actions.hidden=!bookChoice||j===2;$('logBook').hidden=!!(reading&amp;&amp;bookChoice&amp;&amp;bookChoice.id===selected)
  if(!library.open){library.showModal();if(bridge.inline){window.frameElement.classList.add("libraryOpen");library.addEventListener("close",()=&gt;window.frameElement.classList.remove("libraryOpen"),{once:true})}}
@@ -8913,7 +9059,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=str(Path(__file__).
   p.clock.set_fixed_time(datetime(2026,12,23,hour-3,57,tzinfo=timezone.utc));p.goto('http://127.0.0.1:'+str(server.server_port)+'/')
   p.wait_for_function("!!localStorage.getItem('sova-sofia-v1')")
   p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);s.toured=s.onboarded=true;s.startDay='2026-12-20';s.day='2026-12-23';
-  s.lists=[{id:'home',name:'Дом'}];s.tasks=[{id:'eve',title:'Прочитать главу',list:'home',steps:[],done:false,created:Date.now(),planned:s.day}];s.letters=[{id:'e',kind:'evening',day:s.day,read:false}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.10'}""")
+  s.lists=[{id:'home',name:'Дом'}];s.tasks=[{id:'eve',title:'Прочитать главу',list:'home',steps:[],done:false,created:Date.now(),planned:s.day}];s.letters=[{id:'e',kind:'evening',day:s.day,read:false}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.11'}""")
   p.reload();p.locator('.dk[data-view=mail]').click();p.locator('[data-act=openLetter][data-kind=evening]').click()
   for name in ['Нормально','Не хватило времени','На завтра']:
    p.locator('#answers .opt',has_text=name).click()
@@ -8950,7 +9096,7 @@ def main():
         pg.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);
           s.toured=s.onboarded=true;
           s.lib={key:1,norm:10,books:[{id:'one',title:'Тестовая книга',kind:'paper',status:'reading',pos:0,pages:120}],shelves:2,log:{},logs:0,streak:1,fireDay:'2026-12-20'};
-          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.10';
+          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.11';
         }""")
         pg.reload()
         room=pg.frame_locator('#homeRoom')
@@ -9419,7 +9565,7 @@ with sync_playwright() as pw:
   c=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,timezone_id='Europe/Moscow',color_scheme='dark' if w==390 else 'light',reduced_motion='reduce')
   p=c.new_page();err=[];p.on('pageerror',lambda e:err.append(str(e)));p.set_default_timeout(10000)
   p.clock.set_fixed_time(datetime.datetime(2026,12,25,10,tzinfo=UTC));p.goto(U);p.wait_for_function("!!localStorage['sova-sofia-v1']")
-  p.evaluate("""()=>{let k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,goals:[{id:'reached',title:'Готовая цель',doneAt:n-86400000,created:n-12*86400000,steps:[],plant:'lemon'}],lib:{key:1,norm:10,books:[{id:'sample',title:'Образец',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Обычное дело','Регулярное дело'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:n,planned:d,...(i?{repeat:true,days:[1,3,5]}:{})}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.10'}""")
+  p.evaluate("""()=>{let k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,goals:[{id:'reached',title:'Готовая цель',doneAt:n-86400000,created:n-12*86400000,steps:[],plant:'lemon'}],lib:{key:1,norm:10,books:[{id:'sample',title:'Образец',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Обычное дело','Регулярное дело'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:n,planned:d,...(i?{repeat:true,days:[1,3,5]}:{})}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.11'}""")
   p.reload()
   def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
   base=state()
@@ -9487,7 +9633,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'dist/
   s.lib={key:1,norm:10,books:[{id:'one',title:'Тестовая книга',kind:'paper',status:'reading',pos:3,pages:120}],shelves:2,log:{},logs:1,streak:0,free:true};
   s.tasks=['Сегодня 1','Сегодня 2','Входящая','Позже'].map((title,i)=>({id:'i'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:i<2?s.day:i===3?'2026-12-24':null}));
   localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.4'}""")
-  p.reload();expect(p.locator('#releaseNews')).to_contain_text('v62.10');p.locator('#newsOK').click()
+  p.reload();expect(p.locator('#releaseNews')).to_contain_text('v62.11');p.locator('#newsOK').click()
   room=p.frame_locator('#homeRoom');expect(room.locator('#shelf')).to_be_visible()
   assert not p.locator('#trialScenes').count();assert not room.locator('#showBar').count()
   expect(room.locator('#strand')).to_be_visible();expect(room.locator('#fir')).to_be_visible()
@@ -9569,7 +9715,7 @@ if __name__=='__main__':check()
 
 Usage: python3 regress.py <url> <out_dir>
 Runs fixed scenarios with a frozen clock (Europe/Riga) and seeded Math.random,
-and writes for every checkpoint: state JSON (ids normalised), visible text, screenshot.
+and writes for every checkpoint: the raw state JSON (all IDs, jar entries and field order preserved), visible text, screenshot.
 Compare two runs with compare.py.
 """
 import asyncio, json, re, sys, os, datetime
@@ -9578,21 +9724,8 @@ from playwright.async_api import async_playwright
 URL, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
 KEY = 'sova-proto-v7'
-SEED = r"""(()=>{let a=20261106;Math.random=function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();"""
+SEED = r"""(()=>{if(window!==top)return;let a=Number(sessionStorage.getItem('reg_seed')||20261106);Math.random=function(){a|=0;a=a+0x6D2B79F5|0;sessionStorage.setItem('reg_seed',String(a));let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();"""
 T0 = datetime.datetime(2026, 11, 9, 10, 0, 0)  # Monday 10:00
-
-def norm_ids(state):
-    """Replace random ids with their order of first appearance so runs compare."""
-    s = json.dumps(state, ensure_ascii=False, sort_keys=True)
-    ids = {}
-    def rep(m):
-        v = m.group(2)
-        if v not in ids: ids[v] = f'ID{len(ids)}'
-        return f'{m.group(1)}"{ids[v]}"'
-    s = re.sub(r'("(?:id|list|key)":\s*)"([a-z0-9]{5,9})"', rep, s)
-    for v, k in list(ids.items()):
-        s = s.replace(f'"{v}"', f'"{k}"')
-    return json.loads(s)
 
 class Run:
     def __init__(self, page, name):
@@ -9672,13 +9805,12 @@ class Run:
         self.n += 1
         tag = f'{self.name}-{self.n:02d}-{label}'
         st = await self.js(f"()=>localStorage.getItem('{KEY}')")
-        st = json.loads(st) if st else None
-        if st and 'jar' in st: st['jar'] = len(st['jar'])  # v59: the firefly jar repeats task ids; keep only how many, so ids number as before
-        st = norm_ids(st) if st else None
+        # Intentionally preserve the real raw storage string, all IDs and every jar entry.
         # visible text without the live clock
         txt = await self.js("""()=>{const c=document.getElementById('clock');const old=c?c.textContent:'';if(c)c.textContent='';
           const t=document.body.innerText;if(c)c.textContent=old;return t}""")
-        with open(f'{OUT}/{tag}.json', 'w') as f: json.dump(st, f, ensure_ascii=False, indent=1, sort_keys=True)
+        if st is not None: json.loads(st)  # check valid JSON; do not rewrite it
+        with open(f'{OUT}/{tag}.json', 'w', encoding='utf-8', newline='') as f: f.write(st if st is not None else 'null')
         with open(f'{OUT}/{tag}.txt', 'w') as f: f.write(txt)
         await self.p.screenshot(path=f'{OUT}/{tag}.png', full_page=full, animations='disabled')
 
@@ -10265,7 +10397,7 @@ async def main():
     only = sys.argv[3].split(',') if len(sys.argv) > 3 else None
     report = {}
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'))
         for name, fn, scheme in SCENARIOS:
             if only and name not in only: continue
             ctx, page, errs = await new_page(b, scheme)
@@ -10570,7 +10702,7 @@ async def main():
           const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;
           Object.assign(s,{toured:true,onboarded:true,owlName:'Сохранить',feathers:93,medals:{tasks:[1,5,10],read:[1,5]},lightsOff:true,
             lib:{key:17,norm:10,books:[{id:'keep-paper',title:'Сохранённая книга',kind:'paper',status:'reading',pos:37,pages:240,author:'Автор',notes:'Заметка'},{id:'keep-digital',title:'Электронная',kind:'ebook',status:'want',pos:0,pages:200}],shelves:3,log:{[d]:9},logs:3,streak:5,fireDay:d,free:false,readTime:{v:1,sessions:[{id:'keep-timer',bookId:'keep-paper',title:'Сохранённая книга',spans:[{from:Date.now()-120000,to:Date.now()-60000}]}],active:null,manual:[{id:'keep-manual',bookId:'keep-paper',title:'Сохранённая книга',day:d,minutes:17}],undated:[{bookId:'keep-paper',title:'Сохранённая книга',minutes:325}],progress:[{id:'keep-progress',bookId:'keep-paper',title:'Сохранённая книга',day:d,unit:'pages',delta:5}]}},decor:{yarn:true},xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]}});
-          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.8';
+          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.10';
         }""")
         await u.reload()
         await u.locator('#homeRoom').wait_for()
@@ -10584,7 +10716,7 @@ async def main():
         await uc.set_offline(True)
         await u.reload()
         await u.locator('#releaseNews').wait_for()
-        assert 'v62.10' in await u.locator('#releaseNews').inner_text() and 'Удалить сегодня' in await u.locator('#releaseNews').inner_text()
+        news=(await u.locator('#releaseNews').inner_text()).lower();assert 'v62.11' in news and all(word in news for word in ('подбросить полено','серия чтения','бирочкой','гирлянды'))
         await u.locator('#newsOK').click()
         after=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
         prev=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")
@@ -10690,7 +10822,7 @@ def main():
                s.tasks=[{id:'one',title:'Проверочная задача',list:'inbox',steps:[],done:mood==='happy',planned:today,created:Date.now(),doneAt:mood==='happy'?Date.now():null}];
               if(mood==='sick')s.sick={since:Date.now()};
               if(mood==='cozy'||mood==='trip')s.pause={kind:mood==='trip'?'trip':'sick',start:today,until:null};
-              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.10');
+              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.11');
             }""",[mood])
             pg.reload()
             if pg.locator('#install').is_visible():pg.locator('#install [data-skip]').click()
@@ -10843,7 +10975,7 @@ with sync_playwright() as pw:
    Object.assign(s,{toured:true,onboarded:true,owlName:'Проверка',startDay:d,pauseHint:n,swiped:true,feathers:77,
      tasks:[task('series',{repeat:true,days:[1,3,5],goal:'sample',goalTarget:4,goalDays:['2026-12-23'],due:'2026-12-30'}),task('manual',{}),task('other',{repeat:true,days:[1,3,5]}),task('past',{done:true,doneAt:n,planned:'2026-12-24'})],
      goals:[{id:'sample',title:'Пример',created:n,due:'2026-12-30'}]});
-   sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage[k+'-news']='v62.10'}""");p.reload()
+   sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage[k+'-news']='v62.11'}""");p.reload()
   def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
   p.locator('#todayBody li[data-id=series]').wait_for(state='visible')
   base=state()
@@ -11001,14 +11133,14 @@ def run():
    c=b.new_context(viewport={'width':W,'height':Hg},device_scale_factor=2,has_touch=True,is_mobile=True,locale='ru',timezone_id='UTC',reduced_motion='reduce' if W==375 else 'no-preference',color_scheme='dark' if W==430 else 'light',service_workers='block')
    # Install a full synthetic fixture at document start, not while the onboarding editor
    # is opening/saving. A queued fixture is consumed once, so reload tests keep actual app state.
-   c.add_init_script("if(window===top){const q=sessionStorage.getItem('sova-test-fixture');if(q){localStorage.setItem('sova-sofia-v1',q);sessionStorage.removeItem('sova-test-fixture')}if(!localStorage.getItem('sova-sofia-v1')){localStorage.setItem('sova-sofia-v1',"+json.dumps(json.dumps({'day': '2026-12-25', 'diary': [{'id': 'safe', 'text': 'не трогать'}], 'dueMoved': '2026-12-25', 'energy': {}, 'evenings': [], 'feathers': 0, 'goals': [], 'gone': None, 'hunger': 80, 'jar': [], 'lastFed': 1798196400000, 'lastTick': 1798196400000, 'letters': [{'day': '2026-12-25', 'id': '6ngoqdy', 'kind': 'morning', 'read': False}], 'lib': {'books': [{'id': 'book', 'kind': 'paper', 'pages': 10, 'pos': 8, 'status': 'reading', 'title': 'Проба книги'}], 'key': 1, 'log': {}, 'logs': 3, 'norm': 10, 'shelves': 2, 'streak': 0}, 'lists': [{'color': 'var(--calm)', 'id': 't', 'name': 'Проверка'}], 'medals': {'read': [], 'tasks': [1, 3, 7]}, 'missed': [], 'offset': 0, 'onboarded': True, 'owlName': 'Филя', 'pantry': {'bug': 3, 'fish': 2, 'mouse': 2}, 'pause': None, 'pauseHint': 1798196400000, 'scarf': False, 'sick': None, 'since': 1798196400000, 'startDay': '2026-12-25', 'streak': 0, 'streakDay': None, 'tasks': [{'created': 1798196400000, 'done': False, 'id': 's0', 'list': 't', 'planned': '2026-12-25', 'steps': [], 'title': 'Первое'}, {'created': 1798196400000, 'done': False, 'id': 's1', 'list': 't', 'planned': '2026-12-25', 'steps': [], 'title': 'Последнее'}], 'today': {'energy': None, 'full': False, 'minimal': False, 'plan': None, 'seen': ['s0', 's1']}, 'toured': True, 'v': 7, 'week': {'due': 1798398000000, 'postponed': 0, 'score': []}, 'wins': []},ensure_ascii=False),ensure_ascii=False)+");localStorage.setItem('sova-sofia-v1-news','v62.10');sessionStorage.setItem('sova-browser','1')}}")
+   c.add_init_script("if(window===top){const q=sessionStorage.getItem('sova-test-fixture');if(q){localStorage.setItem('sova-sofia-v1',q);sessionStorage.removeItem('sova-test-fixture')}if(!localStorage.getItem('sova-sofia-v1')){localStorage.setItem('sova-sofia-v1',"+json.dumps(json.dumps({'day': '2026-12-25', 'diary': [{'id': 'safe', 'text': 'не трогать'}], 'dueMoved': '2026-12-25', 'energy': {}, 'evenings': [], 'feathers': 0, 'goals': [], 'gone': None, 'hunger': 80, 'jar': [], 'lastFed': 1798196400000, 'lastTick': 1798196400000, 'letters': [{'day': '2026-12-25', 'id': '6ngoqdy', 'kind': 'morning', 'read': False}], 'lib': {'books': [{'id': 'book', 'kind': 'paper', 'pages': 10, 'pos': 8, 'status': 'reading', 'title': 'Проба книги'}], 'key': 1, 'log': {}, 'logs': 3, 'norm': 10, 'shelves': 2, 'streak': 0}, 'lists': [{'color': 'var(--calm)', 'id': 't', 'name': 'Проверка'}], 'medals': {'read': [], 'tasks': [1, 3, 7]}, 'missed': [], 'offset': 0, 'onboarded': True, 'owlName': 'Филя', 'pantry': {'bug': 3, 'fish': 2, 'mouse': 2}, 'pause': None, 'pauseHint': 1798196400000, 'scarf': False, 'sick': None, 'since': 1798196400000, 'startDay': '2026-12-25', 'streak': 0, 'streakDay': None, 'tasks': [{'created': 1798196400000, 'done': False, 'id': 's0', 'list': 't', 'planned': '2026-12-25', 'steps': [], 'title': 'Первое'}, {'created': 1798196400000, 'done': False, 'id': 's1', 'list': 't', 'planned': '2026-12-25', 'steps': [], 'title': 'Последнее'}], 'today': {'energy': None, 'full': False, 'minimal': False, 'plan': None, 'seen': ['s0', 's1']}, 'toured': True, 'v': 7, 'week': {'due': 1798398000000, 'postponed': 0, 'score': []}, 'wins': []},ensure_ascii=False),ensure_ascii=False)+");localStorage.setItem('sova-sofia-v1-news','v62.11');sessionStorage.setItem('sova-browser','1')}}")
    p=c.new_page();p.set_default_timeout(10000);errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
    p.clock.set_fixed_time(datetime(2026,12,25,11,0,0,tzinfo=timezone.utc));p.goto('http://127.0.0.1:'+str(serv.server_port)+'/')
    room=p.frame_locator('#homeRoom')
    def data():return p.evaluate("k=>JSON.parse(localStorage.getItem(k))",KEY)
    def setup(h=36,sleep=False):
     p.clock.set_fixed_time(datetime(2026,12,25,2 if sleep else 11,0,0,tzinfo=timezone.utc))
-    p.evaluate("""([k,h])=>{let s=JSON.parse(localStorage.getItem(k)), day='2026-12-25';Object.assign(s,{offset:0,day,startDay:day,toured:true,onboarded:true,owlName:'Филя',sick:null,gone:null,pause:null,hunger:h,lastTick:Date.now(),lastFed:Date.now(),jar:[],pauseHint:Date.now(),pantry:{bug:3,fish:2,mouse:2},diary:[{id:'safe',text:'не трогать'}],lists:[{id:'t',name:'Проверка',color:'var(--calm)'}],tasks:['Первое','Последнее'].map((title,i)=>({id:'s'+i,list:'t',title,steps:[],done:false,planned:day,created:Date.now()})),medals:{tasks:[1,3,7],read:[]},lib:{key:1,norm:10,books:[{id:'book',title:'Проба книги',kind:'paper',status:'reading',pos:8,pages:10}],shelves:2,log:{},logs:3,streak:0}});sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage.setItem(k+'-news',location.href.includes('no-such')?'none':'v62.10');sessionStorage.setItem('sova-browser','1') }""",[KEY,h])
+    p.evaluate("""([k,h])=>{let s=JSON.parse(localStorage.getItem(k)), day='2026-12-25';Object.assign(s,{offset:0,day,startDay:day,toured:true,onboarded:true,owlName:'Филя',sick:null,gone:null,pause:null,hunger:h,lastTick:Date.now(),lastFed:Date.now(),jar:[],pauseHint:Date.now(),pantry:{bug:3,fish:2,mouse:2},diary:[{id:'safe',text:'не трогать'}],lists:[{id:'t',name:'Проверка',color:'var(--calm)'}],tasks:['Первое','Последнее'].map((title,i)=>({id:'s'+i,list:'t',title,steps:[],done:false,planned:day,created:Date.now()})),medals:{tasks:[1,3,7],read:[]},lib:{key:1,norm:10,books:[{id:'book',title:'Проба книги',kind:'paper',status:'reading',pos:8,pages:10}],shelves:2,log:{},logs:3,streak:0}});sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage.setItem(k+'-news',location.href.includes('no-such')?'none':'v62.11');sessionStorage.setItem('sova-browser','1') }""",[KEY,h])
     p.reload();n=p.locator('#newsOK')
     if n.is_visible():n.click()
     fr=p.locator('#homeRoom').element_handle().content_frame();pass
@@ -11178,8 +11310,8 @@ with sync_playwright() as pw:
  for w,h in [(375,667),(390,844),(430,932)]:
   b=pw.chromium.launch(executable_path=os.getenv('CHROME'))
   c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1,locale='ru',timezone_id='Europe/Moscow',color_scheme='light' if w==375 else 'dark',has_touch=True,is_mobile=True,service_workers='block');p=c.new_page();p.set_default_timeout(10000);p.clock.set_fixed_time(datetime.datetime(2026,12,24,10,tzinfo=datetime.timezone.utc));errs=[];p.on('pageerror',lambda e:errs.append(str(e)));p.goto(url)
-  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,pauseHint:Date.now(),owlName:'Проверка',decor:{yarn:true},feathers:77,startDay:d,owlFound:d,xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},lib:{key:1,norm:10,books:[{id:'book-test',title:'Книга для проверки',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.10'}""")
-  p.reload();f=p.locator('#homeRoom').element_handle().content_frame();f.locator('#roomYarn').wait_for();f.wait_for_function('route===3.3',timeout=15000);p.wait_for_timeout(2400)
+  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,pauseHint:Date.now(),owlName:'Проверка',decor:{yarn:true},feathers:77,startDay:d,owlFound:d,xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},lib:{key:1,norm:10,books:[{id:'book-test',title:'Книга для проверки',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.11'}""")
+  p.reload();f=p.locator('#homeRoom').element_handle().content_frame();f.locator('#roomYarn').wait_for();f.wait_for_function('route===3.3',timeout=15000);p.wait_for_timeout(2400);assert 'scale(-1 1)' in f.locator('#roomYarn').get_attribute('transform')
   def tap():
    fr=p.locator('#homeRoom').bounding_box();x,y,hit=f.locator('#yarnHomeHit').evaluate('(e)=>{let r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return [x,y,document.elementFromPoint(x,y)?.closest("#roomYarn")?.id]}');assert hit=='roomYarn';p.touchscreen.tap(fr['x']+x,fr['y']+y)
   def geom():return p.evaluate("""()=>{let q=s=>document.querySelector(s),box=e=>{let r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height,r.bottom]},b=q('#bubbleCopy'),dock=q('#dock'),rows=[...document.querySelectorAll('#todayBody .row')].map(box);return [box(q('#bubble')),box(q('#homeRoom')),rows,box(dock),getComputedStyle(q('#say')).fontSize,getComputedStyle(q('.rtitle')).fontSize,b.scrollHeight,b.clientHeight]}""")
@@ -11195,7 +11327,7 @@ with sync_playwright() as pw:
    moments=[[1.55,2.4,3.05],[1.5,2.2,2.8],[1.4,1.81,2.49]][v]
    for moment in moments:
     f.wait_for_function(f'yarnGame && now()-yarnGame.start>={moment}');g=observed();assert g['view']==a['view'] and g['cam']==a['cam']
-    if v==0:assert g['gaze'][0]>0 and g['gaze'][1]>0,(w,moment,g)
+    if v==0:assert g['gaze'][0]<0 and g['gaze'][1]>0,(w,moment,g)
     if v==2 and moment==1.81:assert g['ball'][3]<g['ears']-8 and g['ball'][1]>1 and g['ball'][0]>0 and g['ball'][2]<g['frame'][0] and g['gaze'][1]<-3 and g['thread']>.9,(w,g)
     if v==2 and moment==1.4:assert g['gaze'][1]<0,(w,g)
     if v==2 and moment==2.49:assert g['gaze'][1]>0,(w,g)

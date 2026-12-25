@@ -73,6 +73,7 @@
     const a=obtainFireAudio();fireSoundWanted=true;
     try{await a.play();return true}catch{fireSoundWanted=false;notifyFireSound();return false}
   }
+  const homeRoomSignature=()=>JSON.stringify([libOn(),libBooks(),S.lib?.logs,fireState(),S.goals,FRUITS.map(fruitCount),sillGoals().map(stageOf)]);
   function syncHomeRoom(){
     const frame=$('homeRoom');
     const active=view==='home'&&pane===0&&S.toured&&!tourOn;
@@ -86,12 +87,33 @@
     if($('care').parentNode!==host)host.appendChild($('care'));
     syncScenery();
     if(frame.hidden)return;
-    const sig=JSON.stringify([libOn(),libBooks(),S.lib?.logs,fireState(),S.goals,FRUITS.map(fruitCount),sillGoals().map(stageOf)]);
+    const sig=homeRoomSignature();
     window.SovaHome?.refresh?.();
     window.SovaHome?.wake?.();
     if(sig===roomSignature)return;
     roomSignature=sig;
     openHearth(null,true);
+  }
+  // Fireplace opens a read-only card. Only the explicit button consumes a log.
+  let roomFireFlight=null;
+  function hearthMenuState(){
+    const L=S.lib;
+    if(!L)return {days:0,stock:0,ready:false,lit:false,canThrow:false,note:'Задай норму чтения.'};
+    const lit=L.fireDay===today(),ready=!lit&&L.ready===today(),stock=L.logs||0;
+    return {days:L.streak||0,stock,ready,lit,canThrow:!lit&&(ready||stock>0),
+      note:lit?'Камин уже горит сегодня.':ready?'Полено за сегодняшнюю норму готово.':stock?'Одно полено из запаса поддержит серию.':L.norm?`До нормы чтения ${pg(Math.max(0,L.norm-readToday()))}.`:'Задай норму на день — камин будет гореть в дни чтения.'};
+  }
+  function hearthMenuThrow(){
+    const L=S.lib,m=hearthMenuState();if(!libOn()||!m.canThrow)return false;
+    const old={ready:L.ready,logs:L.logs,streak:L.streak,fireDay:L.fireDay},oldSig=homeRoomSignature();
+    // Same transitions as the original fireTap()/pileThrow(), without touching retired scene DOM.
+    if(m.ready)L.ready=null;else L.logs--;
+    fireFor(today());
+    if(!save()){Object.assign(L,old);return false}
+    const flight={stock:m.ready?0:m.stock};
+    if(roomSignature===oldSig&&window.SovaHome?.animateFireLog){roomSignature=homeRoomSignature();window.SovaHome.animateFireLog(flight)}else roomFireFlight=flight;
+    sayOverride=m.ready?(L.streak>1?`Пш-ш! Огонь разгорелся. Камин горит ${cnt(L.streak,'день','дня','дней')} подряд!`:'Пш-ш! Огонь разгорелся.'):`Полено из поленницы — в огонь. Камин горит ${cnt(L.streak,'день','дня','дней')}. В запасе ${L.logs}.`;
+    render();return true;
   }
   function openHearth(bookId,inline=false){
     if(!inline&&!libOn())return;
@@ -100,6 +122,7 @@
     if(!inline&&dialog.open)return;
     const books=libBooks(),plants=sillGoals(),keys=['mandarin','avocado','mango','lemon','cactus'];
     const crop=g=>({title:g.title,k:keys.indexOf(g.plant),label:PLANTS[g.plant]||'Растение'});
+    let yarnSceneReply=null;
     window[inline?'SovaHome':'SovaRoom']={
       get active(){return dialog.open&&(!inline||pane===0)},
       get graphicsVisible(){return !document.hidden&&!coveredScene(inline?null:$('hearthDialog'))},
@@ -115,13 +138,28 @@ get mood(){return $('scene').dataset.mood||'ok'},
         if(inline&&dialog.open&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();
       },
       dismissCare(){if(inline&&!$('care').hidden)closeCare()},
+      get taskStreak(){return S.streak||0},
+      get taskStreakState(){return lanternState()},
+      get taskStreakLabel(){return 'Серия дел: '+cnt(S.streak||0,'день','дня','дней')+'. Нажми, чтобы узнать подробнее.'},
+      taskStreakInfo(){if(inline&&dialog.open&&pane===0&&!tourOn&&!this.atWindow&&this.graphicsVisible)$('say').textContent=lanternTalk()},
       get scarf(){return !!S.scarf},
       get hasYarn(){return !!(inline&&S.decor?.yarn&&!S.pause&&!S.gone)},
       yarn(sceneMs=0){
         if(!this.hasYarn||!dialog.open||pane!==0||tourOn)return '';
         $('say').textContent=yarnPlay(sceneMs);
-        if(sceneMs)return ['sleep','sick','sulky'].includes(this.mood)?'nudge':'scene';
+        if(sceneMs){
+          const kind=['sleep','sick','sulky'].includes(this.mood)?'nudge':'scene';
+          yarnSceneReply=kind==='scene'?$('say').textContent:null;
+          return kind;
+        }
         return document.querySelector('.decor-yarn')?.classList.contains('roll')?'roll':'nudge';
+      },
+      // Speech only: the new clip calls this after its THIRD completed game.
+      // Keep the older v55 wording, without reviving the old tangle animation.
+      yarnAllPlayed(){
+        if(inline&&window.SovaHome===this&&dialog.open&&pane===0&&!tourOn&&!this.atWindow&&this.graphicsVisible&&this.hasYarn&&yarnSceneReply!==null&&$('say').textContent===yarnSceneReply)
+          $('say').textContent='Уууух, наигралась!';
+        yarnSceneReply=null;
       },
       get dark(){return !!S.lightsOff},
       get season(){return xmasOn(now())},
@@ -131,6 +169,9 @@ get mood(){return $('scene').dataset.mood||'ok'},
         const prev=S.lightsOff;S.lightsOff=!prev;
         if(!save()){S.lightsOff=prev;return}
         $('scene').dataset.lights=S.lightsOff?'0':'1';
+        // Same four replies as the original data-act="lights" interaction.
+        const sl=status().mood==='sleep';
+        $('say').textContent=S.lightsOff?(sl?'М-м… Спасибо. В темноте спится слаще.':'Гирлянда погасла. Нажми на неё ещё раз — зажжётся.'):(sl?'Ой… Кто зажёг свет? Я же сплю.':'Гирлянда горит. Так уютнее!');
         window.SovaHome?.refresh?.();window.SovaRoom?.refresh?.();
       },
       tree(){if(inline)openTree()},
@@ -140,7 +181,10 @@ get mood(){return $('scene').dataset.mood||'ok'},
       atWindow:false,
       windowState(on){this.atWindow=on;setDots();if(this.active){$('goalsSec').hidden=!on;$('todaySec').hidden=on}},
       inline,locked:!libOn(),
-      fire:fireState(),logs:S.lib?.logs||0,initial:books.findIndex(b=>b.id===bookId),
+      get fire(){return fireState()},get logs(){return S.lib?.logs||0},initial:books.findIndex(b=>b.id===bookId),
+      fireMenuState:hearthMenuState,
+      throwFireLog(){return this.active&&dialog.open&&!tourOn&&hearthMenuThrow()},
+      takeFireFlight(){if(!inline)return null;const p=roomFireFlight;roomFireFlight=null;return p},
       books:books.map((b,id)=>({id,key:b.id,name:b.title,author:b.author||'',state:['want','reading','done'].indexOf(b.status),page:b.pos||0,total:pagesOf(b),digital:b.kind!=='paper'})),
       archive:reachedGoals().map(g=>({...crop(g),date:new Date(g.doneAt).toLocaleDateString('ru-RU'),steps:goalSteps(g).map(x=>x.title)})),
       plants:plants.map(g=>({...crop(g),ready:stageOf(g)===4&&FRUITS.includes(g.plant)})),
