@@ -323,7 +323,10 @@ async def main():
         print('PASS exact v62.8 library, reading history, achievements, balance, yarn, ornaments and pre-upgrade backup survive offline update')
         await uc.close()
         await b.close()
-asyncio.run(main())
+if __name__=='__main__':
+    import sys,subprocess
+    subprocess.run([sys.executable,'tests/skip-date.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
+    asyncio.run(main())
 
 
 if os.path.exists('candidate.sha') and open('candidate.sha').read().strip()=='6fd23906cc4635ba0ee155098d5e2a1bed2d2c62':
@@ -347,6 +350,6 @@ subprocess.run([sys.executable,'tests/yarn-scenes.py'],check=True)
 
 subprocess.run([sys.executable,'tests/recurrence.py'],check=True)
 
-for test in ['ui-layout.py','jar-ui.py','skip-date.py']:
+for test in ['ui-layout.py','jar-ui.py']:
     subprocess.run([sys.executable,'tests/'+test],check=True,
         env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/','EVIDENCE':'/tmp'})

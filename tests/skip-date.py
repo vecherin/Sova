@@ -19,8 +19,17 @@ with sync_playwright() as pw:
   def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
   base=state()
   def task(i='series'):return next(x for x in state()['tasks'] if x['id']==i)
+  # Mobile taps can be delivered asynchronously; keep all exact-state assertions.
+  # Failure diagnostics contain synthetic ids only. No force-click or DOM activation.
+  def expect_skipped():
+   try:p.wait_for_function("()=>(JSON.parse(localStorage['sova-sofia-v1']).tasks.find(t=>t.id==='series').skippedDates||[]).includes('2026-12-25')",timeout=3500)
+   except Exception:
+    print('TOUCH TRACE',p.evaluate('window.skipTrace'),flush=True);raise
+  def trace():
+   p.evaluate("""()=>{window.skipTrace=[];for(const ev of ['pointerdown','pointerup','pointercancel','click','touchend'])document.addEventListener(ev,e=>{if(window.skipTrace.length>80)window.skipTrace.shift();window.skipTrace.push([ev,e.target.tagName,e.target.closest('[data-act]')?.dataset.act,e.target.closest('li')?.dataset.id,e.target.closest('.repeat-tray')?.inert,e.defaultPrevented,document.activeElement?.outerHTML.slice(0,125),Math.round(performance.now())])},true)}""")
+  trace()
   def verify_skip():
-   s=state();want=copy.deepcopy(base['tasks']);want[0]['planned']=None;want[0]['skippedDates']=['2026-12-25']
+   expect_skipped();s=state();want=copy.deepcopy(base['tasks']);want[0]['planned']=None;want[0]['skippedDates']=['2026-12-25']
    assert s['tasks']==want,(s['tasks'],want)
    for k in ['goals','rest','wins','missed','feathers','medals','jar','streak','lib']:
     assert s.get(k)==base.get(k),(k,s.get(k),base.get(k))
@@ -38,15 +47,15 @@ with sync_playwright() as pw:
   swipe(-145);assert rows.locator('.repeat-tray').is_visible() and task()==base['tasks'][0]
   rows.locator('[data-act=skipDate]').tap();verify_skip()
   p.wait_for_function('!!navigator.serviceWorker.controller');c.set_offline(True);p.reload();verify_skip()
-  p.locator('.day-skips summary').tap();p.locator('[data-act=restoreDate]').tap();assert state()['tasks']==base['tasks']
+  p.locator('.day-skips summary').tap();p.locator('[data-act=restoreDate]').tap();rows.wait_for();assert state()['tasks']==base['tasks']
   # Visible equivalent: open task without swiping, remove today then restore.
   rows.locator('.rbody').tap();p.locator('[data-ed=skipDate]').tap();verify_skip()
-  p.locator('[data-act=restoreDate]').tap();assert state()['tasks']==base['tasks']
+  p.locator('[data-act=restoreDate]').tap();rows.wait_for();assert state()['tasks']==base['tasks']
   # Manual once-off retains its existing leftward tomorrow action; no skip exposed.
   assert not p.locator('#todayBody li[data-id=manual] [data-act=skipDate]').count()
   swipe(-135,i='manual');assert task('manual')['planned']=='2026-12-26'
   # Skip again then move through Saturday/Sunday to Monday.
-  swipe(-150);rows.locator('[data-act=skipDate]').tap()
+  swipe(-150);rows.locator('[data-act=skipDate]').tap();expect_skipped()
   for d,visible in [(26,False),(27,False),(28,True)]:
    p.clock.set_fixed_time(day(d));p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
    assert rows.is_visible()==visible,(d,task())
