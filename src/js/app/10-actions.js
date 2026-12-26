@@ -151,20 +151,6 @@
     else if(a==='buy'){buy(b.dataset.food)}
     else if(a==='mars'){marsPoke();return}
     else if(a==='bell'){marsBell();return}
-    else if(a==='door'){if(!DEMO.render)return openHomeLibrary();S.doorNew=false;return go('hall')}
-    else if(a==='lockedDoor'){$('hallSay').textContent=pick(['Заперто. Ключ — у Марса в лавке.','Дёргаю ручку… заперто. Марс говорит, там пыльно.','За этой дверью тихо. Ключ — у Марса.']);return}
-    else if(a==='outside'){$('hallSay').textContent=pick(['Дверь на улицу. Погуляем, когда потеплеет?','За дверью — сад и тропинка. Сова пока домоседка.']);return}
-    else if(a==='xmasTree'){$('hallSay').textContent=pick(['Ёлка! Пахнет хвоей и мандаринами.','Скоро Новый год! Как нарядим ёлку?','Огоньки мигают — как звёзды за окном.']);openTree();return}
-    else if(a==='wardrobe'){$('hallSay').textContent=pick(['Пальто, шляпа и шарф прежнего хозяина. Марс их бережёт.','Сапоги у двери — на случай дождя.']);return}
-    else if(a==='fire'){libOwlArrive();return fireTap()}
-    else if(a==='woodpile'){const n=S.lib.logs||0;libSayNow=n?`В поленнице ${cnt(n,'полено','полена','поленьев')}. Они спасут камин в день без чтения.`:'Поленница пустая. Прочитаешь на половину нормы больше — появится полено про запас.';return render()}
-    else if(a==='libOwl'&&!libOwlHere()){libOwlArrive();return}
-    else if(a==='libOwl'){libSayNow=status().mood==='sleep'?'Хр-р… (сова спит над книжкой)':LIB_OWL[libOwlN++%LIB_OWL.length];return render()}
-    else if(a==='portrait'){libSayNow='Это прежний хозяин дома, старый филин-книжник. Марс говорит, он прочитал все книги в городе.';return render()}
-    else if(a==='bookNew'){setTimeout(libOwlArrive,900);return libSheet('new')}
-    else if(a==='book'){setTimeout(libOwlArrive,900);return libSheet('book',id)}
-    else if(a==='bookLog'){return openHomeProgress(id)}
-    else if(a==='normSet'){setTimeout(libOwlArrive,900);return libSheet('norm')}
     else if(a==='feed'){return openCare(true)}
     else if(a==='goal'){return openGoal(id)}
     else if(a==='plant'){return startPlant()}

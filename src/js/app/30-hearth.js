@@ -43,7 +43,6 @@
     // Pause inactive classic panes separately; unpark only when their parent is visible.
     const allPark=sleep||view!=='home'||!frame.hidden;
     for(const [id,index] of [['paneWin',1],['paneShop',2]])parkScene($(id),allPark||pane!==index);
-    parkScene($('hallScene'),sleep||view!=='hall');
     window.SovaHome?.wake?.();
     if(faceLater&&!sleep)queueFaceCheck();
   }

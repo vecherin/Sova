@@ -17,7 +17,7 @@
   $('treeSheet').addEventListener('click',e=>{
     if(e.target===$('treeSheet'))return closeTree();
     const m=e.target.closest('[data-gm]');
-    if(m){S.xmas.mode=m.dataset.gm;save();render();$('hallSay').textContent=m.dataset.gm==='off'?'Отдохните, огоньки.':pick(['Красота!','Ух-ху, как сверкает!','Так уютнее.']);return openTree()}
+    if(m){S.xmas.mode=m.dataset.gm;save();render();if(view==='home'&&pane===0)$('say').textContent=m.dataset.gm==='off'?'Отдохните, огоньки.':pick(['Красота!','Ух-ху, как сверкает!','Так уютнее.']);return openTree()}
     const b=e.target.closest('[data-tr]');if(!b)return;const k=b.dataset.tr;
     if(k==='close')return closeTree();
     if(k==='shop'){closeTree();return go('shop')}

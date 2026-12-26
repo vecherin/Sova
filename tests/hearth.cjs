@@ -6,8 +6,9 @@ const run=new Function('require',fs.readFileSync('tests/fruit-check.cjs','utf8')
 const html=fs.readFileSync('dist/sofia/index.html','utf8'),js=fs.readFileSync('dist/sofia/app.js','utf8');
 const scene=html.split('<template id="hearthTemplate">')[1].split('</template>')[0].replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&');
 for(const [,script] of scene.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(script);
-assert.ok(!/id="(?:hearthDialog|hearthFrame)"/.test(html));
+assert.ok(!/id="(?:hearthDialog|hearthFrame|v-hall|v-library|hallSay|libScene)"/.test(html));
 assert.ok(!js.includes('SovaRoom')&&!scene.includes('SovaRoom'));
+assert.ok(!/hallScene|hallSay|libScene|libDots|libPager|renderLibrary\(/.test(js));
 assert.ok(html.includes('id="homeRoom"')&&scene.includes('id="fireMenu"'));
 run('dist/sofia',`
  S.toured=S.onboarded=true; S.owlName='Филя'; S.lib=null; render();
