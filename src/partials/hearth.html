@@ -739,6 +739,9 @@ function clockTick(){
  if(running)clockTimeout=setTimeout(clockTick,Math.max(30,1000-(elapsed+Math.max(0,Date.now()-since))%1000+12))
 }
 function syncMotion(){
+ // Feeding must clear the hunger cue even when graphics are parked or motion is reduced.
+ // A parked frame may not draw again immediately, so never retain a stale visible mouse.
+ if(!mealThinking())style('mealThought','display','none')
  const paused=!roomCanRun(),park=paused||!roomSceneVisible
  if(paused!==graphicsPaused){
   graphicsPaused=paused
@@ -867,6 +870,7 @@ function emotionalPose(mood,t,reduce,standing){
  }
  return q
 }
+function mealThinking(){const mood=bridge.mood||'ok',nap=mood==='sleep'&amp;&amp;!reading&amp;&amp;!book;return (reading?bridge.readingMouseThought:(bridge.mouseThought||mood==='hungry'))&amp;&amp;mood!=='trip'&amp;&amp;!nap}
 function frame(){
  raf=null
  if(!roomCanRun()||!roomSceneVisible){prev=0;return}
@@ -932,7 +936,7 @@ function frame(){
  const x=290-5*stretch-15*land-65*travel+standingOffset*travel+stride*6-22*peek+6*tap*look-q.flight*85
  const ground=414+87*land+94*travel-(reading?21*(1-land)*(1-settle)+3*stretch:0)
  const y=ground-49*footfall-6*peek-q.hop-q.fly
- const thinking=(reading?bridge.readingMouseThought:(bridge.mouseThought||mood==='hungry'))&amp;&amp;!away&amp;&amp;!nap
+ const thinking=mealThinking()
  style('mealThought','display',thinking?'':'none')
  if(thinking)tr('mealThought',move(x-79*s,Math.max(stage.viewBox.baseVal.y+42,y-195*s)+(reduce?0:3*sin(t*2))))
  tr('birdShadow',move(x,ground-2,s*(1-.33*footfall),s))
