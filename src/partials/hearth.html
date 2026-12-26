@@ -1079,7 +1079,6 @@ document.addEventListener('click',interactionWake);motion.addEventListener('chan
 document.addEventListener('visibilitychange',wake)
 new MutationObserver(wake).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']})
 bridge.wake=wake
-bridge.reactWake=interactionWake
 // Use the original fire animation durations (560 ms flight, 1.5 s flare),
 // with a log copied from the modern room's own basket; no persistent flags.
 function showFireFlight(flight){

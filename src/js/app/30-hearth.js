@@ -1,8 +1,8 @@
   // The room is a view. Only the planner owns persistent data and rewards.
-  let classicRoom=false,roomSignature='',roomBookAfterProgress=null,roomBookRequest=false,roomProgressRequest=null,roomCalendarRequest=null;
+  let roomSignature='',roomBookAfterProgress=null,roomBookRequest=false,roomProgressRequest=null,roomCalendarRequest=null;
   function openHomeLibrary(full=false){
     if(!libOn())return go('shop');
-    roomBookRequest=full?'full':'shelf';classicRoom=false;
+    roomBookRequest=full?'full':'shelf';
     if(view!=='home')go('home');else if(pane!==0)showPane(0);else render();
     if(window.SovaHome?.showBookcase&&$('homeRoom').contentWindow?.document?.readyState==='complete'){
       roomBookRequest=false;window.SovaHome.showBookcase(full);
@@ -10,19 +10,19 @@
   }
   function openHomeReading(bookId){
     if(view!=='home')go('home');if(pane!==0)showPane(0);
-    classicRoom=false;render();
+    render();
     if(window.SovaHome?.startBook&&window.SovaHome.startBook(bookId))return;
     openHearth(bookId,true);
   }
   function openHomeProgress(bookId){
-    roomProgressRequest=bookId;classicRoom=false;
+    roomProgressRequest=bookId;
     if(view!=='home')go('home');else if(pane!==0)showPane(0);else render();
     if(window.SovaHome?.showProgress&&$('homeRoom').contentWindow?.document?.readyState==='complete'){
       if(window.SovaHome.showProgress(bookId))roomProgressRequest=null;
     }
   }
   function openHomeHistory(bookId){
-    roomCalendarRequest=bookId;classicRoom=false;
+    roomCalendarRequest=bookId;
     if(view!=='home')go('home');else if(pane!==0)showPane(0);else render();
     if(window.SovaHome?.showHistoryFor&&$('homeRoom').contentWindow?.document?.readyState==='complete'){
       if(window.SovaHome.showHistoryFor(bookId))roomCalendarRequest=null;
@@ -77,8 +77,7 @@
   function syncHomeRoom(){
     const frame=$('homeRoom');
     const active=view==='home'&&pane===0&&S.toured&&!tourOn;
-    $('hearthLaunch').hidden=!active||!classicRoom;
-    frame.hidden=!active||classicRoom;
+    frame.hidden=!active;
     $('homeWallet').hidden=frame.hidden;
     $('homeLeaves').textContent=Math.round(S.feathers);
     $('homeWallet').setAttribute('aria-label','Листья · '+Math.round(S.feathers)+'. Открыть лавку');
@@ -252,4 +251,3 @@ get mood(){return $('scene').dataset.mood||'ok'},
     frame.srcdoc=$('hearthTemplate').content.textContent;
     dialog.showModal();
   }
-  $('hearthLaunch').onclick=()=>{classicRoom=false;lastKey='';render()};

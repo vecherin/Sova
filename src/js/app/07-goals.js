@@ -178,7 +178,7 @@
     syncHomeRoom();
     paneEnter=false;
   }
-  function setDots(){document.querySelectorAll('.rdot').forEach(d=>{const on=+d.dataset.pane===(pane===0&&window.SovaHome?.atWindow?1:pane);d.classList.toggle('on',on);on?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current')});const gt=$('goalsThing');if(gt){view==='home'&&pane===1?gt.setAttribute('aria-current','page'):gt.removeAttribute('aria-current')}}
+  function setDots(){document.querySelectorAll('.rdot').forEach(d=>{const on=+d.dataset.pane===(pane===0&&window.SovaHome?.atWindow?1:pane);d.classList.toggle('on',on);on?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current')})}
   let paneLock=0;
   function showPane(i,smooth){const p=$('pager'),was=pane;pane=i;if(was!==i&&i===2)paneEnter=true;paneLock=Date.now()+700;setDots();if(i)closeCareSafe();if(was!==i||i===2)paneUI();if(!i&&was!==i)setTimeout(faceCheck,500);
     p.scrollTo({left:panePos(i)*p.clientWidth,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'})}
@@ -188,7 +188,7 @@
   $('pager').addEventListener('scroll',()=>{if(Date.now()>paneLock)paneSync();clearTimeout(paneT);paneT=setTimeout(paneSync,160)},{passive:true});
   $('roomDots').addEventListener('click',e=>{const b=e.target.closest('.rdot');if(!b)return;
     const dest=+b.dataset.pane,room=window.SovaHome;
-    if(room?.visitWindow&&!classicRoom&&dest!==2){
+    if(room?.visitWindow&&dest!==2){
       if(pane!==0)showPane(0,true);
       window.SovaHome?.visitWindow?.(dest===1)
     }else{if(room?.atWindow)room.visitWindow(false);showPane(dest,true)}});

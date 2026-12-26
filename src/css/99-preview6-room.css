@@ -34,10 +34,6 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
 
 #v-home>.top{flex-wrap:nowrap;gap:5px}
 
-.swipeGuide{position:relative;text-align:center;margin:8px auto 2px;width:210px;max-width:100%;font-size:13px;font-weight:700;color:var(--muted);padding-bottom:12px}
-.swipeGuide:after{content:'';position:absolute;bottom:2px;left:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px #dca75444}
-@media(prefers-reduced-motion:no-preference){.swipeGuide:after{animation:swipeLesson 4s ease-in-out 2}}
-@keyframes swipeLesson{0%,44%,55%,100%{transform:translateX(0)}18%,30%{transform:translateX(-65px)}70%,84%{transform:translateX(65px)}}
 #scene .bubble::before{pointer-events:none}
 #roomDots{position:relative;z-index:2}
 /* Hidden classic-room SVG has explicit pointer-events:stroke on its old garland.

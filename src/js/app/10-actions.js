@@ -166,7 +166,6 @@
     else if(a==='book'){setTimeout(libOwlArrive,900);return libSheet('book',id)}
     else if(a==='bookLog'){return openHomeProgress(id)}
     else if(a==='normSet'){setTimeout(libOwlArrive,900);return libSheet('norm')}
-    else if(a==='owlNote'){return go('library')}
     else if(a==='yarn'){if(view!=='home'||pane!==0)return;$('say').textContent=yarnPlay();return}
     else if(a==='shelf'){const bs=myBooks(),r=bs.find(b=>b.status==='reading');sayOverride=!bs.length?(libOn()?'Полочка пока пустая. Здесь будут книги, которые ты читаешь, — их ставим в библиотеке.':'Полочка пока пустая.'):r?`Ты сейчас читаешь «${short(r.title,26)}». Мне тоже интересно!`:`На полочке ${cnt(bs.length,'книга','книги','книг')}. Остальные — в библиотеке.`}
     else if(a==='feed'){return openCare(true)}
