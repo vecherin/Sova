@@ -10355,7 +10355,7 @@ def run():
     for _ in range(70):
      if fr.evaluate(visible):break
      p.clock.run_for(100)
-    assert fr.evaluate(visible),'both eyes never became visible within 7 seconds of application time' 
+    assert fr.evaluate(visible),'both eyes never became visible within 7 seconds of application time'
     # Hold the already visible animation in the same frame while taking the screenshot and
     # measuring both eyes. Sequential DOM reads on a moving head give mismatched coordinates.
     fbox=p.locator('#homeRoom').bounding_box()
