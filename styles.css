@@ -182,8 +182,6 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 @keyframes rise{0%{transform:translateY(8px);opacity:0}20%{opacity:1;transform:translateY(0)}100%{transform:translateY(-14px);opacity:0}}
 @keyframes bulb{0%,100%{opacity:.75}50%{opacity:1}}
 @keyframes halo{0%,100%{opacity:.35}50%{opacity:.6}}
-@keyframes flick{0%,100%{transform:scale(1,1) rotate(-2deg)}30%{transform:scale(.92,1.08) rotate(2deg)}60%{transform:scale(1.04,.95) rotate(-1deg)}}
-@keyframes steam{0%{transform:translateY(4px);opacity:0}30%{opacity:.7}100%{transform:translateY(-10px);opacity:0}}
 @keyframes munch{0%{transform:translate(70px,-60px) scale(1.3);opacity:0}20%{opacity:1}70%{transform:translate(0,0) scale(.9);opacity:1}100%{transform:translate(0,0) scale(0);opacity:0}}
 @keyframes careIn{from{opacity:0;transform:scale(.97)}}
 @keyframes peekRise{0%{transform:rotate(40deg) translateY(30px)}60%{transform:rotate(12deg)}100%{transform:rotate(18deg)}}
@@ -223,7 +221,6 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .jar.new .jar-glow{animation:jarNew 1.6s ease}
 .jar.new .fly:last-child{animation:flyIn 1.4s ease-out}
 @keyframes fly{0%{transform:translate(0,0);opacity:.55}50%{opacity:1}100%{transform:translate(2.5px,-3px);opacity:.75}}
-@keyframes flyIn{0%{transform:translate(-40px,-50px);opacity:0}30%{opacity:1}100%{transform:none}}
 @keyframes jarNew{0%,100%{opacity:.35}35%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.jar .fly{animation:none}}
 
@@ -320,14 +317,11 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .room .decor-shelf{display:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .scene[data-shelf="1"] .room .decor-shelf{display:inline}
 @keyframes mBreath{50%{transform:scale(1.012,1.022)}}
-@keyframes mTilt{0%,38%,62%,100%{transform:rotate(0)}45%,55%{transform:rotate(-3.5deg)}}
-@keyframes mTail{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg)}}
 @keyframes mBlink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
 @keyframes mPurr{50%{transform:rotate(3deg) translateY(1.5px)}}
 @keyframes mShrug{30%{transform:rotate(-5deg)}70%{transform:rotate(4deg)}}
 @keyframes mHeart{0%{opacity:0;transform:translateY(8px)}25%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
 @keyframes flickBig{0%,100%{transform:scale(1.25,1.3) rotate(-2deg)}50%{transform:scale(1.15,1.42) rotate(2deg)}}
-@keyframes spark{0%,100%{opacity:.2;transform:scale(.5)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
 @keyframes litUp{0%{opacity:0}40%{opacity:1}}
 @keyframes flickLow{0%,100%{transform:scale(.72,.7)}50%{transform:scale(.6,.84) rotate(3deg)}}
 @media (prefers-reduced-motion:reduce){.m-bob,.m-head,.m-tail,.m-eye,.bell-b,.scene.mars-purr .m-head,.scene.mars-purr .m-heart,.scene.mars-shrug .m-head,.scene[data-streak="wait"] .lantern .flame,.scene[data-streak="full"] .lantern .flame,.scene[data-streak="full"] .lantern .spark path,.scene.lantern-lit .lantern .lit{animation:none}
@@ -597,7 +591,6 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 @keyframes zfloat{0%{transform:translate(0,4px);opacity:0}30%{opacity:1}100%{transform:translate(6px,-10px);opacity:0}}
 @keyframes drip{0%{transform:translateY(0);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateY(18px);opacity:0}}
 @keyframes rain{0%{transform:translateY(-4px);opacity:0}30%{opacity:1}100%{transform:translateY(14px);opacity:0}}
-@keyframes twinkle{0%,100%{opacity:.35}50%{opacity:1}}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 /* one-off acts */
 @keyframes twitchL{30%{rotate:-16deg}60%{rotate:7deg}}
@@ -836,59 +829,20 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .dentry .dpen{flex:none;width:18px;height:18px;margin-top:2px;color:var(--muted);opacity:.7}
 .dhint{margin:10px 4px 0}
 
-/* ---------- v55: the round door, the hall, the library ---------- */
+/* Shared library forms, rewards, legacy owl door, and tree controls. */
 .room .hobbit-door{display:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .scene[data-door="1"] .room .hobbit-door{display:inline}
 .hobbit-door .door-shine{opacity:0}
 .scene[data-door-new="1"] .hobbit-door .door-shine{animation:doorShine 1.8s ease-in-out infinite}
 @keyframes doorShine{0%,100%{opacity:0}50%{opacity:1}}
-.xscene{flex-shrink:0}
-.xscene .bubble{margin-top:12px;cursor:default}
-.hall-door{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.hall-door .door-glow{animation:doorShine 2.6s ease-in-out infinite}
-.hall-night{display:none}
-.xscene[data-night="1"] .hall-night{display:inline}
-/* the fireplace: out — cold logs; ember — a red glow; lit — flames; .blaze — a flare after a log; .throw — the log flies in */
-.lib-scene .hearth,.lib-scene .woodpile,.lib-scene .lib-owl,.lib-scene .portrait,.lib-scene .spine{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.lib-scene .flames,.lib-scene .embers,.lib-scene .ready-log{display:none}
-.lib-scene[data-fire="lit"] .flames,.lib-scene[data-fire="ember"] .embers,.lib-scene[data-ready="1"] .ready-log,.lib-scene.throw .ready-log{display:inline}
-.lib-scene .flames path{transform-box:fill-box;transform-origin:50% 100%;animation:flick 1.4s ease-in-out infinite alternate}
-.lib-scene .flames path:nth-child(2){animation-duration:1.1s;animation-delay:-.4s}
-.lib-scene .flames path:nth-child(3){animation-duration:1.25s;animation-delay:-.8s}
-.lib-scene .flames path:nth-child(4){animation-duration:.9s}
-.lib-scene .embers circle{animation:glow 2.2s ease-in-out infinite alternate}
-.lib-scene .embers circle:nth-child(2n){animation-delay:-1s}
-.lib-scene[data-ready="1"] .ready-log{animation:readyPulse 1.6s ease-in-out infinite}
-.lib-scene .ready-log{transform-box:fill-box;transform-origin:center}
-.lib-scene.throw .ready-log{animation:throwLog .56s cubic-bezier(.4,0,.7,1) forwards}
-.lib-scene.blaze .flames{transform-box:fill-box;transform-origin:50% 100%;animation:blaze 1.3s ease-out}
 @keyframes flick{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(.94,1.06) skewX(2deg)}100%{transform:scale(1.04,.93) skewX(-2deg)}}
 @keyframes glow{from{opacity:.45}to{opacity:1}}
-@keyframes readyPulse{0%,100%{opacity:1}50%{opacity:.75}}
-@keyframes throwLog{0%{transform:none;opacity:1}60%{transform:translate(-30px,-16px) rotate(-30deg);opacity:1}100%{transform:translate(-40px,-2px) rotate(-50deg) scale(.7);opacity:0}}
-@keyframes blaze{0%{transform:scale(1)}25%{transform:scale(1.35,1.5)}100%{transform:scale(1)}}
-/* the rocking chair rocks; at night the owl dozes over her book */
-.lib-scene .rocker{transform-box:fill-box;transform-origin:50% 100%;animation:rock 4.2s ease-in-out infinite}
-@keyframes rock{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
-.lib-scene .lowl-shut,.lib-scene .lowl-z{display:none}
-.lib-scene[data-sleep="1"] .lowl-shut,.lib-scene[data-sleep="1"] .lowl-z{display:inline}
-.lib-scene[data-sleep="1"] .lowl-eyes{display:none}
-.lib-scene[data-sleep="1"] .rocker{animation-duration:7s}
-@media (prefers-reduced-motion:reduce){.lib-scene *,.hobbit-door *,.hall-door *{animation:none!important}}
-/* reading today, the books */
-.lib-norm{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
-.lib-norm-top{display:flex;align-items:baseline;gap:6px}
-.lib-norm-top b{font-family:var(--display);font-size:20px}
-.lib-norm-top span{color:var(--muted);font-weight:700}
-.lib-norm-top .link{margin-left:auto}
-.lib-norm .note{margin:0}
+@media (prefers-reduced-motion:reduce){.hobbit-door *{animation:none!important}}
 .pbar{display:block;height:7px;border-radius:99px;background:var(--line);overflow:hidden}
 .pbar b{display:block;height:100%;background:var(--accent);border-radius:99px}
 .brow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:10px 12px}
 .brow .rbody{display:flex;flex-direction:column;gap:5px;text-align:left;background:none;border:0;padding:0;min-width:0;color:var(--ink)}
 .brow .pbar{height:5px;margin-top:2px}
-.bspine{width:9px;height:36px;border-radius:2px;display:block}
-.lib-add{margin-top:8px;width:100%}
 .lib-form{display:flex;flex-direction:column;gap:12px}
 .lib-form label{display:flex;flex-direction:column;gap:6px;font-weight:800;font-size:14px}
 .lib-form input{font:inherit;font-weight:600;font-size:16px;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
@@ -904,52 +858,8 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .medal svg{width:100%;max-width:46px;height:auto}
 .medal span{font-size:11px;font-weight:800;color:var(--ink)}
 .medal.off span{color:var(--muted);font-weight:700}
-/* v56: the library and the hall fill the screen like the owl's room: no title, the way back is a chip on the picture */
-.xpage{padding-top:0}
-.xscene{position:relative}
-.xscene .hud .hud-chip svg{width:16px;height:16px}
-.xscene .hud .hud-chip{font-size:15px;padding:0 12px}
-.xscene .hud .hud-chip+.hud-chip{margin-left:auto}
-.lib-scene .firelight{opacity:0}
-.lib-scene[data-fire="lit"] .firelight{opacity:1;animation:fireLight 2.6s ease-in-out infinite}
-.lib-scene[data-fire="ember"] .firelight{opacity:.35}
-.lib-scene .owl-lit{opacity:0}
-.lib-scene[data-fire="lit"] .owl-lit{opacity:1;animation:fireLight 2.6s ease-in-out infinite}
 @keyframes fireLight{0%,100%{opacity:1}30%{opacity:.78}55%{opacity:.95}75%{opacity:.82}}
-.lib-scene .sparks{display:none}
-.lib-scene[data-fire="lit"] .sparks{display:inline}
-.lib-scene .sparks circle{transform-box:fill-box;animation:spark 2.4s ease-out infinite;opacity:0}
-.lib-scene .sparks circle:nth-child(2){animation-delay:.6s}
-.lib-scene .sparks circle:nth-child(3){animation-delay:1.2s}
-.lib-scene .sparks circle:nth-child(4){animation-delay:1.8s}
 @keyframes spark{0%{transform:none;opacity:0}15%{opacity:1}100%{transform:translate(6px,-70px);opacity:0}}
-.hall-scene .hall-locked,.hall-scene .hall-out,.hall-scene .hall-wardrobe{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.hall-scene .door-light{animation:doorShine 3s ease-in-out infinite}
-.xscene[data-night="1"] .hall-sky{display:none}
-.xscene:not([data-night="1"]) .hall-night{display:none}
-@media (prefers-reduced-motion:reduce){.hall-scene *{animation:none!important}}
-.xscene>.hud{z-index:3}
-/* v57: the bookcase screen — shelves scroll like a feed; books stand as in life: tall, thin, the title from the bottom up */
-.bookcase{aspect-ratio:360/290;background:linear-gradient(var(--wall),var(--wall2));overflow:hidden}
-.bc-frame{position:absolute;left:5%;right:5%;top:9%;bottom:0;border:10px solid var(--wood-dark);border-bottom:0;border-radius:46% 46% 0 0/18% 18% 0 0;background:color-mix(in srgb,var(--wood) 55%,#2A1A10);box-shadow:inset 0 12px 24px -10px rgba(0,0,0,.45)}
-.bc-scroll{position:absolute;inset:16px 0 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:y proximity;touch-action:pan-y}
-.bc-scroll::-webkit-scrollbar{display:none}
-.bc-shelf{position:relative;height:150px;display:flex;align-items:flex-end;gap:2px;padding:0 12px;scroll-snap-align:start;border-bottom:9px solid var(--wood-dark);box-shadow:0 6px 8px -6px rgba(0,0,0,.5);overflow:hidden}
-.bc-shelf+.bc-shelf{margin-top:2px}
-.bk{flex:none;border:0;padding:0;margin:0;border-radius:3px 3px 1px 1px;position:relative;color:#FFFBF2;box-shadow:inset 2px 0 0 rgba(255,255,255,.14),inset -2px 0 0 rgba(0,0,0,.16);-webkit-tap-highlight-color:transparent;overflow:hidden;cursor:pointer}
-.bk::before,.bk::after{content:"";position:absolute;left:0;right:0;height:2px;background:rgba(255,251,242,.45)}
-.bk::before{top:8px}.bk::after{bottom:10px}
-.bk span{position:absolute;inset:16px 0 16px;writing-mode:vertical-rl;transform:rotate(180deg);font:800 10px/1 Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:flex-start}
-.bk.thin span{display:none}
-.bk .rb{position:absolute;top:0;right:2px;width:5px;height:20px;background:#C9553F;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
-.bk.reading span{top:26px}
-.bk:active{transform:translateY(-4px)}
-.bc-empty{align-self:center;margin:auto;color:#FFFBF2;opacity:.6;font-weight:800;font-size:13px}
-.bc-shelf.old{align-items:flex-end;justify-content:space-between}
-.bc-shelf.old svg{width:58%;height:auto;opacity:.85}
-.bc-old{align-self:center;color:#FFFBF2;opacity:.65;font-weight:800;font-size:12px;text-align:right}
-.bc-hint{position:absolute;right:10px;bottom:6px;font-size:11px;font-weight:800;color:#FFFBF2;opacity:.55;pointer-events:none}
-/* v58: quotes and thoughts for a book */
 #libSheet textarea{font:inherit;font-weight:600;font-size:16px;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);resize:vertical}
 .notes{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
 .notes li{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
@@ -958,64 +868,15 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .nmeta{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);font-weight:700}
 .nmeta span{margin-right:auto}
 #libSheet .actions{display:flex;flex-direction:column;gap:8px;margin:8px 0}
-
-/* v58: the log goes in with a flash, a flare and sparks; a fresh norm drops the log on the hearth with a bounce */
-.lib-scene .burst circle{opacity:0;transform-box:fill-box;transform-origin:center}
-.lib-scene.blaze .burst circle{animation:burst 1.3s cubic-bezier(.2,.7,.4,1) both}
-@keyframes burst{0%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
-.lib-scene .fire-flash{opacity:0}
-.lib-scene.blaze .fire-flash{animation:flash 1.2s ease-out}
 @keyframes flash{0%{opacity:0}12%{opacity:.42}100%{opacity:0}}
-.lib-scene.blaze .flames{animation:blaze 1.4s cubic-bezier(.2,.9,.3,1)}
-@keyframes blaze{0%{transform:scale(1)}18%{transform:scale(1.5,1.9)}45%{transform:scale(1.25,1.4)}100%{transform:scale(1)}}
-.lib-scene.blaze .owl-lit,.lib-scene.blaze .firelight{animation:litFlare 1.4s ease-out}
-@keyframes litFlare{0%{opacity:1}15%{opacity:1;filter:brightness(1.6)}100%{opacity:1}}
-.lib-scene.throw .ready-log{animation:throwArc .6s cubic-bezier(.45,0,.6,1) forwards}
-@keyframes throwArc{0%{transform:none;opacity:1}45%{transform:translate(-40px,-50px) rotate(-60deg)}85%{transform:translate(-77px,-16px) rotate(-130deg) scale(.8);opacity:1}100%{transform:translate(-79px,-10px) rotate(-150deg) scale(.6);opacity:0}}
-.lib-scene .tap-hint{display:none}
-.lib-scene .tap-hint{display:none!important} /* v58: the norm log flies in by itself — no hint needed */
-.lib-scene .rl-ring{transform-box:fill-box;transform-origin:center;animation:ringPulse 1.4s ease-out infinite}
-@keyframes ringPulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.4);opacity:0}}
-.lib-scene.ready-new .ready-log{animation:logDrop .9s cubic-bezier(.3,1.5,.5,1) both}
-@keyframes logDrop{0%{transform:translateY(-120px) rotate(-30deg);opacity:0}60%{transform:translateY(4px) rotate(4deg);opacity:1}80%{transform:translateY(-6px)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.lib-scene.blaze *,.lib-scene.throw *,.lib-scene .tap-hint,.lib-scene .rl-ring{animation:none!important}}
 #libSheet .actions button{width:100%}
-/* v58: the New Year tree in the hall, 1 Dec – 14 Jan */
-.hall-scene .xmas{display:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.hall-scene[data-xmas="1"] .xmas{display:inline}
-.hall-scene .xmas .bulb{animation:twinkle 1.8s ease-in-out infinite alternate}
-.hall-scene .xmas .bulb:nth-of-type(3n){animation-delay:-.6s}.hall-scene .xmas .bulb:nth-of-type(3n+1){animation-delay:-1.2s}
 @keyframes twinkle{from{opacity:.45}to{opacity:1}}
-.hall-scene .xo{display:none}
-.hall-scene[data-orn~="orn_red"] .xo-red,.hall-scene[data-orn~="orn_gold"] .xo-gold,.hall-scene[data-orn~="orn_tangerine"] .xo-tangerine,.hall-scene[data-orn~="orn_cone"] .xo-cone,.hall-scene[data-orn~="orn_ginger"] .xo-ginger,.hall-scene[data-orn~="orn_icicle"] .xo-icicle,.hall-scene[data-orn~="orn_star"] .xo-star{display:inline}
-/* v58: one owl — the empty armchair; she comes in; the note at home */
-.lib-scene .chair-empty{display:none}
-.lib-scene[data-owl="0"] .chair-empty{display:inline}
-.lib-scene[data-owl="0"] .lowl-in,.lib-scene[data-owl="0"] .owl-lit{display:none}
-.lib-scene[data-owl="0"] .rocker{animation:none}
-.lib-scene .lowl-in{transform-box:fill-box;transform-origin:50% 100%}
-.lib-scene.owl-arrive .lowl-in{animation:owlIn .85s cubic-bezier(.3,1.4,.5,1) both}
-@keyframes owlIn{0%{opacity:0;transform:translate(70px,6px) scale(.9)}60%{opacity:1;transform:translate(-4px,-6px)}100%{transform:none}}
 .hobbit-door .door-ajar{display:none}
 .scene[data-away="1"] .hobbit-door .door-ajar{display:inline}
 .scene[data-away="1"] .hobbit-door .door-leaf,.scene[data-away="1"] .hobbit-door .door-shine{display:none}
 .ajar-halo,.ajar-spill{animation:ajarBreath 3.2s ease-in-out infinite}
 @keyframes ajarBreath{0%,100%{opacity:.75}50%{opacity:1}}
-.scene[data-away="1"] #owlSvg,.scene[data-away="1"] .yarn-tangle{display:none}
-
-
-/* v59: the tree's lights. Garlands are bought (data-orn), the small lights come with the tree; Sofia can take any off.
-   How they shine — data-gmode on the hall: blink (default), chase (a running light), steady, off. */
-.hall-scene .xmas-lights,.hall-scene .xg{display:none}
-.hall-scene[data-orn~="lights"] .xmas-lights,.hall-scene[data-orn~="gar_warm"] .xg-warm,.hall-scene[data-orn~="gar_multi"] .xg-multi{display:inline}
-.hall-scene .xg .gb{animation:twinkle 1.6s ease-in-out infinite alternate;animation-delay:calc(var(--i) * -.37s)}
-.hall-scene[data-gmode="chase"] .xmas .bulb,.hall-scene[data-gmode="chase"] .xg .gb{animation:chase 2.4s linear infinite;animation-delay:calc(var(--i,0) * .12s)}
-.hall-scene[data-gmode="chase"] .xmas .bulb:nth-of-type(3n){animation-delay:-.8s}.hall-scene[data-gmode="chase"] .xmas .bulb:nth-of-type(3n+1){animation-delay:-1.6s}
-.hall-scene[data-gmode="steady"] .xmas .bulb,.hall-scene[data-gmode="steady"] .xg .gb{animation:none;opacity:1}
-.hall-scene[data-gmode="off"] .xmas .bulb,.hall-scene[data-gmode="off"] .xg .gb{animation:none;opacity:.45;filter:saturate(.35) brightness(.8)}
-.hall-scene[data-gmode="off"] .xmas .gh,.hall-scene[data-gmode="off"] .xg .gg{display:none}
 @keyframes chase{0%,100%{opacity:.3}8%,16%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.hall-scene .xmas .bulb,.hall-scene .xg .gb{animation:none!important}}
 /* the tree sheet */
 .tree-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .tree-row{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-weight:700;text-align:left}
@@ -1029,18 +890,6 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .tree-ico.lights{border-radius:50%;background:radial-gradient(circle at 30% 40%,#FFD27A 0 3px,transparent 4px),radial-gradient(circle at 65% 30%,#FFB98A 0 3px,transparent 4px),radial-gradient(circle at 55% 70%,#F7C6D0 0 3px,transparent 4px),radial-gradient(circle,#2F5E44 0 16px,transparent 17px)}
 .tree-h{margin-top:4px}
 .tree-sheet .seg .segb{padding:8px 4px;font-size:13px}
-
-/* v59.6: a book finished — .finale on #libScene (3.4 s): the fire flares (.blaze runs with it), the book flies onto the wall shelf */
-.lib-scene .fin-book,.lib-scene .fin-glint{opacity:0}
-.lib-scene .fin-book{transform-box:view-box;transform:translate(242px,186px)}
-.lib-scene.finale .fin-book{animation:finFly 2.4s cubic-bezier(.45,.05,.35,1) .5s both}
-.lib-scene.finale .fin-glint{animation:finGlint 1.1s ease-out 2.6s both;transform-box:fill-box;transform-origin:center}
-@keyframes finFly{0%{opacity:0;transform:translate(242px,186px) scale(.6)}12%{opacity:1;transform:translate(242px,174px) scale(1.15)}
-  50%{opacity:1;transform:translate(206px,58px) scale(1.05) rotate(-160deg)}85%{opacity:1;transform:translate(176px,72px) scale(.55) rotate(-330deg)}100%{opacity:0;transform:translate(173px,76px) scale(.4) rotate(-360deg)}}
-@keyframes finGlint{0%{opacity:0;transform:scale(.4)}40%{opacity:1;transform:scale(1.2) rotate(20deg)}100%{opacity:0;transform:scale(.8) rotate(45deg)}}
-@media (prefers-reduced-motion:reduce){.lib-scene.finale .fin-book,.lib-scene.finale .fin-glint{animation:none}}
-.lib-scene.finale .flames{display:inline}
-.lib-scene.finale .firelight{opacity:1}
 
 /* v59: «Пуховые дни» — the owl wrapped in a checked blanket, a mug of tea steaming beside her, Mars's sign on the counter */
 .owl-svg .pause-plaid{opacity:0;transform:translateY(-34px);transition:opacity .5s ease,transform .9s cubic-bezier(.3,1.3,.5,1)}
@@ -1081,11 +930,9 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 .pause-card b{font-family:Lora,serif;font-size:18px;color:var(--ink)}
 .pause-card span{color:var(--muted);font-weight:600;line-height:1.4}
 .pause-card button{align-self:flex-start;margin-top:4px}
-.care-feed .care-pause svg{width:22px;height:22px}
 
 /* v59: «Отпуск» — the owl flies off with her suitcase; the room stays empty (a feather on the rug); she comes back the same way */
 .owl-svg .suitcase{opacity:0;transform-box:view-box;transform-origin:180px 150px}
-.scene[data-pause="trip"] #owlSvg{visibility:hidden}
 .scene[data-pause="trip"] .pause-sign{opacity:1;visibility:visible}
 .pause-sign .ps-trip,.scene[data-pause="trip"] .pause-sign .ps-sick{display:none}
 .scene[data-pause="trip"] .pause-sign .ps-trip{display:inline}
@@ -1380,11 +1227,6 @@ dialog.owl-note{width:min(92vw,390px);max-height:86vh;max-height:86dvh;overflow:
 .wd[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
 
 /* v46: shift schedule in the repeat popup */
-.shrow{display:flex;align-items:center;gap:10px;padding:6px 2px;font-weight:700}
-.shrow span{flex:1}
-.shrow b{min-width:22px;text-align:center;font-size:18px}
-.shrow .secondary{width:40px;height:40px;padding:0;font-size:20px}
-.shrow input{flex:0 0 auto}
 /* v47: pasting a plan from the owl-coach */
 #planSheet textarea,#backupSheet textarea{width:100%;box-sizing:border-box;font:inherit;font-weight:600;font-size:15px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);resize:vertical}
 #planSheet h3,#backupSheet h3{margin:0;font-family:Lora,Georgia,serif;font-size:20px}
@@ -1605,10 +1447,6 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
 
 #v-home>.top{flex-wrap:nowrap;gap:5px}
 
-.swipeGuide{position:relative;text-align:center;margin:8px auto 2px;width:210px;max-width:100%;font-size:13px;font-weight:700;color:var(--muted);padding-bottom:12px}
-.swipeGuide:after{content:'';position:absolute;bottom:2px;left:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px #dca75444}
-@media(prefers-reduced-motion:no-preference){.swipeGuide:after{animation:swipeLesson 4s ease-in-out 2}}
-@keyframes swipeLesson{0%,44%,55%,100%{transform:translateX(0)}18%,30%{transform:translateX(-65px)}70%,84%{transform:translateX(65px)}}
 #scene .bubble::before{pointer-events:none}
 #roomDots{position:relative;z-index:2}
 /* Hidden classic-room SVG has explicit pointer-events:stroke on its old garland.
@@ -1622,3 +1460,132 @@ body:has(#homeRoom:not([hidden])){padding-top:max(4px,env(safe-area-inset-top))}
 
 /* Decorative scenes only: leave sheet/dialog animation and controls untouched. */
 .motionParked,.motionParked *,.motionParked *::before,.motionParked *::after{animation-play-state:paused!important}
+
+:root{--pine:#176251;--mint:#e2f2e8;--onpine:#fffef4;--brick:#a1352d;--edge:#bba992;--ink:#30251f;--bg:#f5eee2;--surface:#fffcf5;--muted:#675444}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--pine:#9ce4c4;--mint:#173d34;--onpine:#14342d;--brick:#ffaca0;--edge:#917860;--bg:#211a17;--surface:#332821;--ink:#fff5e5;--muted:#d3bda6}}
+:root[data-theme=dark]{--pine:#9ce4c4;--mint:#173d34;--onpine:#14342d;--brick:#ffaca0;--edge:#917860;--bg:#211a17;--surface:#332821;--ink:#fff5e5;--muted:#d3bda6}
+.uiGlyph,.moreRep svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+.moreRep svg{fill:currentColor;stroke:none}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+.plain,.moreRep{border:none;background:none;color:var(--pine);min-height:44px;min-width:44px;font-size:.9375rem;font-weight:800;border-radius:14px;padding:0 8px}
+#roomDots{margin:6px 10px 8px;gap:2px;background:var(--surface);border-radius:17px;padding:3px}
+#roomDots button{transition:background .2s,color .2s;display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;height:44px;border-radius:14px;color:var(--muted);font-size:.875rem;font-weight:800}
+#roomDots button:before{display:none}
+#roomDots button.on{background:var(--pine);color:var(--onpine);box-shadow:0 2px 5px #23130622}
+#roomDots .uiGlyph{width:18px;height:18px}
+#scene .bubble{background:var(--surface);color:var(--ink);border-radius:15px}
+#scene .who{color:var(--pine)}
+#todaySec{padding:10px 12px;background:var(--surface);color:var(--ink);border-radius:22px;box-shadow:0 3px 14px #43210409}
+#todayCount{background:var(--mint);color:var(--pine);padding:3px 10px;border-radius:30px}
+#todayBody .row{background:var(--surface);color:var(--ink);border:none;gap:9px;min-height:54px;padding:4px 0 4px 4px;border-radius:10px}
+#todayBody .list{gap:3px}
+#todayBody .list>li+li{border-top:1px solid var(--line);border-radius:0}
+#todayBody .rmeta,#todayBody .rtitle{color:var(--ink)}
+#todayBody .rmeta{font-size:.875rem;color:var(--muted)}
+#todayBody .check{position:relative;width:28px;height:28px;border-color:var(--pine);border-width:2px}
+#todayBody .check:after{content:"";position:absolute;inset:-9px}
+#todayBody .done .check{background:var(--pine);color:var(--onpine)}
+#todayBody .moreRep{display:grid;place-items:center;color:var(--pine);background:var(--mint)}
+#todayBody .repeat-tray{width:188px;gap:3px;padding-left:4px}
+#todayBody .repeat-tray button{border:none;background:var(--pine);color:var(--onpine);border-radius:12px;font-size:.875rem}
+#todayBody .repeat-tray button:last-child{background:var(--mint);color:var(--pine)}
+#todayBody .tray-open .row{transform:translateX(-188px)}
+#todayBody .day-skips summary{padding:12px 2px;color:var(--ink);min-height:44px}
+#todayBody .day-skips button,.link:not(.danger),.back button{color:var(--pine);font-weight:800;text-decoration:none;min-height:44px;padding:8px 12px;background:var(--mint);border-radius:12px;border:0;font-size:.9375rem}
+.back button{display:inline-flex;gap:8px;align-items:center}
+#goalsSec{gap:12px}
+#goalsSec .sec-head,#todaySec .sec-head{padding:0 3px}
+#goalsSec .empty{padding:16px;color:var(--muted);font-size:1rem}
+#goalsSec .note,.backup .note,.pause-entry .note{color:var(--muted);font-size:.9375rem;line-height:1.42}
+#goalsSec h2,#todayH,#v-lists>h2{font:700 1.35rem var(--display);color:var(--ink)}
+button.solid,button.risk,button.aux,.backup-row button,button.primary,button.secondary,button.ghost,.inline button,.answers .opts .opt,#goalsSec [data-act=newGoal]{
+ display:inline-flex;justify-content:center;align-items:center;gap:9px;min-height:48px;border-radius:15px;padding:11px 14px;font:800 1rem/1.3 var(--body);border:1px solid var(--edge);background:var(--surface);color:var(--pine);text-decoration:none}
+button.solid,button.primary,.inline button,#goalsSec [data-act=newGoal],.backup-row [data-act=backupSave]{background:var(--pine);color:var(--onpine);border-color:transparent;box-shadow:0 3px 7px #14392c1a}
+.answers .opts .opt{color:var(--ink);justify-content:space-between;font-weight:700}
+.answers .opts .opt:after{color:var(--pine)}
+#editor .ed-top{position:sticky;top:0;background:var(--bg);z-index:4;padding-bottom:8px}
+#editor .ed-top .plain{justify-self:start}
+#editor .ed-save{min-height:44px}
+button.risk,.ed-del,.po.dangerous,.link.danger{color:var(--brick);background:var(--surface);border:1px solid currentColor;border-radius:14px;min-height:46px}
+#v-lists .backup,#v-lists .pause-entry{display:grid;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:16px;margin:16px 0}
+#v-lists .backup-row{display:grid;gap:8px}
+#backupNote{font-weight:800;color:var(--pine)}
+button:disabled{opacity:.6}
+@media(prefers-reduced-motion:no-preference){:is(.solid,.primary,.secondary,.aux,.moreRep,.opt,.backup-row button,.rdot,.plain,.risk){transition:transform .16s,background-color .2s,color .2s}
+:is(.solid,.primary,.secondary,.aux,.moreRep,.opt,.backup-row button,.rdot,.plain,.risk):active{transform:scale(.965)}
+#roomDots .on svg{animation:bloom .32s ease-out}
+@keyframes bloom{0%{transform:scale(.8) rotate(-8deg)}60%{transform:scale(1.1)}100%{transform:none}}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media(max-width:380px){#roomDots button{gap:3px}#roomDots .uiGlyph{width:16px}.backup-row button{font-size:.95rem}}
+
+#editor .ed-del{padding:10px 14px;font-size:1rem}
+#scene .bubble::before{display:none}
+#todayBody .tray-open .moreRep{visibility:hidden}
+#todayBody .tray-open .row .rbody{opacity:.35}
+#todayBody .tray-open .row{opacity:0}
+#todayBody .tray-open{background:var(--surface)}
+#todayBody .tray-open .repeat-tray{width:100%;padding:0}
+#todayBody .tray-open .row{visibility:hidden}
+#todayBody .tray-open .repeat-tray button{min-width:0}
+#todayBody .tray-open .repeat-tray button:focus-visible{outline-offset:-4px}
+
+#goalsSec .sec-head{flex-wrap:wrap;align-items:center;gap:6px}
+#goalsSec .sec-head #goalsStars:empty{display:none}
+#goalsSec .sec-head #goalsStars{order:3;width:100%}
+#goalsSec [data-act=newGoal]{margin-left:auto;font-size:.9375rem;min-height:44px}
+.chat-head .del{min-width:44px;min-height:44px;background:var(--mint);color:var(--pine);border-radius:14px}
+#todaySec .repeat-tray button:active{filter:brightness(.92)}
+#todayBody .tray-open .repeat-tray{animation:reveal .22s ease-out}
+@keyframes reveal{from{opacity:.45;transform:translateX(12px)}to{opacity:1;transform:none}}
+
+#todayBody .repeat-tray button[data-act=skipDate]{background:var(--mint);color:var(--pine)}
+#todayBody .repeat-tray button[data-act=cancelTray]{flex:0 0 44px;font-size:24px;background:var(--surface);border:1px solid var(--edge)}
+#todayBody .repeat-tray button{font-size:.875rem;padding-inline:4px}
+#todayBody .tray-open .repeat-tray button:first-child:focus-visible{outline-color:var(--onpine)}
+
+/* Keep the artwork independent of row count and reserve a separate shelf. */
+body:has(#v-home:not([hidden])){display:flex;flex-direction:column;margin:0;padding:0;height:100vh;height:100dvh;overflow:hidden}
+body:has(#v-home:not([hidden])) #app{width:100%;max-width:508px;min-height:0;flex:1;overflow:auto;scrollbar-width:none;padding:max(8px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 20px max(24px,env(safe-area-inset-left));scroll-padding-block:10px}
+#app>#v-home{flex:none}
+body:has(#v-home:not([hidden])) #dock{position:relative;flex:none}
+#scene{--screen:100vh;--art:clamp(242px,min((100vw - 50px)*1.17,var(--screen) - 382px),500px);--frame:var(--art)}
+@supports(height:100dvh){#scene{--screen:100dvh}}
+@supports(height:round(down,2.5px,1px)){#scene{--frame:round(down,var(--art),1px)}}
+:root{--display:var(--body);--hand:var(--body)}
+body,body :is(button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em,strong,a,li,time){font-family:Nunito,system-ui,sans-serif!important;font-style:normal!important}
+#todayBody .rtitle,.rtitle{font-size:16px;font-weight:700}
+#todayBody .rmeta,.rmeta,.gt small,.note{font-size:14px;font-weight:600}
+#todaySec #todayH,#goalsSec h2,#goalsH,.page h2,.sheet h2{font-size:20px;font-weight:800}
+#scene .bubble{margin:10px 10px 5px;font-size:16px;font-weight:600}
+#scene .bubble::before{display:block;background:var(--surface)}
+#scene #say,#scene #marsSay,#scene #owlName{font-size:16px;font-weight:600}
+#scene #owlName{font-weight:800}
+#roomDots{margin:0 10px 6px;padding:2px}
+#roomDots button,#dock .dk span:not(.badge){font-size:14px;font-weight:700}
+#dock .dk{gap:4px}
+@media (max-height:860px){
+ #app #v-home{gap:4px}
+ #app #v-home .top{min-height:36px}
+ #scene #roomDots{margin-bottom:4px}
+ #scene .bubble{margin-bottom:3px}
+ #dock .dk svg{height:34px}
+ #dock .dk{gap:2px}
+}
+
+/* Bottom furniture: full-sized original art sits on the shelf; labels remain below it. */
+#dock{padding-top:4px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+#dock .dk{gap:11px;min-height:44px}
+#dock .dk svg{width:min(54px,100%);height:48px;max-width:54px;margin-bottom:0}
+#dock .shelf-items::after{bottom:15px;height:9px;pointer-events:none}
+body:has(#v-home:not([hidden])) #app{padding-bottom:4px}
+/* The scene and its navigation stay fixed; long content scrolls only above the shelf. */
+body:has(#v-home:not([hidden])):not(:has(#homeRoom.libraryOpen)) #app{overflow:hidden}
+body:has(#v-home:not([hidden])):not(:has(#homeRoom.libraryOpen)) #app>#v-home{flex:1;min-height:0;overflow:hidden}
+#v-home>.top,#v-home>#scene{flex:none}
+#v-home>:is(#todaySec,#shopSec,#goalsSec){flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+/* On a small screen, reading itself takes priority over the task list, not the artwork. */
+body:has(#homeRoom.readingClockOpen):not(:has(#homeRoom.libraryOpen)) #v-home>#todaySec{padding-block:0;border:none}
+@media (max-height:860px){body:has(#homeRoom.readingClockOpen):not(:has(#homeRoom.libraryOpen)) #scene .bubble{margin:4px 10px 3px;height:calc(2.6em + 10px);min-height:calc(2.6em + 10px);max-height:calc(2.6em + 10px)}body:has(#homeRoom.readingClockOpen):not(:has(#homeRoom.libraryOpen)) #scene .bubble-copy{height:2.6em;max-height:2.6em}}
+
+.plan-menu-actions{display:grid;gap:8px}

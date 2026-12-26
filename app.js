@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='59a7b2da',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='64c0a180',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -370,8 +370,8 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   // Never interrupt a specific action, a conversation, a tour, sleep or illness.
   let announcedMealZone='';
   const hungerWord=()=>S.hunger>HUNGRY_YELLOW?'Сытая':S.hunger>0?'Хочет есть':'Голодная';
-  function go(v,arg){if(v==='hall'&&!DEMO.render)v='home';if(v==='fullLibrary'||v==='library')return openHomeLibrary(v==='fullLibrary');if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;window.scrollTo(0,0);return showPane(2,was==='home')}
-    if(v===view&&v!=='home'&&!arg)v='home';closeCareSafe();$('peek').classList.remove('on');const wasHome=view==='home';view=v;if(arg)openList=arg;listMenu=false;confirmDel=null;showListDone=false;window.scrollTo(0,0);render();if(v==='home'&&!wasHome)showPane(0)}
+  function go(v,arg){if(v==='hall')v='home';if(v==='fullLibrary'||v==='library')return openHomeLibrary(v==='fullLibrary');if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;window.scrollTo(0,0);return showPane(2,was==='home')}
+    if(v===view&&v!=='home'&&!arg)v='home';closeCareSafe();$('peek').classList.remove('on');const wasHome=view==='home';view=v;if(arg)openList=arg;listMenu=false;confirmDel=null;showListDone=false;window.scrollTo(0,0);$('app').scrollTop=0;render();if(v==='home'&&!wasHome)showPane(0)}
   function taskRow(x,t,opts){
     const o=opts||{};const dl=x.due?dueLabel(x.due,t):null;if(dl&&o.soft&&dl.cls==='past')dl.cls='muted-past';
     const g=x.goal&&S.goals?S.goals.find(y=>y.id===x.goal):null;
@@ -382,12 +382,12 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const inner=`
       <button class="check" type="button" data-act="done" data-id="${x.id}" ${o.lock||!canCheck(x)?'disabled':''} aria-label="${x.done?'Вернуть':'Отметить'}: ${esc(x.title)}">${ic('i-check')}</button>
       <button class="rbody" type="button" data-act="edit" data-id="${x.id}"><div class="rtitle">${esc(x.title)}</div>${meta?`<div class="rmeta">${meta}</div>`:''}</button>
-      ${right}`;
+      ${o.swipe&&x.repeat&&!x.done?'<button type="button" class="moreRep" data-act="tray" aria-label="Действия с повтором"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>':right}`;
     if(o.swipe&&x.repeat&&x.planned===today()&&!closed())return `<li class="swipe repeat-swipe" data-id="${x.id}">
       <div class="swipe-bg" aria-hidden="true"><span class="l">✓ Сделано</span><span class="r">Действия</span></div>
       <div class="repeat-tray" role="group" aria-label="Действия с повтором" inert>
         <button type="button" data-act="edit" data-id="${x.id}">Настроить<br>повтор</button>
-        <button type="button" data-act="skipDate" data-id="${x.id}" data-day="${today()}">Удалить<br>сегодня</button>
+        <button type="button" data-act="skipDate" data-id="${x.id}" data-day="${today()}">Убрать на<br>сегодня</button><button data-act="cancelTray" aria-label="Закрыть действия" type="button">×</button>
       </div><div class="row">${inner}</div></li>`;
     if(o.swipe)return `<li class="swipe" data-id="${x.id}"><div class="swipe-bg" aria-hidden="true"><span class="l">✓ Сделано</span><span class="r">На завтра →</span></div><div class="row">${inner}</div></li>`;
     return `<li class="row ${x.done?'done':''}">${inner}</li>`;
@@ -395,23 +395,19 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   function render(){
     tick();
     libTick();
-    owlWhere();
     streakCheck();
     medalCheck();
     const st=status(),t=st.t,isClosed=closed(),said=sayOverride;
-    ['home','calendar','mail','lists','list','diary','hall','library','rewards'].forEach(v=>$('v-'+v).hidden=view!==v);
+    ['home','calendar','mail','lists','list','diary','rewards'].forEach(v=>$('v-'+v).hidden=view!==v);
     $('feathers').textContent=Math.round(S.feathers);
     document.querySelectorAll('.dk[data-view]').forEach(d=>{if(d.dataset.view===view||(view==='list'&&d.dataset.view==='lists'))d.setAttribute('aria-current','page');else d.removeAttribute('aria-current')});
-    if(view!=='home')classicRoom=false;
     if(view==='home')renderHome(st,t,isClosed);
     if(view==='calendar')renderCalendar(t,isClosed);
     if(view==='mail')renderMail(t);
     if(view==='lists')renderLists();
     if(view==='diary')renderDiary(t);
     if(view==='list')renderList(t);
-    if(view==='library')renderLibrary();
     if(view==='rewards')renderRewards();
-    if(view==='hall'){$('hallScene').dataset.night=isDark(t)?'1':'0';$('hallScene').dataset.xmas=xmasOn(t)?'1':'0';$('hallScene').dataset.orn=treeOn().join(' ');$('hallScene').dataset.gmode=(S.xmas&&S.xmas.mode)||'blink'}
     renderGone();
     syncScenery();
     faceCheck(); // v59: a moment of joy that happened while the owl was out of sight
@@ -427,11 +423,10 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     renderWindow();renderJar();
     const sc=$('scene');const mood=tourOn?(tourI===0?'happy':'ok'):(preview||st.mood);sc.dataset.mood=mood;sc.dataset.food=!tourOn&&!preview&&st.hz==='yellow'?'think':'';sc.dataset.night=isDark(t)?'1':'0';sc.dataset.season=seasonOf(t);sc.dataset.snow=snowDay(t)?'1':'0'; /* v52: dusk and weather follow the season */sc.dataset.all=st.allDone&&!tourOn?'1':'0';
     if(!$('care').hidden)renderTags(mood);
-    sc.dataset.pause=S.pause&&!tourOn?(S.pause.kind==='trip'?'trip':'1'):'0';sc.dataset.scarf=S.scarf?'1':'0';sc.dataset.lights=S.lightsOff?'0':'1';sc.dataset.bed=S.decor&&S.decor.bed?'1':'0';sc.dataset.yarn=S.decor&&S.decor.yarn?'1':'0';sc.dataset.shelf=S.decor&&S.decor.shelf?'1':'0';sc.dataset.shelf2=S.decor&&S.decor.shelf2?'1':'0';const away=owlAway();sc.dataset.away=away?'1':'0';sc.dataset.door=libOn()?'1':'0';sc.dataset.doorNew=S.doorNew&&!away?'1':'0';renderShelf();
+    sc.dataset.pause=S.pause&&!tourOn?(S.pause.kind==='trip'?'trip':'1'):'0';sc.dataset.scarf=S.scarf?'1':'0';sc.dataset.lights=S.lightsOff?'0':'1';sc.dataset.bed=S.decor&&S.decor.bed?'1':'0';sc.dataset.yarn=S.decor&&S.decor.yarn?'1':'0';sc.dataset.shelf=S.decor&&S.decor.shelf?'1':'0';sc.dataset.shelf2=S.decor&&S.decor.shelf2?'1':'0';const away=owlAway();sc.dataset.away=away?'1':'0';sc.dataset.door=libOn()?'1':'0';sc.dataset.doorNew=S.doorNew&&!away?'1':'0';
     // the lantern by the owl is the streak: lit today, waiting for today's first task, or out
     const ls=lanternState();if(sc.dataset.streak&&sc.dataset.streak!=='on'&&sc.dataset.streak!=='full'&&(ls==='on'||ls==='full')){sc.classList.add('lantern-lit');setTimeout(()=>sc.classList.remove('lantern-lit'),1300)}
-    sc.dataset.streak=ls;$('streak').textContent=S.streak||'';
-    $('lantern').setAttribute('aria-label',(S.streak?`Фонарик серии: ${cnt(S.streak,'день','дня','дней')} подряд`:'Фонарик серии не горит')+(ls==='full'?', сегодня всё сделано':'')+'. Нажми — сова подскажет');
+    sc.dataset.streak=ls; // the live frame paints its own streak count via SovaHome.refresh
 
     $('owlName').textContent=S.owlName||'Сова';
     const hh=$('hudHunger');hh.hidden=!(S.sick||st.hz!=='green');hh.classList.toggle('mid',!S.sick&&st.hz==='yellow');$('hudHungerTxt').textContent=S.sick?'Болеет':st.hz==='red'?'Голодная':'Хочет есть';
@@ -444,7 +439,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(tourOn){$('say').textContent='Нажми на мои слова — и мы поговорим.';lastKey=''}
     else if(pane===2){if(key!==lastKey)$('say').textContent=(preview&&PREVIEW[preview])||phrase(st)}
     else if(owlAway()&&!sayOverride){$('owlName').textContent='Комната';$('say').textContent='Сова, наверное, читает у камина. Загляни на книжную полку.'}
-    else if(announce){$('say').textContent=mealZone==='yellow'?'Я проголодалась. Покормишь меня?':'Хочу кушать… Покормишь?';announcedMealZone=mealZone}
+    else if(announce){const rc=readingClock.state(),active=rc&&rc.since!==null;$('say').textContent=active?pick(mealZone==='yellow'?['Я проголодалась. Покормишь меня?','Не пора ли сделать паузу и перекусить?','М-м… Книжка интересная, но мышка бы не помешала.']:['Хочу кушать… Покормишь?','Животик урчит. Покормишь меня?']):mealZone==='yellow'?'Я проголодалась. Покормишь меня?':'Хочу кушать… Покормишь?';announcedMealZone=mealZone}
     else if(sayOverride||key!==lastKey)$('say').textContent=sayOverride||(preview&&PREVIEW[preview])||phrase(st);
     lastKey=key;if(pane!==2||tourOn)sayOverride=null; // in the shop Mars does the talking; the owl's words wait for her room
     paneUI();
@@ -543,16 +538,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   const DECOR={yarn:{name:'Клубок',kind:'Играть, когда скучно. Будет лежать в комнате',price:15},bed:{name:'Вязаная лежанка',kind:'Мягкое место для совы',price:30},
     shelf:{name:'Книжная полочка',kind:'Повесим на стену рядом с совой. На неё встанут книги',price:25},
     shelf2:{name:'Вторая полочка',kind:'Висит над первой, ещё на восемь книг',price:25,needs:'shelf'}};
-  // v55: the shop's book catalogue is gone — her own books live in the library. A shelf bought before stays in the room
-  // and shows what she reads now and the latest finished books.
-  const BOOK={perShelf:8};
-  const myBooks=()=>{const bs=(S.lib&&S.lib.books)||[];return bs.filter(b=>b.status==='reading').concat(bs.filter(b=>b.status==='done').sort((a,b)=>b.doneAt-a.doneAt))};
-  function renderShelf(){
-    const bs=myBooks().map(b=>({title:b.title,author:b.author,color:b.color||SPINES[hashOf(b.title+b.author)%SPINES.length],h:19+hashOf(b.id)%9})),draw=(list,base)=>{let x=14;return list.map(b=>{const r=`<g><title>«${esc(b.title)}»${b.author?', '+esc(b.author):''}</title><rect x="${x}" y="${base-b.h}" width="6.600" height="${b.h}" rx="1.400" fill="${b.color}"/><rect x="${x+1.400}" y="${base-b.h+5}" width="3.800" height="1.600" rx=".8" fill="#FFFBF2" opacity=".75"/><rect x="${x+1.400}" y="${base-6}" width="3.800" height="1" fill="#FFFBF2" opacity=".5"/></g>`;x+=7.6;return r}).join('')};
-    const n1=(S.decor&&S.decor.shelf)?BOOK.perShelf:0,n2=(S.decor&&S.decor.shelf2)?BOOK.perShelf:0;
-    $('shelfBooks').innerHTML=draw(bs.slice(0,n1),150);
-    $('shelfBooks2').innerHTML=draw(bs.slice(n1,n1+n2),110);
-  }
+  // Historical decor and book purchases remain in the save; the single live bookshelf renders from S.lib.books.
   const stock=k=>(S.pantry&&S.pantry[k])||0;
   function renderShop(){
     const st=status();
@@ -798,7 +784,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     syncHomeRoom();
     paneEnter=false;
   }
-  function setDots(){document.querySelectorAll('.rdot').forEach(d=>{const on=+d.dataset.pane===(pane===0&&window.SovaHome?.atWindow?1:pane);d.classList.toggle('on',on);on?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current')});const gt=$('goalsThing');if(gt){view==='home'&&pane===1?gt.setAttribute('aria-current','page'):gt.removeAttribute('aria-current')}}
+  function setDots(){document.querySelectorAll('.rdot').forEach(d=>{const on=+d.dataset.pane===(pane===0&&window.SovaHome?.atWindow?1:pane);d.classList.toggle('on',on);on?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current')})}
   let paneLock=0;
   function showPane(i,smooth){const p=$('pager'),was=pane;pane=i;if(was!==i&&i===2)paneEnter=true;paneLock=Date.now()+700;setDots();if(i)closeCareSafe();if(was!==i||i===2)paneUI();if(!i&&was!==i)setTimeout(faceCheck,500);
     p.scrollTo({left:panePos(i)*p.clientWidth,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'})}
@@ -808,7 +794,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   $('pager').addEventListener('scroll',()=>{if(Date.now()>paneLock)paneSync();clearTimeout(paneT);paneT=setTimeout(paneSync,160)},{passive:true});
   $('roomDots').addEventListener('click',e=>{const b=e.target.closest('.rdot');if(!b)return;
     const dest=+b.dataset.pane,room=window.SovaHome;
-    if(room?.visitWindow&&!classicRoom&&dest!==2){
+    if(room?.visitWindow&&dest!==2){
       if(pane!==0)showPane(0,true);
       window.SovaHome?.visitWindow?.(dest===1)
     }else{if(room?.atWindow)room.visitWindow(false);showPane(dest,true)}});
@@ -920,13 +906,6 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     else if(a==='del'){dropGoal(g);closeGoal();sayOverride='Убрала цель. Её дела остались в списках.';save();return render()}
     save();openGoal(g.id);render();
   });
-  function munch(k){
-    const room=document.querySelector('.room');if(!room||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const r=room.getBoundingClientRect(),sc=$('scene').getBoundingClientRect();
-    const m=document.createElement('div');m.className='munch';m.innerHTML=`<svg width="42" height="42"><use href="#f-${k}"/></svg>`;
-    m.style.left=(r.left-sc.left+r.width*.5-21)+'px';m.style.top=(r.top-sc.top+r.height*.56-21)+'px';
-    $('scene').appendChild(m);setTimeout(()=>m.remove(),1200);
-  }
 
   let listMenu=false,showListDone=false,gatherSel=[];
     function repeatFilter(done){return done.some(x=>x.repeat)?`<button type="button" class="link repeatFilter" aria-pressed="${!!S.hideDoneRepeats}" data-act="toggleDoneRepeats">${S.hideDoneRepeats?'Показать повторяющиеся':'Скрыть повторяющиеся'} (${done.filter(x=>x.repeat).length})</button>`:'';}
@@ -1303,7 +1282,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     }
     const tb=(key,icon,label,on)=>`<button class="tb" type="button" data-ed="${key}" aria-pressed="${!!on}">${ic(icon)}<span>${label}</span></button>`;
     $('editor').innerHTML=`<div class="sheet ed ${E.anim?'anim':''}" role="dialog" aria-modal="true" aria-label="${isNew?'Новое дело':'Дело'}">
-      <div class="ed-top"><span></span><span class="grab"></span><button class="primary ed-save" type="button" data-ed="save">${isNew?'Добавить':'Готово'}</button></div>
+      <div class="ed-top"><button type="button" class="plain" data-ed="close">Отмена</button><span class="grab"></span><button class="primary ed-save" type="button" data-ed="save">${isNew?'Добавить':'Готово'}</button></div>
       ${isNew&&!E.fromGoal?'<div class="seg"  role="group" aria-label="Что добавляем"><button class="segb on" type="button" aria-pressed="true">Дело</button><button class="segb" type="button" data-ed="asgoal" aria-pressed="false">Цель</button></div>':''}
       <input type="text" class="ed-title" id="edTitle" placeholder="Новое дело" aria-label="Название" value="${esc(d.title)}" autocomplete="off" enterkeyhint="done">
       ${d.goal&&d.repeat?`<label class="gdue series-field"><span>Сколько раз выполнить</span><input type="text" inputmode="numeric" id="edTarget" aria-label="Количество выполнений" value="${esc(E.target??d.goalTarget??'')}" placeholder="Например, 3"></label>
@@ -1466,7 +1445,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(!li||!li.classList.contains('repeat-swipe'))return;
     if(trayId!==li.dataset.id)closeRepeatTray();trayId=li.dataset.id;
     li.classList.add('tray-open');li.querySelector('.row').style.transform='';
-    const tray=li.querySelector('.repeat-tray');tray.inert=false;if(focus)tray.querySelector('[data-act="skipDate"]').focus({preventScroll:true});
+    const tray=li.querySelector('.repeat-tray');tray.inert=false;if(focus)tray.querySelector('[data-act="edit"]').focus({preventScroll:true});
   }
   function changeRepeatDate(x,k,restore){
     if(!x||!x.repeat||x.done||k!==today()||closed()||S.day!==k)return false;
@@ -1539,7 +1518,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(k==='better'){closeCare();return pauseBetter()}
     feedWith(k)});
   $('hudHunger').addEventListener('click',e=>{e.stopPropagation();openCare(true)});
-  document.addEventListener('click',e=>{if($('care').hidden)return;if(e.target.closest('#care')||e.target.closest('#owlSvg')||e.target.closest('#hudHunger'))return;closeCare()},true);
+  document.addEventListener('click',e=>{if($('care').hidden)return;if(e.target.closest('#care')||e.target.closest('#hudHunger'))return;closeCare()},true);
   let careY=0;addEventListener('scroll',()=>{if(!$('care').hidden&&Date.now()>careQuiet&&Math.abs(scrollY-careY)>40)closeCare()},{passive:true});
   document.addEventListener('click',e=>{
     if(swClick&&(e.isTrusted||!e.target.closest(touchActions))){e.stopPropagation();e.preventDefault();return}
@@ -1556,7 +1535,8 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     if(a==='pauseStay')return pauseStay();
     if(a==='jar')return openJar();
     if(a==='new')return openEditor(null);
-    if(a==='edit'){closeRepeatTray();return openEditor(id)}
+    if(a==='cancelTray'){const row=b.closest('.repeat-swipe');closeRepeatTray();row.querySelector('.moreRep')?.focus({preventScroll:true});return}if(a==='tray')return openRepeatTray(b.closest('.repeat-swipe'),true);
+    if(a==='edit'){const rep=b.closest('.repeat-tray');closeRepeatTray();openEditor(id);if(rep){E.pop='rep';drawEditor()}return}
     if(a==='skipDate'||a==='restoreDate'){changeRepeatDate(x,b.dataset.day,a==='restoreDate');render();return}
     if(a==='done'&&x){return toggleDone(x,b.closest('.row'))}
     else if(a==='togglePlan'&&x){if(x.planned===planDay())unseeToday(x);x.planned=x.planned===planDay()?null:planDay();const n=todayTasks().filter(y=>!y.repeat).length;if(x.planned&&!closed()){if(S.today.energy==='low'&&n>1)sayOverride=`Сил сегодня мало, а в дне уже ${cnt(n,'дело','дела','дел')}. Может, хватит одного?`;else if(n>3)sayOverride=`Уже ${cnt(n,'дело','дела','дел')} на сегодня. Может, что-то на завтра?`}}
@@ -1588,24 +1568,6 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     else if(a==='buy'){buy(b.dataset.food)}
     else if(a==='mars'){marsPoke();return}
     else if(a==='bell'){marsBell();return}
-    else if(a==='lantern'){sayOverride=lanternTalk()}
-    else if(a==='door'){if(!DEMO.render)return openHomeLibrary();S.doorNew=false;return go('hall')}
-    else if(a==='lockedDoor'){$('hallSay').textContent=pick(['Заперто. Ключ — у Марса в лавке.','Дёргаю ручку… заперто. Марс говорит, там пыльно.','За этой дверью тихо. Ключ — у Марса.']);return}
-    else if(a==='outside'){$('hallSay').textContent=pick(['Дверь на улицу. Погуляем, когда потеплеет?','За дверью — сад и тропинка. Сова пока домоседка.']);return}
-    else if(a==='xmasTree'){$('hallSay').textContent=pick(['Ёлка! Пахнет хвоей и мандаринами.','Скоро Новый год! Как нарядим ёлку?','Огоньки мигают — как звёзды за окном.']);openTree();return}
-    else if(a==='wardrobe'){$('hallSay').textContent=pick(['Пальто, шляпа и шарф прежнего хозяина. Марс их бережёт.','Сапоги у двери — на случай дождя.']);return}
-    else if(a==='fire'){libOwlArrive();return fireTap()}
-    else if(a==='woodpile'){const n=S.lib.logs||0;libSayNow=n?`В поленнице ${cnt(n,'полено','полена','поленьев')}. Они спасут камин в день без чтения.`:'Поленница пустая. Прочитаешь на половину нормы больше — появится полено про запас.';return render()}
-    else if(a==='libOwl'&&!libOwlHere()){libOwlArrive();return}
-    else if(a==='libOwl'){libSayNow=status().mood==='sleep'?'Хр-р… (сова спит над книжкой)':LIB_OWL[libOwlN++%LIB_OWL.length];return render()}
-    else if(a==='portrait'){libSayNow='Это прежний хозяин дома, старый филин-книжник. Марс говорит, он прочитал все книги в городе.';return render()}
-    else if(a==='bookNew'){setTimeout(libOwlArrive,900);return libSheet('new')}
-    else if(a==='book'){setTimeout(libOwlArrive,900);return libSheet('book',id)}
-    else if(a==='bookLog'){return openHomeProgress(id)}
-    else if(a==='normSet'){setTimeout(libOwlArrive,900);return libSheet('norm')}
-    else if(a==='owlNote'){return go('library')}
-    else if(a==='yarn'){if(view!=='home'||pane!==0)return;$('say').textContent=yarnPlay();return}
-    else if(a==='shelf'){const bs=myBooks(),r=bs.find(b=>b.status==='reading');sayOverride=!bs.length?(libOn()?'Полочка пока пустая. Здесь будут книги, которые ты читаешь, — их ставим в библиотеке.':'Полочка пока пустая.'):r?`Ты сейчас читаешь «${short(r.title,26)}». Мне тоже интересно!`:`На полочке ${cnt(bs.length,'книга','книги','книг')}. Остальные — в библиотеке.`}
     else if(a==='feed'){return openCare(true)}
     else if(a==='goal'){return openGoal(id)}
     else if(a==='plant'){return startPlant()}
@@ -1642,7 +1604,6 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     $('say').textContent=tickled?TICKLE[tickleN++%TICKLE.length]:pokeLine();
     if($('care').hidden)openCare(false);
   }
-  $('owlSvg').addEventListener('click',e=>{e.stopPropagation();pokeOwlForCare()});
   $('careDismiss').onclick=e=>{e.preventDefault();e.stopPropagation();closeCare()};
   $('care').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeCare()}});
   $('bubble').addEventListener('click',()=>pane===2?marsPoke():owlAway()?go('library'):openTalk('chat'));
@@ -1738,7 +1699,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       else if(T.kind==='morning'){} // the morning talk gives leaves, but no longer lights the lantern
       else if(T.kind==='mars'){libOpen();sayOverride='Марс подарил ключ! Пойдём посмотрим библиотеку — нажми на книжный шкаф в гостиной.'}
       else if(T.kind==='week'){S.week.due=at(now(),19,7);S.week.postponed=0;S.missed=[];S.week.lastDay=today()}
-      const toWin=T.kind==='goal'||T.kind==='harvest';view='home';if(toWin)setTimeout(()=>showPane(1),0);else{setTimeout(()=>showPane(0),0);if(T.kind!=='chat'&&T.kind!=='goalcheck')setTimeout(cheer,250)}
+      const toWin=T.kind==='goal'||T.kind==='harvest';view='home';if(toWin)setTimeout(()=>{if(view!=='home'||T)return;$('roomDots').querySelector('[data-pane="1"]').click();$('goalsSec').scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'})},80);else{setTimeout(()=>showPane(0),0);if(T.kind!=='chat'&&T.kind!=='goalcheck')setTimeout(cheer,250)}
     }
     if(T&&T.kind==='intro'&&!finished){S.onboarded=true;S.startDay=today()}
     sheetHide($('chat'));document.body.style.overflow='';T=null;render();
@@ -1752,7 +1713,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   const TOUR=[
     {t:'#scene',text:()=>'Привет! Я сова, и теперь я живу здесь, рядом с тобой. Как ты меня назовёшь?',ui:'name'},
     {t:'#scene',text:()=>(S.owlName?`${S.owlName}… Мне нравится! `:'Хорошо, я просто Сова. ')+'По мне сразу видно, как идут дела. Нажми на меня — увидишь настроение и сытость, там же можно покормить. Нажмёшь на мои слова — поговорим.'},
-    {t:'.hud',text:()=>'Наверху твои листья. Я дарю их за сделанные дела, а в лавке на них покупается еда: к вечеру я проголодаюсь. А фонарик рядом — мой ночник. Он горит, когда за день сделано хоть одно дело, а остальные перенесены. Без него мне темно, так что иногда я буду просить о помощи!'},
+    {t:'#homeWallet',text:()=>'Наверху твои листья. Я дарю их за сделанные дела, а в лавке на них покупается еда: к вечеру я проголодаюсь. А фонарик рядом — мой ночник. Он горит, когда за день сделано хоть одно дело, а остальные перенесены. Без него мне темно, так что иногда я буду просить о помощи!'},
     {t:'.today',text:()=>'Здесь дела на сегодня, и только они. Сделала — отметь кружком или смахни вправо. Не успеваешь — смахни влево, перенесу на завтра.'},
     {t:'#diaryThing',text:()=>'Слева на полке — дневник. Вечером я спрошу, что было важного за день, а здесь всё сохранится.'},
     {t:'#mailThing',text:()=>'На почту я кладу письма: утром мы собираем день, вечером подводим итог и выбираем дела на завтра. Во «Входящих» остаются дела без плана и списка.'},
@@ -1781,8 +1742,8 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
      (another pane, scrolled away or under the card) — and then it is the live peeking owl (Илья). */
   let coachOwlStep=-1;
   function coachOwl(){
-    const card=$('coachCard'),o=$('owlSvg').getBoundingClientRect(),c=card.getBoundingClientRect();
-    const inView=!pane&&view==='home'&&o.bottom>o.height*.4&&o.top<innerHeight-o.height*.4;
+    const card=$('coachCard'),o=homeOwlRect(),c=card.getBoundingClientRect();
+    const inView=!!o&&!pane&&view==='home'&&o.height>0&&o.bottom>o.height*.4&&o.top<innerHeight-o.height*.4;
     const covered=inView&&c.top<o.top+o.height*.6&&c.bottom>o.top+o.height*.4;
     const need=!inView||covered;
     card.classList.toggle('with-owl',need);
@@ -1855,6 +1816,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   }
   $('coachSkip').onclick=()=>endTour(false);
   $('coach').addEventListener('click',e=>{if(!$('coachCard').contains(e.target)){const a=document.activeElement;if(a&&a.blur&&a.tagName==='INPUT')a.blur();setTimeout(placeSpot,60)}});
+  $('homeRoom').addEventListener('load',()=>{if(tourOn)placeSpot()});
   addEventListener('scroll',()=>{if(tourOn)placeSpot()},{passive:true});
   addEventListener('resize',()=>{if(tourOn)placeSpot()});
   if(window.visualViewport){visualViewport.addEventListener('resize',()=>{if(tourOn)placeSpot()});visualViewport.addEventListener('scroll',()=>{if(tourOn)placeSpot()})}
@@ -2280,7 +2242,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   let faceRetry=null;
   function faceReady(){
     if(document.hidden||view!=='home'||pane||!roomVisible()||T||E||tourOn||S.gone||S.pause?.kind==='trip'||coveredScene())return false;
-    const frame=$('homeRoom');return frame.hidden||!!window.SovaHome?.canShowFace?.();
+    const frame=$('homeRoom');return !frame.hidden&&!!window.SovaHome?.canShowFace?.();
   }
   function queueFaceCheck(){
     if(faceRetry!==null||!faceLater||document.hidden||view!=='home'||pane||coveredScene()||$('homeRoom').classList.contains('libraryOpen')||window.SovaHome?.atWindow||S.gone||S.pause?.kind==='trip'||window.SovaHome?.clockState?.())return;
@@ -2310,32 +2272,37 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   }
   // the yarn: a tap rolls it and the owl plays; the third tap in a row — she has had enough
   let yarnN=0,yarnT=0,yarnK=0;
-  function yarnRoll(kind){const y=document.querySelector('.decor-yarn');if(!y)return;y.classList.remove('roll','nudge');void y.getBoundingClientRect();y.classList.add(kind);
-    clearTimeout(y._t);y._t=setTimeout(()=>y.classList.remove(kind),1200)}
   function yarnPlay(sceneMs=0){
     const mood=$('scene').dataset.mood,t=performance.now();
     if(t-yarnT>5000)yarnN=0;yarnT=t;
-    if(mood==='sleep'){yarnRoll('nudge');return 'Хр-р… Поиграем утром.'}
-    if(mood==='sick'){yarnRoll('nudge');return 'Сейчас не до игр… Апчхи!'}
-    if(mood==='sulky'){yarnRoll('nudge');return 'Не хочу играть. Я обиделась.'}
+    if(mood==='sleep'){return 'Хр-р… Поиграем утром.'}
+    if(mood==='sick'){return 'Сейчас не до игр… Апчхи!'}
+    if(mood==='sulky'){return 'Не хочу играть. Я обиделась.'}
     yarnN++;
     // the third tap in a row: she gets tangled in the thread and flops down (Ilya, v55: play like a cat)
-    if(!sceneMs&&yarnN>=3){yarnN=0;yarnRoll('nudge');owlAct('tangle',2400);return 'Уууух, наигралась!'}
-    if(sceneMs){yarnN=0;owlAct('yarn-scene',sceneMs)}else{yarnRoll('roll');owlAct('play',1100)}
+    if(!sceneMs&&yarnN>=3){yarnN=0;owlAct('tangle',2400);return 'Уууух, наигралась!'}
+    if(sceneMs){yarnN=0;owlAct('yarn-scene',sceneMs)}else{owlAct('play',1100)}
     if(mood==='hungry')return 'Поиграла бы ещё, но живот урчит…';
     if(mood==='sad')return yarnN===1?'Ну… разве что чуть-чуть.':'Немного легче стало.';
     return ['Лови!','Ух-ху, покатился!','Ещё разок!','Тыц!'][yarnK++%4];
   }
+  // Iframe geometry must be translated into parent viewport coordinates.
+  function homeOwlRect(){
+    const frame=$('homeRoom');if(!frame||frame.hidden)return null;
+    const bird=frame.contentDocument?.getElementById?.('bird');if(!bird)return null;
+    const r=bird.getBoundingClientRect(),f=frame.getBoundingClientRect();
+    return {left:f.left+(frame.clientLeft||0)+r.left,top:f.top+(frame.clientTop||0)+r.top,right:f.left+(frame.clientLeft||0)+r.right,bottom:f.top+(frame.clientTop||0)+r.bottom,width:r.width,height:r.height};
+  }
   function heartPop(n){
     if(calmMotion()||view!=='home')return;
-    const room=document.querySelector('.room'),sc=$('scene');if(!room)return;
-    const r=room.getBoundingClientRect(),s=sc.getBoundingClientRect();
+    const sc=$('scene'),r=homeOwlRect();if(!r||!r.height)return;
+    const s=sc.getBoundingClientRect();
     for(let i=0;i<(n||1);i++){const h=document.createElement('div');h.className='heart';h.innerHTML='<svg width="26" height="26"><use href="#i-heart"/></svg>';
       h.style.left=(r.left-s.left+r.width*(.36+.1*i)+lifeRnd()*r.width*.06)+'px';h.style.top=(r.top-s.top+r.height*.16-i*8)+'px';h.style.animationDelay=(i*180)+'ms';
       sc.appendChild(h);setTimeout(()=>h.remove(),1500+i*180)}
   }
   // food flies to the beak (munch), she watches it come, snaps and chews; then a heart
-  function owlEat(k){if(!window.SovaHome?.active)munch(k);owlAct('eat',2300,k);setTimeout(()=>{if($('scene').dataset.mood!=='sleep')owlAct('fed',2600)},2300);setTimeout(()=>heartPop(k==='fish'?3:k==='mouse'?2:1),1750)}
+  function owlEat(k){owlAct('eat',2300,k);setTimeout(()=>{if($('scene').dataset.mood!=='sleep')owlAct('fed',2600)},2300);setTimeout(()=>heartPop(k==='fish'?3:k==='mouse'?2:1),1750)}
   function owlHeal(){owlAct('heal',950);setTimeout(()=>heartPop(2),350)}
 
   /* ---------- Mars, the gentleman cat who keeps the shop ---------- */
@@ -2591,15 +2558,11 @@ ${goalPart}
     owlFace('love');
     const top=fresh[fresh.length-1],what=top[0]==='tasks'?'за дела':'за чтение';
     const txt=fresh.length===1?`Новая медаль ${what}: ${cnt(top[1],'день','дня','дней')} подряд! Она в библиотеке.`:`Новые медали: ${fresh.map(f=>f[1]).join(', ')} дней подряд! Они в библиотеке.`;
-    if(view==='library')libSayNow=libSayNow?libSayNow+' '+txt:txt;else sayOverride=sayOverride?sayOverride+' '+txt:txt;
+    sayOverride=sayOverride?sayOverride+' '+txt:txt;
   }
   /* ---------- drawing ---------- */
   const SHELF_W=300; // v57: shelves scroll like a feed; a book is as thick as in life: ~1 px for 18 pages, 112–134 px tall
   const thick=b=>Math.max(6,Math.min(40,Math.round(pagesOf(b)*.042))); // 300 pages ≈ 13 px for a 125 px tall book — about 1:10, as in life
-  function spine(b){
-    const t=thick(b),h=110+hashOf(b.id)%26,col=b.color||SPINES[hashOf(b.title+b.author)%SPINES.length];
-    return `<button class="bk${b.status==='reading'?' reading':''}${t<11?' thin':''}" type="button" data-act="book" data-id="${b.id}" style="width:${t}px;height:${h}px;background-color:${col}" aria-label="«${esc(b.title)}»${b.author?', '+esc(b.author):''}${b.status==='reading'?', читаю сейчас':''}"><span>${esc(b.title)}</span>${b.status==='reading'?'<i class="rb"></i>':''}</button>`;
-  }
   function layoutShelves(){
     const L=S.lib,rows=[];let r=0,x=0;const order=libBooks('done').concat(libBooks('reading'),libBooks('want'));let over=0;
     for(let i=0;i<L.shelves;i++)rows.push([]);
@@ -2608,56 +2571,6 @@ ${goalPart}
       if(r>=L.shelves){over++;return}rows[r].push([b,x]);x+=t});
     return {rows,over};
   }
-  function renderLibrary(){
-    if(!libOn())return;const L=S.lib,sc=$('libScene'),st=status(),fs=fireState();
-    const here=libOwlHere();sc.dataset.owl=here?'1':'0';
-    sc.dataset.fire=L.blaze===today()?'out':fs;sc.dataset.ready='0';sc.dataset.night=isDark(now())?'1':'0';sc.dataset.sleep=st.mood==='sleep'?'1':'0';
-    $('woodLogs').innerHTML=[[136,233],[148,233],[160,233],[142,224.5],[154,224.5]].slice(0,L.logs||0).map(([x,y])=>`<g><rect x="${x-8}" y="${y-4.5}" width="15" height="9" rx="4.5" fill="#7A5236" transform="rotate(${(x%3)-1} ${x} ${y})"/><circle cx="${x+5}" cy="${y}" r="4.2" fill="#C69C6D"/><circle cx="${x+5}" cy="${y}" r="2" fill="none" stroke="#8C6A48" stroke-width=".8"/></g>`).join('')
-      +(!(L.logs)?'<text x="148" y="252" text-anchor="middle" font-size="7" font-family="Nunito,sans-serif" font-weight="700" fill="var(--wood-dark)" opacity=".7">пусто</text>':'');
-    const {rows,over}=layoutShelves();
-    // shelves she has hold her books (the shelf scrolls up and down); the others still keep the old owner's things
-    const OLD=['<svg viewBox="0 0 120 70" aria-hidden="true"><rect x="22" y="64" width="22" height="6" rx="2" fill="#8C6A48"/><circle cx="33" cy="38" r="24" fill="#6E8E9D"/><path d="M18 26 q10 8 8 24 M38 18 q9 12 4 28" stroke="#9FB49A" stroke-width="5" fill="none"/><circle cx="33" cy="38" r="24" fill="none" stroke="#C9A24A" stroke-width="2.4"/><path d="M76 70 h26 M76 22 h26 M80 70 l18 -48 M98 70 l-18 -48" stroke="#8C6A48" stroke-width="3" fill="none"/><path d="M82 26 h14 l-7 16Z M82 66 h14 l-7 -12Z" fill="#E8C9A0"/></svg>',
-      '<svg viewBox="0 0 120 70" aria-hidden="true"><rect x="10" y="58" width="72" height="12" rx="2" fill="#6A5A4E"/><rect x="16" y="46" width="62" height="12" rx="2" fill="#857360"/><rect x="22" y="36" width="50" height="10" rx="2" fill="#7A6A5A"/><circle cx="98" cy="58" r="10" fill="none" stroke="#C9A24A" stroke-width="2.4"/><path d="M98 48 v-14" stroke="#C9A24A" stroke-width="2"/></svg>'];
-    $('libShelves').innerHTML=[0,1,2,3].map(i=>i<L.shelves
-      ?`<div class="bc-shelf">${rows[i].map(([b])=>spine(b)).join('')||'<span class="bc-empty">'+(i===0?'Здесь встанут твои книги':'')+'</span>'}</div>`
-      :`<div class="bc-shelf old">${OLD[(i-L.shelves)%2]}<span class="bc-old">Полка у Марса · ${lv(LIBSHELF.price)}</span></div>`).join('');
-    $('libWho').textContent=here?S.owlName||'Сова':'Библиотека';
-    if(L.blaze===today())setTimeout(libBlazeShow,250);
-    else if(L.finale)setTimeout(libFinaleShow,350);
-    const lp=$('libPager');document.querySelectorAll('#libDots .rdot').forEach((d,i)=>d.classList.toggle('on',i===libPane));
-    $('libSay').textContent=libSayNow||(here?libLine(st,over):libEmptyLine(st));libSayNow=null;
-    // today
-    const n=L.norm,p=readToday();
-    $('libStreak').textContent=L.streak?`камин горит ${cnt(L.streak,'день','дня','дней')}`:'';
-    $('libToday').innerHTML=!n?`<div class="empty">Задай норму на день — сколько страниц хочешь читать. Выполнила — камин разгорается.<button class="primary" type="button" data-act="normSet">Задать норму</button></div>`
-      :`<div class="lib-norm"><div class="lib-norm-top"><b>${pg(p)}</b><span>из ${n}</span><button class="link" type="button" data-act="normSet">изменить норму</button></div>
-        <span class="pbar"><b style="width:${Math.min(100,Math.round(p/n*100))}%"></b></span>
-        <p class="note">${fs==='lit'?`Камин горит. Ещё ${cnt(Math.max(0,Math.ceil(n*1.5)-p),'страница','страницы','страниц')} — и полено в поленницу.`.replace(/Ещё 0 страниц — и полено в поленницу\./,'Сегодня всё прочитано с запасом!'):`До нормы ${pg(Math.max(0,n-p))}.`} В поленнице: ${L.logs||0} из ${PILE_MAX}.</p></div>`;
-    const row=b=>{const pct=b.kind==='paper'?Math.round((b.pos||0)/b.pages*100):(b.pos||0),col=b.color||SPINES[hashOf(b.title+b.author)%SPINES.length];
-      const prog=b.status==='done'?`дочитана ${new Date(b.doneAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}`:b.kind==='paper'?`стр. ${b.pos||0} из ${b.pages}`:`${b.pos||0}%${b.pages?` · около ${b.pages} стр.`:''}`;
-      return `<li class="brow"><i class="bspine" style="background:${col}" aria-hidden="true"></i><button class="rbody" type="button" data-act="book" data-id="${b.id}"><div class="rtitle">${esc(b.title)}</div><div class="rmeta"><span>${b.author?esc(b.author)+' · ':''}${prog}</span></div>${b.status==='reading'?`<span class="pbar"><b style="width:${pct}%"></b></span>`:''}</button>
-        ${b.status==='reading'?`<button class="plus" type="button" data-act="bookLog" data-id="${b.id}" aria-label="Записать прочитанное: ${esc(b.title)}">+</button>`:'<span></span>'}</li>`};
-    const rd=libBooks('reading'),wt=libBooks('want'),dn=libBooks('done').sort((a,b)=>b.doneAt-a.doneAt);
-    $('libReading').innerHTML=rd.length?rd.map(row).join(''):'<li class="note" style="padding:14px">Сейчас ничего не читаешь. Добавь книгу — она встанет на полку.</li>';
-    $('libWantSec').hidden=!wt.length;$('libWant').innerHTML=wt.map(row).join('');
-    $('libDoneSec').hidden=!dn.length;$('libDoneN').textContent=dn.length||'';$('libDone').innerHTML=dn.map(row).join('');
-    document.querySelector('.lib-add').textContent=L.free?'+ Добавить книгу · первая — подарок Марса':`+ Добавить книгу · ${lv(BOOK_PRICE)}`;
-    $('medals').innerHTML=['tasks','read'].map(k=>`<div class="medal-row">${MEDAL_STEPS.map(n=>medalSvg(n,k,(S.medals&&S.medals[k]||[]).includes(n))).join('')}</div>`).join('');
-  }
-  let libSayNow=null,libOwlN=0,libPane=0;
-  function libShow(i,smooth){libPane=i;const lp=$('libPager');lp.scrollTo({left:i*lp.clientWidth,behavior:smooth&&!calm()?'smooth':'auto'});document.querySelectorAll('#libDots .rdot').forEach((d,k)=>d.classList.toggle('on',k===i))}
-  function libLine(st,over){
-    const L=S.lib,n=L.norm,p=readToday(),fs=fireState();
-    if(st.mood==='sleep')return 'Хр-р… Задремала над книжкой.';
-    if(L.outDay===today()&&!p)return 'Камин погас за ночь. Почитаем — и разожжём его снова?';
-    if(!L.books.length)return 'Полки пустые. Поставим твою первую книгу?';
-    if(over)return `Полки заполнены: ещё ${cnt(over,'книга','книги','книг')} не поместилась. Новая полка — у Марса.`;
-    if(!n)return 'Сколько страниц в день хочешь читать? Задай норму — и камин будет гореть.';
-    if(fs==='lit')return L.streak>1?`Камин горит ${cnt(L.streak,'день','дня','дней')} подряд. Как уютно!`:'Камин горит. Как уютно читать у огня!';
-    if(fs==='ember')return `Камин тлеет. До нормы ${pg(Math.max(0,n-p))}.`;
-    return p?`Уже ${pg(p)}. До нормы ${pg(Math.max(0,n-p))} — и разожжём камин.`:'Камин пока не горит. Почитаем немножко?';
-  }
-  const LIB_OWL=['Ух-ху! Не отвлекай, тут самое интересное.','Совы читают медленно — зато всё запоминают.','В очках я похожа на прежнего хозяина. Правда?','Люблю шорох страниц. И треск дров.','Знаешь, как пахнут старые книги? Ванилью и пылью.'];
   const MEDAL_MAT=n=>n>=1000?['#6A5ACD','#C9C1F5','#2A2270','#2A2A5A']:n>=300?['#C9962A','#F2CC5C','#5A3F06','#B03030']:n>=100?['#8E959C','#DFE3E7','#3A4046','#5A4A8A']:n>=20?['#9C6B2F','#CF9A52','#3E2A0E','#3F6FB0']:n>=5?['#B8643A','#E08F5F','#4A2210','#C0504D']:['#B07A4A','#D9A46C','#5A3A1C','#7A9A5A'];
   function renderRewards(){
     $('rewardLanternStatus').textContent=lanternTalk(true);
@@ -2747,14 +2660,14 @@ ${goalPart}
     if(a==='notes'&&x)return libSheet('notes',x.id);
     if(a==='ndel'&&x){x.notes=(x.notes||[]).filter(n=>n.id!==b.dataset.n);save();return libSheet('notes',x.id)}
     if(a==='ncopy'&&x){const n=(x.notes||[]).find(y=>y.id===b.dataset.n);if(n&&navigator.clipboard)navigator.clipboard.writeText(n.text+(n.kind==='quote'?`\n— ${x.author?x.author+', ':''}«${x.title}»`:'')).then(()=>{b.textContent='Скопировано'},()=>{});return}
-    if(a==='pause'&&x){x.status='want';save();libClose();libSayNow=`«${short(x.title,26)}» подождёт в «Хочу прочитать».`;return render()}
-    if(a==='finish'&&x){libSayNow=finishBook(x);libClose();save();return render()}
-    if(a==='del'&&x){if(bookDel!==x.id){bookDel=x.id;return libSheet('book',x.id)}S.lib.books=S.lib.books.filter(y=>y.id!==x.id);libClose();libSayNow=`Убрала «${short(x.title,26)}» с полки.`;save();return render()}
+    if(a==='pause'&&x){x.status='want';save();libClose();sayOverride=`«${short(x.title,26)}» подождёт в «Хочу прочитать».`;return render()}
+    if(a==='finish'&&x){sayOverride=finishBook(x);libClose();save();return render()}
+    if(a==='del'&&x){if(bookDel!==x.id){bookDel=x.id;return libSheet('book',x.id)}S.lib.books=S.lib.books.filter(y=>y.id!==x.id);libClose();sayOverride=`Убрала «${short(x.title,26)}» с полки.`;save();return render()}
   }
   function libSheetSubmit(f){
-    if(f==='norm'){const v=parseInt($('normIn').value,10);if(!(v>0))return;S.lib.norm=Math.min(1000,v);const said=normCheck();libClose();libSayNow=[`Норма — ${pg(S.lib.norm)} в день. Камин будет ждать!`].concat(said).join(' ');save();return render()}
+    if(f==='norm'){const v=parseInt($('normIn').value,10);if(!(v>0))return;S.lib.norm=Math.min(1000,v);const said=normCheck();libClose();sayOverride=[`Норма — ${pg(S.lib.norm)} в день. Камин будет ждать!`].concat(said).join(' ');save();return render()}
     if(f==='log'){const form=libEl.querySelector('form'),x=S.lib.books.find(y=>y.id===form.dataset.id),v=parseInt($('logIn').value,10);if(!x||isNaN(v))return;
-      const said=setProgress(x,v);libClose();libSayNow=said||'Записала.';save();render();return}
+      const said=setProgress(x,v);libClose();sayOverride=said||'Записала.';save();render();return}
     if(f==='note'){const form=libEl.querySelector('form'),x=S.lib.books.find(y=>y.id===form.dataset.id),txt=$('noteIn').value.trim(),pgn=parseInt($('notePg').value,10);if(!x||!txt)return;
       x.notes=(x.notes||[]).concat({id:uid(),kind:noteKind,text:txt.slice(0,3000),page:pgn>0?pgn:null,at:now()});save();return libSheet('notes',x.id)}
     if(f==='edit'){const form=libEl.querySelector('form'),x=S.lib.books.find(y=>y.id===form.dataset.id);if(!x)return;
@@ -2767,7 +2680,7 @@ ${goalPart}
       if(x.kind!==newKind&&isNaN(ps)===false&&ps===(x.pos||0)){pos=newKind==='paper'?Math.round((x.pos||0)/100*(pgs||pagesOf(x))):Math.round((x.pos||0)/(x.pages||pagesOf(x))*100)}
       x.title=t.slice(0,80);x.author=au.slice(0,60);x.kind=newKind;x.pages=pgs>0?Math.min(5000,pgs):null;
       x.pos=Math.min(pos,newKind==='paper'?x.pages:100);
-      libClose();libSayNow=`Исправила «${short(x.title,28)}».`;save();return render()}
+      libClose();sayOverride=`Исправила «${short(x.title,28)}».`;save();return render()}
     if(f==='new'){const t=$('bkTitle').value.trim(),au=$('bkAuthor').value.trim(),pgs=parseInt($('bkPages').value,10),err=$('bkErr');
       const fail=m=>{err.textContent=m;err.hidden=false};
       if(!t)return fail('Напиши название книги.');
@@ -2775,39 +2688,10 @@ ${goalPart}
       if(!S.lib.free&&S.feathers<BOOK_PRICE)return fail(`Не хватает листьев: книга стоит ${lv(BOOK_PRICE)}.`);
       const b={id:uid(),title:t.slice(0,80),author:au.slice(0,60),kind:newKind,pages:pgs>0?Math.min(5000,pgs):null,pos:0,status:newStatus,added:now(),doneAt:null};
       const gift=S.lib.free;if(gift)S.lib.free=false;else S.feathers-=BOOK_PRICE;
-      S.lib.books.push(b);libClose();libSayNow=(gift?'Подарок Марса! ':'')+`«${short(t,28)}» на полке.`+(S.lib.norm?'':' Теперь задай норму на день.');
-      if(layoutShelves().over)libSayNow+=' Ой, полки заполнены — новую продаёт Марс.';
+      S.lib.books.push(b);libClose();sayOverride=(gift?'Подарок Марса! ':'')+`«${short(t,28)}» на полке.`+(S.lib.norm?'':' Теперь задай норму на день.');
+      if(layoutShelves().over)sayOverride+=' Ой, полки заполнены — новую продаёт Марс.';
       save();return render()}
   }
-  // the hearth and the woodpile
-  function fireTap(){
-    const L=S.lib,sc=$('libScene');
-    if(L.ready===today()&&L.fireDay!==today()){L.ready=null;fireFor(today());save();
-      if(calm()){libSayNow='Пш-ш! Огонь разгорелся.';return render()}
-      sc.dataset.ready='1';sc.classList.add('throw');setTimeout(()=>{sc.classList.remove('throw');libSayNow=L.streak>1?`Пш-ш! Огонь разгорелся. Камин горит ${cnt(L.streak,'день','дня','дней')} подряд!`:'Пш-ш! Огонь разгорелся.';render();
-        sc.classList.remove('blaze');void sc.offsetWidth;sc.classList.add('blaze');setTimeout(()=>sc.classList.remove('blaze'),1500)},580);return}
-    if(fireState()==='lit'){libSayNow=pick(['Тепло… Ух-ху.','Огонь горит. Можно читать дальше.','Слышишь, как трещат дрова?']);return render()}
-    if((L.logs||0)>0){libSayNow=`Камин ещё не горит. Подбросить полено из поленницы? Там ${L.logs}.`;render();
-      return peekSay(`Подбросить полено из поленницы? Там ${L.logs}.`,'',[['Подбросить',pileThrow,true],['Не надо']])}
-    libSayNow=L.norm?`Камин разгорится, когда прочитаешь ${pg(Math.max(0,L.norm-readToday()))}.`:'Задай норму на день — и камин будет гореть в дни чтения.';render();
-  }
-  // v59.6 (Ilya, Sofia): a book finished — the fire pane, a flare of the fire and sparks, the closed book flies onto the wall shelf
-  const FIN_LINES=['Ух-ху! Последняя страница! Как тебе концовка?','«%» — прочитано! Горжусь тобой.','Ещё одна история теперь живёт в тебе.','Поставлю её на почётное место.','Эту книгу я буду помнить вместе с тобой.'];
-  function libFinaleShow(){const L=S.lib,sc=$('libScene');if(!L.finale||view!=='library')return;const t=L.finale.title;L.finale=null;save();
-    libShow(0,true);
-    $('libSay').textContent=pick(FIN_LINES).replace('%',short(t,26));
-    if(calm())return;
-    sc.classList.remove('finale','blaze');void sc.offsetWidth;sc.classList.add('finale','blaze');
-    setTimeout(()=>sc.classList.remove('blaze'),1500);setTimeout(()=>sc.classList.remove('finale'),3800)}
-  // the log that flew in by itself: shown the first time she sees the library after the norm — the fire pane, the log drops,
-  // flies into the fire, a flash and sparks
-  function libBlazeShow(){const L=S.lib,sc=$('libScene');if(L.blaze!==today()||view!=='library')return;L.blaze=null;save();libShow(0,true);if(calm()){sc.dataset.fire='lit';return}
-    sc.dataset.ready='1';sc.classList.remove('ready-new','throw','blaze');void sc.offsetWidth;sc.classList.add('ready-new');
-    setTimeout(()=>{sc.classList.remove('ready-new');sc.classList.add('throw');
-      setTimeout(()=>{sc.classList.remove('throw');sc.dataset.ready='0';sc.dataset.fire='lit';sc.classList.add('blaze');setTimeout(()=>sc.classList.remove('blaze'),1500)},580)},1100)}
-  function pileThrow(){const L=S.lib;if(!(L.logs>0)||L.fireDay===today())return;L.logs--;fireFor(today());save();
-    libSayNow=`Полено из поленницы — в огонь. Камин горит ${cnt(L.streak,'день','дня','дней')}. В запасе ${L.logs}.`;render();
-    const sc=$('libScene');if(!calm()&&view==='library'){sc.classList.remove('blaze');void sc.offsetWidth;sc.classList.add('blaze');setTimeout(()=>sc.classList.remove('blaze'),1500)}}
   /* ---------- Mars's note: the story of the house and the key (shown once, to Sofia too) ---------- */
   function Mr1(){$('chatSub').textContent='кот Марс';
     say('Сударыня, простите за беспокойство. Это Марс, из лавки.');
@@ -2818,9 +2702,6 @@ ${goalPart}
       buttons([['Библиотека? Как здорово!',Mr3]])},900)}
   function Mr3(){say('Примите ключ — подарок на новоселье. Книги найдёте в шкафу рядом с совой. Камин в гостиной горит в дни, когда вы читаете.');
     later(()=>{say('Если понадобятся новые вещи для уюта — загляните в мою лавку. О, замурчательно!');finishBtn('Взять ключ')},900)}
-  // the two library screens: swipe or dots, like the owl's room
-  $('libDots').addEventListener('click',e=>{const d=e.target.closest('[data-lpane]');if(d)libShow(+d.dataset.lpane,true)});
-  $('libPager').addEventListener('scroll',()=>{const lp=$('libPager'),i=Math.round(lp.scrollLeft/Math.max(1,lp.clientWidth));if(i!==libPane){libPane=i;document.querySelectorAll('#libDots .rdot').forEach((d,k)=>d.classList.toggle('on',k===i))}},{passive:true});
 
   /* ---------- v58: one owl — where she is ----------
      By default she is in the living room, and the library armchair is empty: a plaid, an open book, her glasses.
@@ -2834,36 +2715,10 @@ ${goalPart}
   const owlDayRaw=t=>{const d=new Date(t);let x=Math.round(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/D)*7919+13;x^=x>>>16;x=Math.imul(x,0x7feb352d);x^=x>>>15;x=Math.imul(x,0x846ca68b);x^=x>>>16;return (x>>>0)%5<2};
   const owlAwayDay=t=>owlDayRaw(t)&&!owlDayRaw(t-D);
   function owlAway(){
-    if(view==='home'&&pane===0&&S.toured&&!classicRoom)return false;
+    if(view==='home'&&pane===0&&S.toured)return false;
     if(!libOn()||tourOn||!S.onboarded||S.owlFound===today())return false;
     const t=now(),h=hourOf(t);if(h<18||h>=23||!owlAwayDay(t))return false;
     return owlCalm(status());
-  }
-  let libOwlCome=false,libOwlTimer=null,prevView='home';
-  const libOwlHere=()=>status().mood!=='sleep'&&(libOwlCome&&owlCalm(status()));
-  // called from render(): entering and leaving the library
-  function owlWhere(){
-    if(view===prevView)return;const was=prevView;prevView=view;
-    if(view==='library'){
-      clearTimeout(libOwlTimer);
-      if(owlAway()){S.owlFound=today();libOwlCome=true;libSayNow=pick(['Ты меня нашла! Я тут читаю у камина.','Ух-ху! Нашла. Посидим у огня?']);save();return}
-      libOwlCome=false;libOwlTimer=setTimeout(()=>libOwlArrive(),3200);
-    }else if(was==='library'){clearTimeout(libOwlTimer);libOwlCome=false}
-  }
-  // she comes in a little after Sofia, or at once when Sofia does something here
-  function libOwlArrive(){
-    if(view!=='library'||libOwlCome||!owlCalm(status())||status().mood==='sleep')return;
-    clearTimeout(libOwlTimer);libOwlCome=true;libSayNow=pick(['Ух-ху, я тоже почитаю!','Пришла к огоньку. Что читаем?','А вот и я. Можно рядом?']);render();
-    const sc=$('libScene');if(!calm()){sc.classList.remove('owl-arrive');void sc.offsetWidth;sc.classList.add('owl-arrive');setTimeout(()=>sc.classList.remove('owl-arrive'),900)}
-  }
-  // the empty armchair explains where she is
-  function libEmptyLine(st){
-    if(S.pause&&S.pause.kind==='trip')return 'Кресло пустое. Сова в гостях у тётушки в еловом лесу.';
-    if(st.mood==='sleep')return 'Кресло пустое. Сова спит в гостиной.';
-    if(S.sick)return 'Кресло пустое. Сова болеет — ей сейчас не до книг.';
-    if(st.hz!=='green')return 'Кресло пустое. Сова в гостиной — думает о мышке.';
-    if(st.mood==='sad'||st.mood==='sulky')return 'Кресло пустое. Сове грустно в гостиной — загляни к ней.';
-    return 'Кресло пустое. Сова скоро придёт — она любит читать рядом с тобой.';
   }
 
   /* ---------- v59 (Sofia): the tree sheet — tick what hangs on the tree, choose how the garlands shine ---------- */
@@ -2885,7 +2740,7 @@ ${goalPart}
   $('treeSheet').addEventListener('click',e=>{
     if(e.target===$('treeSheet'))return closeTree();
     const m=e.target.closest('[data-gm]');
-    if(m){S.xmas.mode=m.dataset.gm;save();render();$('hallSay').textContent=m.dataset.gm==='off'?'Отдохните, огоньки.':pick(['Красота!','Ух-ху, как сверкает!','Так уютнее.']);return openTree()}
+    if(m){S.xmas.mode=m.dataset.gm;save();render();if(view==='home'&&pane===0)$('say').textContent=m.dataset.gm==='off'?'Отдохните, огоньки.':pick(['Красота!','Ух-ху, как сверкает!','Так уютнее.']);return openTree()}
     const b=e.target.closest('[data-tr]');if(!b)return;const k=b.dataset.tr;
     if(k==='close')return closeTree();
     if(k==='shop'){closeTree();return go('shop')}
@@ -2916,7 +2771,6 @@ ${goalPart}
   const pauseLine=()=>{if(pauseKind()==='trip')return tripLine();
     if(S.pause.fresh){S.pause.fresh=false;return 'Устраиваемся поудобнее. Пуховые дни начались!'}return PAUSE_LINES[pauseN++%PAUSE_LINES.length]};
   const tripLine=()=>{const u=S.pause.until;return `Совы нет: она в гостях у тётушки в еловом лесу. ${u?`Вернётся ${fmtDay(dayKey(keyToTime(u)+D))}.`:'Вернётся вместе с тобой.'}`};
-  const pauseDays=()=>S.pause?Math.max(1,Math.round((keyToTime(today())-keyToTime(S.pause.from))/D)+1):0;
   function pauseDay(tk){if(!S.pause)return;S.pause.fresh=false;S.rest=S.rest||{};S.rest[tk]=1;S.letters=S.letters.filter(l=>l.kind!=='pread'||l.day===tk);
     // on a trip, a postcard every third day
     const n=Math.round((keyToTime(tk)-keyToTime(S.pause.from))/D);
@@ -3010,25 +2864,17 @@ ${goalPart}
      S.jar = [{id (the task), title, at}], newest last, up to JAR_MAX. A task done → a firefly; undone the same day → it flies away.
      v59.2 (Ilya): the jar holds only TODAY's fireflies — at night they fly off to the forest, the morning jar is empty (S.jar keeps the history).
      Tapping the jar opens it close up: the fireflies fly about inside; tap one — the owl says what it was for. */
-  const JAR_MAX=1000,JAR_SHOW=26;
-  let jarTap=0,jarNew=false;
-  function jarInit(){if(S.jar)return;if(S.onboarded&&!tourOn){sayOverride=S.toured&&!classicRoom?'Нажми на банку светлячков на отдельной полочке. За дело — светлячок!':'Смотри: на полочке банка светлячков! Каждое сделанное сегодня дело — светлячок. Нажми на неё.';S.jarHi=now()}S.jar=S.tasks.filter(x=>x.done&&x.doneAt).sort((a,b)=>a.doneAt-b.doneAt).map(x=>({id:x.id,title:x.title,at:x.doneAt}))}
-  function jarAdd(x){jarInit();S.jar.push({id:x.id,title:x.title,at:now()});if(S.jar.length>JAR_MAX)S.jar.splice(0,S.jar.length-JAR_MAX);jarNew=true}
+  const JAR_MAX=1000;
+  function jarInit(){if(S.jar)return;if(S.onboarded&&!tourOn){sayOverride=S.toured?'Нажми на банку светлячков на отдельной полочке. За дело — светлячок!':'Смотри: на полочке банка светлячков! Каждое сделанное сегодня дело — светлячок. Нажми на неё.';S.jarHi=now()}S.jar=S.tasks.filter(x=>x.done&&x.doneAt).sort((a,b)=>a.doneAt-b.doneAt).map(x=>({id:x.id,title:x.title,at:x.doneAt}))}
+  function jarAdd(x){jarInit();S.jar.push({id:x.id,title:x.title,at:now()});if(S.jar.length>JAR_MAX)S.jar.splice(0,S.jar.length-JAR_MAX)}
   function jarDrop(x){jarInit();for(let i=S.jar.length-1;i>=0;i--)if(S.jar[i].id===x.id&&dayKey(S.jar[i].at)===today()){S.jar.splice(i,1);return}}
-  // fixed places inside the glass, so the jar looks the same each time; the newest ones are on top
-  function jarSpot(i){const r=(i*7919)%1000/1000,q=(i*104729)%1000/1000,row=Math.floor(i/5);return [312+r*24,124-Math.min(30,row*6)-q*5]}
   const jarToday=()=>{jarInit();const tk=today();return S.jar.filter(f=>dayKey(f.at)===tk)};
   const jarTime=f=>new Date(f.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
   function renderJar(){
     jarInit();
     if(S.onboarded&&!tourOn&&!S.pauseHint&&!sayOverride&&!S.pause&&(!S.jarHi||now()-S.jarHi>5*60e3)){S.pauseHint=now();
       sayOverride='Если заболеешь или уедешь — открой «Списки»: в самом низу есть «Пауза». Я подожду и не проголодаюсь.'}
-    const fl=jarToday(),n=fl.length,show=Math.min(JAR_SHOW,n);
-    let h='';for(let i=0;i<show;i++){const [x,y]=jarSpot(i);h+=`<circle class="fly" style="--d:${(-(i*0.53)%4).toFixed(2)}s;--s:${(3+(i%5)*.6).toFixed(1)}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.7"/>`}
-    $('jarFlies').innerHTML=h;
-    $('jar').setAttribute('aria-label',n?`Банка светлячков: сегодня ${cnt(n,'светлячок','светлячка','светлячков')}`:'Банка светлячков: сегодня пока пусто');
-    $('scene').dataset.jar=n?'1':'0';
-    if(jarNew){jarNew=false;const j=$('jar');j.classList.remove('new');void j.getBoundingClientRect();j.classList.add('new');setTimeout(()=>j.classList.remove('new'),1600)}
+    $('scene').dataset.jar=jarToday().length?'1':'0'; // the live frame reads jarCount and refreshes the wall shelf
     if(!$('jarSheet').hidden)drawJarBig();
   }
   // the jar close up: a big glass, the fireflies fly about inside; tap one — what it was for
@@ -3169,7 +3015,7 @@ ${goalPart}
     const reward=pickFruit(g);
     if(!reward)return false;
     if(fromTalk){T.free=true;closeTalk(true)}else render();
-    showPane(1);window.scrollTo(0,0);
+    showPane(1);$('app').scrollTop=0;window.scrollTo(0,0);
     $('say').textContent='В корзинке '+PLANTS[g.plant].toLowerCase()+'. +'+lv(reward);
     const dialog=$('fruitDialog');
     dialog.innerHTML=`<h2 id="fruitTitle">${PLANTS[g.plant]} в корзинке!</h2>
@@ -3403,10 +3249,10 @@ ${goalPart}
   })();
 
   // The room is a view. Only the planner owns persistent data and rewards.
-  let classicRoom=false,roomSignature='',roomBookAfterProgress=null,roomBookRequest=false,roomProgressRequest=null,roomCalendarRequest=null;
+  let roomSignature='',roomBookAfterProgress=null,roomBookRequest=false,roomProgressRequest=null,roomCalendarRequest=null;
   function openHomeLibrary(full=false){
     if(!libOn())return go('shop');
-    roomBookRequest=full?'full':'shelf';classicRoom=false;
+    roomBookRequest=full?'full':'shelf';
     if(view!=='home')go('home');else if(pane!==0)showPane(0);else render();
     if(window.SovaHome?.showBookcase&&$('homeRoom').contentWindow?.document?.readyState==='complete'){
       roomBookRequest=false;window.SovaHome.showBookcase(full);
@@ -3414,19 +3260,19 @@ ${goalPart}
   }
   function openHomeReading(bookId){
     if(view!=='home')go('home');if(pane!==0)showPane(0);
-    classicRoom=false;render();
+    render();
     if(window.SovaHome?.startBook&&window.SovaHome.startBook(bookId))return;
-    openHearth(bookId,true);
+    openHearth(bookId);
   }
   function openHomeProgress(bookId){
-    roomProgressRequest=bookId;classicRoom=false;
+    roomProgressRequest=bookId;
     if(view!=='home')go('home');else if(pane!==0)showPane(0);else render();
     if(window.SovaHome?.showProgress&&$('homeRoom').contentWindow?.document?.readyState==='complete'){
       if(window.SovaHome.showProgress(bookId))roomProgressRequest=null;
     }
   }
   function openHomeHistory(bookId){
-    roomCalendarRequest=bookId;classicRoom=false;
+    roomCalendarRequest=bookId;
     if(view!=='home')go('home');else if(pane!==0)showPane(0);else render();
     if(window.SovaHome?.showHistoryFor&&$('homeRoom').contentWindow?.document?.readyState==='complete'){
       if(window.SovaHome.showHistoryFor(bookId))roomCalendarRequest=null;
@@ -3446,9 +3292,8 @@ ${goalPart}
     parkScene($('classicRoomWrap'),sleep||view!=='home'||!frame.hidden);
     // Pause inactive classic panes separately; unpark only when their parent is visible.
     const allPark=sleep||view!=='home'||!frame.hidden;
-    for(const [id,index] of [['paneOwl',0],['paneWin',1],['paneShop',2]])parkScene($(id),allPark||pane!==index);
-    parkScene($('hallScene'),sleep||view!=='hall');
-    window.SovaHome?.wake?.();window.SovaRoom?.wake?.();
+    for(const [id,index] of [['paneWin',1],['paneShop',2]])parkScene($(id),allPark||pane!==index);
+    window.SovaHome?.wake?.();
     if(faceLater&&!sleep)queueFaceCheck();
   }
   document.addEventListener('visibilitychange',syncScenery);
@@ -3457,7 +3302,7 @@ ${goalPart}
   // Audio is deliberately owned by the outer page: changing a dialog or
   // rebuilding the room must never start another stream. No autoplay on reload.
   let fireAudio=null,fireSoundWanted=false;
-  function notifyFireSound(){window.SovaHome?.soundChanged?.();window.SovaRoom?.soundChanged?.()}
+  function notifyFireSound(){window.SovaHome?.soundChanged?.()}
   function stopFireSound(){fireSoundWanted=false;if(fireAudio){fireAudio.pause();fireAudio.currentTime=0}notifyFireSound()}
   function obtainFireAudio(){
     if(fireAudio)return fireAudio;
@@ -3480,9 +3325,8 @@ ${goalPart}
   const homeRoomSignature=()=>JSON.stringify([libOn(),libBooks(),S.lib?.logs,fireState(),S.goals,FRUITS.map(fruitCount),sillGoals().map(stageOf)]);
   function syncHomeRoom(){
     const frame=$('homeRoom');
-    const active=view==='home'&&pane===0&&S.toured&&!tourOn;
-    $('hearthLaunch').hidden=!active||!classicRoom;
-    frame.hidden=!active||classicRoom;
+    const active=view==='home'&&pane===0; // the modern living room also owns first-run onboarding
+    frame.hidden=!active;
     $('homeWallet').hidden=frame.hidden;
     $('homeLeaves').textContent=Math.round(S.feathers);
     $('homeWallet').setAttribute('aria-label','Листья · '+Math.round(S.feathers)+'. Открыть лавку');
@@ -3496,7 +3340,7 @@ ${goalPart}
     window.SovaHome?.wake?.();
     if(sig===roomSignature)return;
     roomSignature=sig;
-    openHearth(null,true);
+    openHearth(null);
   }
   // Fireplace opens a read-only card. Only the explicit button consumes a log.
   let roomFireFlight=null;
@@ -3519,17 +3363,15 @@ ${goalPart}
     sayOverride=m.ready?(L.streak>1?`Пш-ш! Огонь разгорелся. Камин горит ${cnt(L.streak,'день','дня','дней')} подряд!`:'Пш-ш! Огонь разгорелся.'):`Полено из поленницы — в огонь. Камин горит ${cnt(L.streak,'день','дня','дней')}. В запасе ${L.logs}.`;
     render();return true;
   }
-  function openHearth(bookId,inline=false){
-    if(!inline&&!libOn())return;
-    const frame=$(inline?'homeRoom':'hearthFrame');
-    const dialog=inline?{get open(){return !frame.hidden&&view==='home'},close(){},showModal(){}}:$('hearthDialog');
-    if(!inline&&dialog.open)return;
+  function openHearth(bookId){
+    const frame=$('homeRoom');
+    const available=()=>!frame.hidden&&view==='home';
     const books=libBooks(),plants=sillGoals(),keys=['mandarin','avocado','mango','lemon','cactus'];
     const crop=g=>({title:g.title,k:keys.indexOf(g.plant),label:PLANTS[g.plant]||'Растение'});
     let yarnSceneReply=null;
-    window[inline?'SovaHome':'SovaRoom']={
-      get active(){return dialog.open&&(!inline||pane===0)},
-      get graphicsVisible(){return !document.hidden&&!coveredScene(inline?null:$('hearthDialog'))},
+    window.SovaHome={
+      get active(){return available()&&pane===0},
+      get graphicsVisible(){return !document.hidden&&!coveredScene(tourOn?$('coach'):null)},
       fireSoundOn(){return fireSoundWanted},fireSoundToggle:toggleFireSound,
       get weather(){
  const d=new Date(Date.now()+10800000);
@@ -3537,31 +3379,32 @@ ${goalPart}
  return {night:isDark(t),snow:snowDay(t),winter:seasonOf(t)==='winter'}
 },
 get mouseThought(){return $('scene').dataset.food==='think'},
+get readingMouseThought(){const sc=$('scene');return !S.pause&&!S.sick&&!S.gone&&sc.dataset.mood!=='sleep'&&(sc.dataset.food==='think'||sc.dataset.mood==='hungry')},
 get mood(){return $('scene').dataset.mood||'ok'},
       care(){
-        if(inline&&dialog.open&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();
+        if(available()&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();
       },
-      dismissCare(){if(inline&&!$('care').hidden)closeCare()},
+      dismissCare(){if(!$('care').hidden)closeCare()},
       get taskStreak(){return S.streak||0},
       get taskStreakState(){return lanternState()},
       get taskStreakLabel(){return 'Серия дел: '+cnt(S.streak||0,'день','дня','дней')+'. Нажми, чтобы узнать подробнее.'},
-      taskStreakInfo(){if(inline&&dialog.open&&pane===0&&!tourOn&&!this.atWindow&&this.graphicsVisible)$('say').textContent=lanternTalk()},
+      taskStreakInfo(){if(available()&&pane===0&&!tourOn&&!this.atWindow&&this.graphicsVisible)$('say').textContent=lanternTalk()},
       get scarf(){return !!S.scarf},
-      get hasYarn(){return !!(inline&&S.decor?.yarn&&!S.pause&&!S.gone)},
+      get hasYarn(){return !!(S.decor?.yarn&&!S.pause&&!S.gone)},
       yarn(sceneMs=0){
-        if(!this.hasYarn||!dialog.open||pane!==0||tourOn)return '';
+        if(!this.hasYarn||!available()||pane!==0||tourOn)return '';
         $('say').textContent=yarnPlay(sceneMs);
         if(sceneMs){
           const kind=['sleep','sick','sulky'].includes(this.mood)?'nudge':'scene';
           yarnSceneReply=kind==='scene'?$('say').textContent:null;
           return kind;
         }
-        return document.querySelector('.decor-yarn')?.classList.contains('roll')?'roll':'nudge';
+        return ['sleep','sick','sulky'].includes(this.mood)?'nudge':'roll';
       },
       // Speech only: the new clip calls this after its THIRD completed game.
       // Keep the older v55 wording, without reviving the old tangle animation.
       yarnAllPlayed(){
-        if(inline&&window.SovaHome===this&&dialog.open&&pane===0&&!tourOn&&!this.atWindow&&this.graphicsVisible&&this.hasYarn&&yarnSceneReply!==null&&$('say').textContent===yarnSceneReply)
+        if(window.SovaHome===this&&available()&&pane===0&&!tourOn&&!this.atWindow&&this.graphicsVisible&&this.hasYarn&&yarnSceneReply!==null&&$('say').textContent===yarnSceneReply)
           $('say').textContent='Уууух, наигралась!';
         yarnSceneReply=null;
       },
@@ -3576,32 +3419,32 @@ get mood(){return $('scene').dataset.mood||'ok'},
         // Same four replies as the original data-act="lights" interaction.
         const sl=status().mood==='sleep';
         $('say').textContent=S.lightsOff?(sl?'М-м… Спасибо. В темноте спится слаще.':'Гирлянда погасла. Нажми на неё ещё раз — зажжётся.'):(sl?'Ой… Кто зажёг свет? Я же сплю.':'Гирлянда горит. Так уютнее!');
-        window.SovaHome?.refresh?.();window.SovaRoom?.refresh?.();
+        window.SovaHome?.refresh?.();
       },
-      tree(){if(inline)openTree()},
+      tree(){openTree()},
       get jarCount(){return jarToday().length},
-      jar(){if(dialog.open&&inline&&pane===0&&!tourOn)openJar()},
+      jar(){if(available()&&pane===0&&!tourOn)openJar()},
 
       atWindow:false,
       windowState(on){this.atWindow=on;setDots();if(this.active){$('goalsSec').hidden=!on;$('todaySec').hidden=on}},
-      inline,locked:!libOn(),
+      inline:true,locked:!libOn(),
       get fire(){return fireState()},get logs(){return S.lib?.logs||0},initial:books.findIndex(b=>b.id===bookId),
       fireMenuState:hearthMenuState,
-      throwFireLog(){return this.active&&dialog.open&&!tourOn&&hearthMenuThrow()},
-      takeFireFlight(){if(!inline)return null;const p=roomFireFlight;roomFireFlight=null;return p},
+      throwFireLog(){return this.active&&available()&&!tourOn&&hearthMenuThrow()},
+      takeFireFlight(){const p=roomFireFlight;roomFireFlight=null;return p},
       books:books.map((b,id)=>({id,key:b.id,name:b.title,author:b.author||'',state:['want','reading','done'].indexOf(b.status),page:b.pos||0,total:pagesOf(b),digital:b.kind!=='paper'})),
       archive:reachedGoals().map(g=>({...crop(g),date:new Date(g.doneAt).toLocaleDateString('ru-RU'),steps:goalSteps(g).map(x=>x.title)})),
       plants:plants.map(g=>({...crop(g),ready:stageOf(g)===4&&FRUITS.includes(g.plant)})),
       basket:keys.slice(0,4).map(fruitCount),
       begin(i){
         const b=books[i];
-        if(!dialog.open||!libBooks().includes(b)||b.status==='done')return false;
+        if(!available()||!libBooks().includes(b)||b.status==='done')return false;
         if(b.status==='want'){b.status='reading';if(!save()){b.status='want';return false}}
         return true;
       },
       clockState(){const s=readingClock.state();return s?{...s,index:books.findIndex(b=>b.id===s.bookId)}:null},
       clockEdit(op,i){
-        if(!dialog.open)return false;
+        if(!available())return false;
         const prior=readingClock.state();
         if(!readingClock.edit(op,books[i]))return false;
         if(op==='finish'||(op==='start'&&prior&&prior.bookId!==books[i]?.id))stopFireSound();
@@ -3610,26 +3453,25 @@ get mood(){return $('scene').dataset.mood||'ok'},
         return true;
       },
       clockReport(id){return readingClock.report(id)},
-      clockManual(entry){return dialog.open&&readingClock.manual(entry)},
+      clockManual(entry){return available()&&readingClock.manual(entry)},
       clockCalendar(month){return readingClock.calendar(month)},
-      get showRequestedBookcase(){if(!inline||!roomBookRequest)return false;const target=roomBookRequest;roomBookRequest=false;return target},
-      get requestedBookAfterProgress(){if(!inline||!roomBookAfterProgress)return null;const p=roomBookAfterProgress;roomBookAfterProgress=null;return p},
-      get requestedHistoryBook(){if(!inline||!roomCalendarRequest)return null;const id=roomCalendarRequest;roomCalendarRequest=null;return id},
-      get requestedProgressBook(){if(!inline||!roomProgressRequest)return null;const id=roomProgressRequest;roomProgressRequest=null;return id},
+      get showRequestedBookcase(){if(!roomBookRequest)return false;const target=roomBookRequest;roomBookRequest=false;return target},
+      get requestedBookAfterProgress(){if(!roomBookAfterProgress)return null;const p=roomBookAfterProgress;roomBookAfterProgress=null;return p},
+      get requestedHistoryBook(){if(!roomCalendarRequest)return null;const id=roomCalendarRequest;roomCalendarRequest=null;return id},
+      get requestedProgressBook(){if(!roomProgressRequest)return null;const id=roomProgressRequest;roomProgressRequest=null;return id},
       clockProgress(i,v,finished=true){
-        const b=books[i];if(!dialog.open||!libBooks().includes(b)||!Number.isInteger(v))return false;
+        const b=books[i];if(!available()||!libBooks().includes(b)||!Number.isInteger(v))return false;
         const old=b.pos||0,max=b.kind==='paper'?b.pages:100;if(v<0||v>max||(finished&&v<old))return false;
         if(v===old)return true;
         const prev=JSON.parse(JSON.stringify(S));const said=setProgress(b,v);
         if(!save()){S=prev;return false}
-        libSayNow=said||'Записала.';
-        if(inline){roomBookAfterProgress={k:b.id,message:'Прогресс сохранён · '+(b.kind==='paper'?b.pos+' из '+b.pages+' стр.':b.pos+'%')};setTimeout(()=>render(),0)}
+        sayOverride=said||'Записала.';
+        roomBookAfterProgress={k:b.id,message:'Прогресс сохранён · '+(b.kind==='paper'?b.pos+' из '+b.pages+' стр.':b.pos+'%')};setTimeout(()=>render(),0);
         return true;
       },
 
       action(mode,i){
-        if(!dialog.open)return;
-        dialog.close();
+        if(!available())return;
         if(mode==='back')return; // installed home is the root, never a route to the retired house
         if(mode==='shop')return go('shop');
         if(!libOn()&&!['harvest','goal','basket'].includes(mode))return go('shop');
@@ -3645,17 +3487,14 @@ get mood(){return $('scene').dataset.mood||'ok'},
         // never navigate to the retired standalone hearth/library scene.
         if(view!=='home')go('home');
         if(mode==='wood'){const n=S.lib.logs||0;$('say').textContent=n?('В поленнице '+cnt(n,'полено','полена','поленьев')+'. Они спасут камин в день без чтения.'):'Поленница пуста. Почитаешь больше нормы — появится полено про запас.';return}
-        if(mode==='fire'){const res=fireTap();if(libSayNow){$('say').textContent=libSayNow;libSayNow=null}return res}
+        if(mode==='fire')return this.showFireMenu?.();
         if(mode==='library')return openHomeLibrary();
         if(mode==='rewards')return go('rewards');
         if(['new','norm'].includes(mode)||books[i])libSheet(mode,books[i]?.id);
       }
     };
-    dialog.onclose=()=>{if(!dialog.open){frame.removeAttribute('srcdoc');delete window.SovaRoom;if(!inline)render()}};
     frame.srcdoc=$('hearthTemplate').content.textContent;
-    dialog.showModal();
   }
-  $('hearthLaunch').onclick=()=>{classicRoom=false;lastKey='';render()};
 
   /* ---------- Sofia's build only: backup copy and a gentle reminder. Uses the DEMO hooks, which are empty in her build ---------- */
   const BACKUP_EVERY=14*D;
@@ -3757,14 +3596,13 @@ ${JSON.stringify(backupPack())}`}
   });
 
 
-  const releaseVersion='v62.11',seenVersion=KEY+'-news';
+  const releaseVersion='v62.12',seenVersion=KEY+'-news';
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li>Клубок теперь слева, а справа, рядом с совой, снова стоит фонарик серии дел — с маленькой бирочкой на ручке.</li>
-        <li>В библиотеке видна серия чтения. Нажми на камин, чтобы посмотреть серию и запас поленьев; подбросить полено можно отдельной кнопкой.</li>
-        <li>У окна тонкие деревянные перекладины крестом. Банка светлячков теперь на своей полочке.</li>
-        <li>Когда сова наигралась с клубком, она снова об этом говорит. Вернулись её реплики при включении и выключении гирлянды, в том числе ночью.</li>
+        <li>Гостиная крупная, а нижние иконки снова хорошо видны и стоят на полке. Список дел прокручивается отдельно.</li>
+        <li>Вместо точек — понятные кнопки «Лавка», «Сегодня» и «Цели». Шрифт стал единым, действия с повтором доступны по кнопке.</li>
+        <li>Когда сова проголодается во время чтения, она покажет мышку и попросит перекусить. Таймер не остановится.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};
@@ -3787,6 +3625,16 @@ ${JSON.stringify(backupPack())}`}
     else open();
   };
 
+  /* Approved visual controls; all original backup/coach actions remain intact. */
+const marks={shop:'M4 10v10h16V10 M3 9l2-5h14l2 5q-3 5-6 0-3 5-6 0-3 5-6 0 M10 20v-6h4v6',day:'M5 6h15v15H4V6h1M8 3v5m8-5v5M4 11h16M8 15l2 2 5-4',goal:'M12 21v-5Q3 16 3 7q9 0 9 9M12 13Q12 3 21 3q0 10-9 10',save:'M4 14v5h16v-5M12 3v12m-5-5 5 5 5-5',restore:'M4 14v5h16v-5M12 15V3m-5 5 5-5 5 5',plan:'M6 5H4v16h16V5h-2M8 3h8v5H8zM8 12h8m-8 4h5',plus:'M5 12h14M12 5v14',close:'M6 6l12 12M6 18 18 6',tick:'M4 13l5 5L20 6',file:'M3 6h7l2 3h9v11H3z',note:'M5 3h14v13l-5 5H5zM14 21v-5h5M9 8h6m-6 4h4'};
+function glyph(k){return '<svg class="uiGlyph" aria-hidden="true" viewBox="0 0 24 24"><path d="'+marks[k]+'"/></svg>'}
+document.querySelectorAll('#roomDots button').forEach((b,i)=>{b.innerHTML=glyph(['shop','day','goal'][i])+['Лавка','Сегодня','Цели'][i];b.removeAttribute('aria-label')});
+for(const [q,k,t] of [['[data-act=newGoal]','plus','Новая цель'],['#planMenu','plan','Работа с планом'],['[data-act=backupSave]','save','Сохранить копию'],['[data-act=backupLoad]','restore','Восстановить']]){const el=document.querySelector(q);if(el)el.innerHTML=glyph(k)+t;}
+$('planMenu').onclick=()=>{
+ const el=owlDialog('Работа с планом','<p>Выбери, с чего начать.</p><div class="actions plan-menu-actions"><button class="primary" type="button" data-pm="paste">'+glyph('plan')+'Вставить план</button><button class="aux" type="button" data-pm="coach">'+glyph('goal')+'Подготовить разбор цели</button><button class="aux" type="button" data-pm="call">'+glyph('note')+'Подготовить знакомство с совой</button><button class="aux" type="button" data-pm="cancel">Отмена</button></div>');
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)return;const act=b.dataset.pm;el.addEventListener('close',()=>{if(act==='paste'){planDraft=null;openPlanSheet()}else if(act==='coach')coachGo();else if(act==='call')coachCall()},{once:true});el.close()});
+};
+
   load();
   S.goals=S.goals||[];S.pantry=S.pantry||{};S.evenings=S.evenings||[];if(!S.lastFed)S.lastFed=Date.now()+(S.offset||0);if(S.sick===undefined)S.sick=null;
   if(typeof S.books==='number')delete S.books; // v55: the shop's book catalogue is gone; her own books live in the library
@@ -3799,18 +3647,6 @@ ${JSON.stringify(backupPack())}`}
   setInterval(()=>{if(!T&&!E)render()},20e3);
   // v51: back from the background — catch up at once (time moved on: evening, letters, sleep), not in up to 20 seconds
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(!T&&!E)render();else{tick();save()}}});
-;(()=>{
-const scene=document.querySelector('#scene'),room=document.querySelector('#homeRoom'),tasks=document.querySelector('#todayBody'),dock=document.querySelector('#dock');
-function fit(){
- if(room.classList.contains("libraryOpen")||room.classList.contains("yarnPlaying")||room.hidden||!room.clientHeight||!dock.clientHeight)return;
- const rows=tasks.querySelectorAll('.swipe');
- const space=dock.getBoundingClientRect().top-window.scrollY-rows[1]?.getBoundingClientRect().bottom-8;
- const height=Math.max(242,Math.floor(Math.min(scene.clientWidth*1.17,500,rows.length>=2?room.clientHeight+space:innerHeight-394)));
- if(height!==room.clientHeight)scene.style.setProperty('--frame',height+'px')
-}
-const ro=new ResizeObserver(fit);[tasks,dock,document.querySelector('#bubble'),room].forEach(el=>ro.observe(el));window.addEventListener('resize',fit);fit()
-})();
-
 // A stable three-line speech card keeps the room and tasks anchored. Rare long
 // phrases stay fully available by scrolling the text instead of shrinking it.
 ;(()=>{const copy=$('bubbleCopy');if(!copy)return;
