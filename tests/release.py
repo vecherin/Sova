@@ -332,6 +332,8 @@ if __name__=='__main__':
     import sys,subprocess
     subprocess.run([sys.executable,'tests/skip-date.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
     subprocess.run([sys.executable,'tests/nav-clean.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
+    subprocess.run([sys.executable,'tests/paper-v62.12.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
+    subprocess.run([sys.executable,'tests/modern-owl.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
     asyncio.run(main())
 
 
@@ -361,7 +363,3 @@ for test in ['ui-layout.py','jar-ui.py']:
         env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/','EVIDENCE':'/tmp'})
 
 subprocess.run([sys.executable,'tests/test-emotions.py','dist/sofia','/tmp/sova-emotions-evidence'],check=True)
-
-subprocess.run([sys.executable,'tests/paper-v62.12.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
-
-subprocess.run([sys.executable,'tests/modern-owl.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
