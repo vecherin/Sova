@@ -264,8 +264,12 @@ async def main():
         await room.locator('#leave').click()
         await page.locator('.rdot[data-pane="0"]').click();await room.locator('#win').wait_for(state='hidden')
         assert not await room.locator('#roomExit').count()
+        # The window hides at transition start, before the bird returns.
+        # Require the completed, actually visible home scene, not an intermediate animation frame.
+        await room.locator('#bird').wait_for(state='visible',timeout=4000)
         assert await room.locator('#bird').is_visible()
-        assert await page.locator('#v-hall').is_hidden()
+        assert await page.locator('.rdot[data-pane="0"]').get_attribute('aria-current')=='true'
+        assert not await page.locator('#v-hall').count()
         await page.reload()
         assert (await state())['lib']['books'][0]['pos']==7
         assert len((await state())['lib']['readTime']['sessions'])==2
