@@ -15,9 +15,8 @@ with sync_playwright() as pw:
    p.evaluate('(s)=>document.getElementById("say").textContent=s',phrase);p.wait_for_timeout(200);g=geom();assert g[4:6]==['16px','16px'] and g[8][-1]<=g[3][1]+1 and g[9]=='auto',(w,g)
    if 'base' in locals():assert g[:6]==base,(w,g,base)
    base=g[:6]
-  del base
-  p.locator('#todayBody .row').nth(1).scroll_into_view_if_needed();g=geom();assert g[2][1][-1]<=g[8][-1]+1 and g[2][1][-1]<=g[3][1]+1,(w,g)
-  p.locator('#todaySec').evaluate('(e)=>e.scrollTop=0')
+  p.locator('#todayBody .row').nth(1).scroll_into_view_if_needed();g=geom();assert g[2][1][-1]<=g[8][-1]+1 and g[2][1][-1]<=g[3][1]+1 and g[:2]==base[:2],(w,g)
+  p.locator('#todaySec').evaluate('(e)=>e.scrollTop=0');del base
   def observed():return f.evaluate("""()=>{let c=$('yarnTravel').querySelector('.yarn-ball circle'),m0=c.getScreenCTM(),r=14*Math.hypot(m0.a,m0.b),e=$('earsRear').getBoundingClientRect(),m=pupils[0].transform.baseVal.consolidate().matrix;return {ball:[m0.e-r,m0.f-r,m0.e+r,m0.f+r],ears:e.top,gaze:[m.e,m.f],age:now()-yarnGame.start,frame:[innerWidth,innerHeight],view:stage.getAttribute('viewBox'),cam:$('camera').getAttribute('transform'),thread:+$('yarnLoose').getAttribute('opacity')}}""")
   saved=p.evaluate("localStorage['sova-sofia-v1']")
   for v in range(3):
