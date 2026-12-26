@@ -921,7 +921,6 @@ function frame(){
  const walk=clamp((route-.97)/2.33),steps=walk*6*pi
  const travel=.36*walk+.64*smooth(walk),stride=sin(steps),up=Math.abs(stride)
  const footfall=sin(pi*jump), sit=1-rising
- const walkWeight=pulse(route,.91,1.18,3.03,3.3)
  const squish=pulse(route,.82,.97,.99,1.16)
  const phase=reading?reachTime:0
  const stretch=pulse(phase,.04,.62,.94,1.52),settle=ease(phase,1.27,1.79),swivel=ease(phase,1.63,2.32)
@@ -1124,18 +1123,16 @@ body,button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em
 &lt;main&gt;&lt;div id="glass"&gt;&lt;/div&gt;
 &lt;header&gt;&lt;button id="leave" aria-label="К&amp;nbsp;окну"&gt;&lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"&gt;&lt;path d="M14 5L7 12L14 19"/&gt;&lt;/svg&gt;&lt;/button&gt;&lt;div&gt;&lt;h1&gt;Теплица&lt;/h1&gt;&lt;small id="count"&gt;&lt;/small&gt;&lt;/div&gt;&lt;button id="find" aria-label="Поиск и количество растений"&gt;&lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"&gt;&lt;circle cx="10" cy="10" r="7"/&gt;&lt;path d="M15 15L22 22"/&gt;&lt;/svg&gt;&lt;/button&gt;&lt;/header&gt;
 &lt;svg id="lights" viewBox="0 0 400 54" preserveAspectRatio="none"&gt;&lt;/svg&gt;
-&lt;section id="shelves"&gt;&lt;/section&gt;&lt;footer&gt;&lt;button id="theme" aria-label="Сменить освещение"&gt;&lt;/button&gt; &lt;button id="size"&gt;Показать 100 растений&lt;/button&gt;&lt;/footer&gt;&lt;/main&gt;
+&lt;section id="shelves"&gt;&lt;/section&gt;&lt;footer&gt;&lt;button id="size"&gt;Показать 100 растений&lt;/button&gt;&lt;/footer&gt;&lt;/main&gt;
 &lt;dialog id="modal"&gt;&lt;button class="close" aria-label="Закрыть"&gt;×&lt;/button&gt;&lt;div id="detail"&gt;&lt;/div&gt;&lt;/dialog&gt;
 &lt;/template&gt;&lt;script&gt;
 const root=$('garden').attachShadow({mode:'open'}); root.append($('green').content.cloneNode(true))
-let picked=false
 const greenhouse=(()=&gt;{
 const $=s=&gt;root.getElementById(s), seq=(n,f)=&gt;Array.from({length:n},(_,i)=&gt;f(i)).join(''),modal=$('modal'),detail=$('detail')
 let seed=23;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 $('glass').innerHTML='&lt;svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice"&gt;&lt;g id="woods"&gt;'+seq(32,i=&gt;{
 let x=rand()*400,y=290+rand()*380;return '&lt;g transform="translate('+x+' '+y+') scale('+(0.5+rand())+')" fill="'+(i&lt;16?'#96b8b2':'#779f95')+'"&gt;'+seq(7,j=&gt;'&lt;path transform="translate(0 '+j*33+') scale('+(1+j*.16)+')" d="M0 0L-32 62Q0 53 32 62Z"/&gt;&lt;path transform="translate(0 '+j*33+') scale('+(1+j*.16)+')" d="M0 0L-23 45L-4 35L1 41L8 32L19 39Z" fill="#eaf3ea"/&gt;')+'&lt;/g&gt;'})+'&lt;path d="M0 676Q120 626 400 699V800H0Z" fill="#e6efec"/&gt;&lt;/g&gt;'+seq(200,()=&gt;'&lt;circle cx="'+400*rand()+'" cy="'+800*rand()+'" r="'+(rand()*1.8+.5)+'" fill="white" opacity=".75"/&gt;')+'&lt;/svg&gt;'
 $('lights').innerHTML='&lt;defs&gt;&lt;radialGradient id="gl"&gt;&lt;stop stop-color="#fffad1"/&gt;&lt;stop offset="1" stop-color="#ffd976" stop-opacity="0"/&gt;&lt;/radialGradient&gt;&lt;/defs&gt;&lt;path d="M0 0 Q100 56 200 0Q300 56 400 0" fill="none" stroke="#483c28" stroke-width="2"/&gt;'+seq(14,i=&gt;{let t=(i%7+.5)/7;return '&lt;g transform="translate('+(i+.5)*400/14+' '+112*t*(1-t)+')"&gt;&lt;circle cy="8" r="20" fill="url(#gl)"/&gt;&lt;rect x="-2.5" width="5" height="6" fill="#57452c"/&gt;&lt;ellipse cy="10" rx="4" ry="6" fill="#fff5a2" stroke="#e69848"/&gt;&lt;/g&gt;'})
-const kinds=['Мандарин','Авокадо','Манго','Лимон','Кактус']
 function plant(i){
 seed=(i+1)*347;const k=[0,1,4,2,3,0,1,0,2][i%9],a=rand()*14-7,colors=[['#2d623b','#599338','#9ab950'],['#17574a','#32825b','#89b85e'],['#165650','#297763','#67a951'],['#4b7028','#83a331','#c8cf52'],['#27654d','#469769','#92c779']][k]
 let pot=['#bc5734','#508885','#b76846','#c18031','#759698','#ac5943'][i%6]
@@ -1179,7 +1176,6 @@ $('size').textContent='Сбросить поиск';$('size').hidden=!q
 root.host.scrollTo(0,0)
 }
 function light(){root.host.classList.toggle('night',bridge.weather.night)}
-$('theme').remove()
 
 $('size').onclick=()=&gt;{q='';render()}
 modal.querySelector('.close').onclick=()=&gt;modal.close()
@@ -1279,7 +1275,7 @@ $('house').onclick=()=&gt;{if(!busy&amp;&amp;scene===1)go(2)}
 root.getElementById('leave').onclick=()=&gt;go(1)
 for(let id of ['hit','house'])$(id).onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();$(id).dispatchEvent(new MouseEvent('click'))}}
 document.addEventListener('keydown',e=&gt;{if(e.key==='Escape'&amp;&amp;!busy&amp;&amp;scene&amp;&amp;!greenhouse.modal.open)go(scene-1)})
-const names=['Мандарин','Авокадо','Манго','Лимон'],colors=['#ff9026','#8ac046','#ff6043','#ffe443'],shapes=['M-8 0a8 7 0 1 0 16 0a8 7 0 1 0-16 0','M0-10C6-10 7 1 7 4C7 12-8 12-7 3Q-4-10 0-10','M3-9C12-5 7 9-6 8Q-12 6-7 2Q-5-10 3-9','M-8 5Q-10-6 7-8Q12 4-6 8Z']
+const colors=['#ff9026','#8ac046','#ff6043','#ffe443'],shapes=['M-8 0a8 7 0 1 0 16 0a8 7 0 1 0-16 0','M0-10C6-10 7 1 7 4C7 12-8 12-7 3Q-4-10 0-10','M3-9C12-5 7 9-6 8Q-12 6-7 2Q-5-10 3-9','M-8 5Q-10-6 7-8Q12 4-6 8Z']
 let busy=false
 const pots=$('pots'),note=$('note')
 function plantAt(id,x,y,h){return greenhouse.plant(id).svg.replace('&lt;svg ','&lt;svg x="'+x+'" y="'+y+'" width="56" height="'+h+'" ')}

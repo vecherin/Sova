@@ -3,7 +3,7 @@
      v59.2 (Ilya): the jar holds only TODAY's fireflies — at night they fly off to the forest, the morning jar is empty (S.jar keeps the history).
      Tapping the jar opens it close up: the fireflies fly about inside; tap one — the owl says what it was for. */
   const JAR_MAX=1000,JAR_SHOW=26;
-  let jarTap=0,jarNew=false;
+  let jarNew=false;
   function jarInit(){if(S.jar)return;if(S.onboarded&&!tourOn){sayOverride=S.toured?'Нажми на банку светлячков на отдельной полочке. За дело — светлячок!':'Смотри: на полочке банка светлячков! Каждое сделанное сегодня дело — светлячок. Нажми на неё.';S.jarHi=now()}S.jar=S.tasks.filter(x=>x.done&&x.doneAt).sort((a,b)=>a.doneAt-b.doneAt).map(x=>({id:x.id,title:x.title,at:x.doneAt}))}
   function jarAdd(x){jarInit();S.jar.push({id:x.id,title:x.title,at:now()});if(S.jar.length>JAR_MAX)S.jar.splice(0,S.jar.length-JAR_MAX);jarNew=true}
   function jarDrop(x){jarInit();for(let i=S.jar.length-1;i>=0;i--)if(S.jar[i].id===x.id&&dayKey(S.jar[i].at)===today()){S.jar.splice(i,1);return}}
