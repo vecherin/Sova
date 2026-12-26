@@ -2,25 +2,17 @@
      S.jar = [{id (the task), title, at}], newest last, up to JAR_MAX. A task done → a firefly; undone the same day → it flies away.
      v59.2 (Ilya): the jar holds only TODAY's fireflies — at night they fly off to the forest, the morning jar is empty (S.jar keeps the history).
      Tapping the jar opens it close up: the fireflies fly about inside; tap one — the owl says what it was for. */
-  const JAR_MAX=1000,JAR_SHOW=26;
-  let jarNew=false;
+  const JAR_MAX=1000;
   function jarInit(){if(S.jar)return;if(S.onboarded&&!tourOn){sayOverride=S.toured?'Нажми на банку светлячков на отдельной полочке. За дело — светлячок!':'Смотри: на полочке банка светлячков! Каждое сделанное сегодня дело — светлячок. Нажми на неё.';S.jarHi=now()}S.jar=S.tasks.filter(x=>x.done&&x.doneAt).sort((a,b)=>a.doneAt-b.doneAt).map(x=>({id:x.id,title:x.title,at:x.doneAt}))}
-  function jarAdd(x){jarInit();S.jar.push({id:x.id,title:x.title,at:now()});if(S.jar.length>JAR_MAX)S.jar.splice(0,S.jar.length-JAR_MAX);jarNew=true}
+  function jarAdd(x){jarInit();S.jar.push({id:x.id,title:x.title,at:now()});if(S.jar.length>JAR_MAX)S.jar.splice(0,S.jar.length-JAR_MAX)}
   function jarDrop(x){jarInit();for(let i=S.jar.length-1;i>=0;i--)if(S.jar[i].id===x.id&&dayKey(S.jar[i].at)===today()){S.jar.splice(i,1);return}}
-  // fixed places inside the glass, so the jar looks the same each time; the newest ones are on top
-  function jarSpot(i){const r=(i*7919)%1000/1000,q=(i*104729)%1000/1000,row=Math.floor(i/5);return [312+r*24,124-Math.min(30,row*6)-q*5]}
   const jarToday=()=>{jarInit();const tk=today();return S.jar.filter(f=>dayKey(f.at)===tk)};
   const jarTime=f=>new Date(f.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
   function renderJar(){
     jarInit();
     if(S.onboarded&&!tourOn&&!S.pauseHint&&!sayOverride&&!S.pause&&(!S.jarHi||now()-S.jarHi>5*60e3)){S.pauseHint=now();
       sayOverride='Если заболеешь или уедешь — открой «Списки»: в самом низу есть «Пауза». Я подожду и не проголодаюсь.'}
-    const fl=jarToday(),n=fl.length,show=Math.min(JAR_SHOW,n);
-    let h='';for(let i=0;i<show;i++){const [x,y]=jarSpot(i);h+=`<circle class="fly" style="--d:${(-(i*0.53)%4).toFixed(2)}s;--s:${(3+(i%5)*.6).toFixed(1)}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.7"/>`}
-    $('jarFlies').innerHTML=h;
-    $('jar').setAttribute('aria-label',n?`Банка светлячков: сегодня ${cnt(n,'светлячок','светлячка','светлячков')}`:'Банка светлячков: сегодня пока пусто');
-    $('scene').dataset.jar=n?'1':'0';
-    if(jarNew){jarNew=false;const j=$('jar');j.classList.remove('new');void j.getBoundingClientRect();j.classList.add('new');setTimeout(()=>j.classList.remove('new'),1600)}
+    $('scene').dataset.jar=jarToday().length?'1':'0'; // the live frame reads jarCount and refreshes the wall shelf
     if(!$('jarSheet').hidden)drawJarBig();
   }
   // the jar close up: a big glass, the fireflies fly about inside; tap one — what it was for

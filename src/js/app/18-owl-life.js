@@ -60,18 +60,16 @@
   }
   // the yarn: a tap rolls it and the owl plays; the third tap in a row — she has had enough
   let yarnN=0,yarnT=0,yarnK=0;
-  function yarnRoll(kind){const y=document.querySelector('.decor-yarn');if(!y)return;y.classList.remove('roll','nudge');void y.getBoundingClientRect();y.classList.add(kind);
-    clearTimeout(y._t);y._t=setTimeout(()=>y.classList.remove(kind),1200)}
   function yarnPlay(sceneMs=0){
     const mood=$('scene').dataset.mood,t=performance.now();
     if(t-yarnT>5000)yarnN=0;yarnT=t;
-    if(mood==='sleep'){yarnRoll('nudge');return 'Хр-р… Поиграем утром.'}
-    if(mood==='sick'){yarnRoll('nudge');return 'Сейчас не до игр… Апчхи!'}
-    if(mood==='sulky'){yarnRoll('nudge');return 'Не хочу играть. Я обиделась.'}
+    if(mood==='sleep'){return 'Хр-р… Поиграем утром.'}
+    if(mood==='sick'){return 'Сейчас не до игр… Апчхи!'}
+    if(mood==='sulky'){return 'Не хочу играть. Я обиделась.'}
     yarnN++;
     // the third tap in a row: she gets tangled in the thread and flops down (Ilya, v55: play like a cat)
-    if(!sceneMs&&yarnN>=3){yarnN=0;yarnRoll('nudge');owlAct('tangle',2400);return 'Уууух, наигралась!'}
-    if(sceneMs){yarnN=0;owlAct('yarn-scene',sceneMs)}else{yarnRoll('roll');owlAct('play',1100)}
+    if(!sceneMs&&yarnN>=3){yarnN=0;owlAct('tangle',2400);return 'Уууух, наигралась!'}
+    if(sceneMs){yarnN=0;owlAct('yarn-scene',sceneMs)}else{owlAct('play',1100)}
     if(mood==='hungry')return 'Поиграла бы ещё, но живот урчит…';
     if(mood==='sad')return yarnN===1?'Ну… разве что чуть-чуть.':'Немного легче стало.';
     return ['Лови!','Ух-ху, покатился!','Ещё разок!','Тыц!'][yarnK++%4];
@@ -79,9 +77,9 @@
   // Iframe geometry must be translated into parent viewport coordinates.
   function homeOwlRect(){
     const frame=$('homeRoom');if(!frame||frame.hidden)return null;
-    const bird=frame.contentDocument?.getElementById('bird');if(!bird)return null;
+    const bird=frame.contentDocument?.getElementById?.('bird');if(!bird)return null;
     const r=bird.getBoundingClientRect(),f=frame.getBoundingClientRect();
-    return {left:f.left+frame.clientLeft+r.left,top:f.top+frame.clientTop+r.top,right:f.left+frame.clientLeft+r.right,bottom:f.top+frame.clientTop+r.bottom,width:r.width,height:r.height};
+    return {left:f.left+(frame.clientLeft||0)+r.left,top:f.top+(frame.clientTop||0)+r.top,right:f.left+(frame.clientLeft||0)+r.right,bottom:f.top+(frame.clientTop||0)+r.bottom,width:r.width,height:r.height};
   }
   function heartPop(n){
     if(calmMotion()||view!=='home')return;
@@ -92,5 +90,5 @@
       sc.appendChild(h);setTimeout(()=>h.remove(),1500+i*180)}
   }
   // food flies to the beak (munch), she watches it come, snaps and chews; then a heart
-  function owlEat(k){if(!window.SovaHome?.active)munch(k);owlAct('eat',2300,k);setTimeout(()=>{if($('scene').dataset.mood!=='sleep')owlAct('fed',2600)},2300);setTimeout(()=>heartPop(k==='fish'?3:k==='mouse'?2:1),1750)}
+  function owlEat(k){owlAct('eat',2300,k);setTimeout(()=>{if($('scene').dataset.mood!=='sleep')owlAct('fed',2600)},2300);setTimeout(()=>heartPop(k==='fish'?3:k==='mouse'?2:1),1750)}
   function owlHeal(){owlAct('heal',950);setTimeout(()=>heartPop(2),350)}

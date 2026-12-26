@@ -166,13 +166,13 @@ async def sc_rooms(r):
     await r.click('#v-list [data-act="go"]'); await r.click('#v-lists [data-act="go"]')
     # tap the owl: care panel
     await r.js("()=>window.scrollTo(0,0)")
-    await r.p.click('#owlSvg', position={'x': 120, 'y': 110}, force=True); await r.p.wait_for_timeout(400)
+    await r.p.frame_locator('#homeRoom').locator('#bird').click(force=True); await r.p.wait_for_timeout(400)
     await r.snap('care', full=False)
     # v55: the shop sells no books or room shelves any more (the library has them); the lantern is the streak
     await r.click('[data-act="rich"]'); await r.click('[data-act="rich"]'); await r.click('#walletChip'); await r.p.wait_for_timeout(300)
     await r.snap('shop-books')
     await r.click('.rdot[data-pane="0"]'); await r.p.wait_for_timeout(300); await r.snap('home-shelf', full=False)
-    await r.js("()=>document.getElementById('lantern').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(300); await r.snap('lantern', full=False)
+    await r.p.frame_locator('#homeRoom').locator('#floorLantern').click(force=True); await r.p.wait_for_timeout(300); await r.snap('lantern', full=False)
 
 async def sc_morning(r):
     await boot(r); await sample(r)
@@ -267,7 +267,7 @@ async def sc_hunger(r):
     await boot(r); await sample(r)
     await r.click('[data-act="starve"][data-h="15"]'); await r.js("()=>window.scrollTo(0,0)")
     await r.snap('angry')
-    await r.p.click('#owlSvg', position={'x': 120, 'y': 110}, force=True); await r.p.wait_for_timeout(400)
+    await r.p.frame_locator('#homeRoom').locator('#bird').click(force=True); await r.p.wait_for_timeout(400)
     await r.click('[data-care="open"]'); await r.p.wait_for_timeout(300); await r.snap('feed-panel', full=False)
     await r.click('#careFeed [data-food], #careFeed button'); await r.p.wait_for_timeout(1500)
     await r.snap('fed', full=False)
@@ -429,12 +429,12 @@ async def sc_extras(r):
     # the lantern: a task done and the rest moved — the day counts; tapping gives advice
     await r.click('.dk[data-view="lists"]'); await r.click('.dk[data-view="lists"]'); await r.p.wait_for_timeout(300)
     await r.js("()=>window.scrollTo(0,0)")
-    await r.js("()=>document.getElementById('lantern').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(300); await r.snap('lantern-wait', full=False)
+    await r.p.frame_locator('#homeRoom').locator('#floorLantern').click(force=True); await r.p.wait_for_timeout(300); await r.snap('lantern-wait', full=False)
     await r.click('#todaySec .check'); await r.p.wait_for_timeout(900); await r.snap('lantern-partial', full=False)
     await r.js("()=>document.querySelectorAll('#todaySec [data-act=\"done\"]').forEach((b,i)=>{if(i>0)b.click()})"); await r.p.wait_for_timeout(1200)
     await r.js("()=>window.scrollTo(0,0)"); await r.snap('lantern-full', full=False)
     for i in range(3):
-        await r.js("()=>document.getElementById('lantern').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(200)
+        await r.p.frame_locator('#homeRoom').locator('#floorLantern').click(force=True); await r.p.wait_for_timeout(200)
     await r.snap('lantern-tip', full=False)
     # the bell: Mars away, then back
     await r.click('[data-act="marsAway"]'); await r.p.wait_for_timeout(700); await r.snap('mars-away', full=False)
@@ -469,7 +469,7 @@ async def sc_rest(r):
     await r.opt('Сегодня отдохну'); await r.p.wait_for_timeout(1500); await r.snap('rest-remind', full=False)
     await r.opt('Сегодня отдыхаю'); await r.p.wait_for_timeout(2000); await r.snap('rest-ok', full=False)
     await r.wait_finish(); await r.click('.rdot[data-pane="0"]'); await r.snap('rest-room', full=False)
-    await r.js("()=>document.getElementById('lantern').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(300); await r.snap('rest-lantern', full=False)
+    await r.p.frame_locator('#homeRoom').locator('#floorLantern').click(force=True); await r.p.wait_for_timeout(300); await r.snap('rest-lantern', full=False)
     await r.click('[data-act="eveningNow"]'); await r.click('.dk[data-view="mail"]')
     await r.click('#v-mail [data-act="openLetter"][data-kind="evening"]'); await r.p.wait_for_timeout(2500)
     await r.snap('rest-evening', full=False)

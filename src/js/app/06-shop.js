@@ -19,16 +19,7 @@
   const DECOR={yarn:{name:'Клубок',kind:'Играть, когда скучно. Будет лежать в комнате',price:15},bed:{name:'Вязаная лежанка',kind:'Мягкое место для совы',price:30},
     shelf:{name:'Книжная полочка',kind:'Повесим на стену рядом с совой. На неё встанут книги',price:25},
     shelf2:{name:'Вторая полочка',kind:'Висит над первой, ещё на восемь книг',price:25,needs:'shelf'}};
-  // v55: the shop's book catalogue is gone — her own books live in the library. A shelf bought before stays in the room
-  // and shows what she reads now and the latest finished books.
-  const BOOK={perShelf:8};
-  const myBooks=()=>{const bs=(S.lib&&S.lib.books)||[];return bs.filter(b=>b.status==='reading').concat(bs.filter(b=>b.status==='done').sort((a,b)=>b.doneAt-a.doneAt))};
-  function renderShelf(){
-    const bs=myBooks().map(b=>({title:b.title,author:b.author,color:b.color||SPINES[hashOf(b.title+b.author)%SPINES.length],h:19+hashOf(b.id)%9})),draw=(list,base)=>{let x=14;return list.map(b=>{const r=`<g><title>«${esc(b.title)}»${b.author?', '+esc(b.author):''}</title><rect x="${x}" y="${base-b.h}" width="6.600" height="${b.h}" rx="1.400" fill="${b.color}"/><rect x="${x+1.400}" y="${base-b.h+5}" width="3.800" height="1.600" rx=".8" fill="#FFFBF2" opacity=".75"/><rect x="${x+1.400}" y="${base-6}" width="3.800" height="1" fill="#FFFBF2" opacity=".5"/></g>`;x+=7.6;return r}).join('')};
-    const n1=(S.decor&&S.decor.shelf)?BOOK.perShelf:0,n2=(S.decor&&S.decor.shelf2)?BOOK.perShelf:0;
-    $('shelfBooks').innerHTML=draw(bs.slice(0,n1),150);
-    $('shelfBooks2').innerHTML=draw(bs.slice(n1,n1+n2),110);
-  }
+  // Historical decor and book purchases remain in the save; the single live bookshelf renders from S.lib.books.
   const stock=k=>(S.pantry&&S.pantry[k])||0;
   function renderShop(){
     const st=status();

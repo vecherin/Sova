@@ -300,10 +300,3 @@
     else if(a==='del'){dropGoal(g);closeGoal();sayOverride='Убрала цель. Её дела остались в списках.';save();return render()}
     save();openGoal(g.id);render();
   });
-  function munch(k){
-    const room=document.querySelector('.room');if(!room||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const r=room.getBoundingClientRect(),sc=$('scene').getBoundingClientRect();
-    const m=document.createElement('div');m.className='munch';m.innerHTML=`<svg width="42" height="42"><use href="#f-${k}"/></svg>`;
-    m.style.left=(r.left-sc.left+r.width*.5-21)+'px';m.style.top=(r.top-sc.top+r.height*.56-21)+'px';
-    $('scene').appendChild(m);setTimeout(()=>m.remove(),1200);
-  }

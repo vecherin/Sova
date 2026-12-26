@@ -101,7 +101,7 @@
     if(k==='better'){closeCare();return pauseBetter()}
     feedWith(k)});
   $('hudHunger').addEventListener('click',e=>{e.stopPropagation();openCare(true)});
-  document.addEventListener('click',e=>{if($('care').hidden)return;if(e.target.closest('#care')||e.target.closest('#owlSvg')||e.target.closest('#hudHunger'))return;closeCare()},true);
+  document.addEventListener('click',e=>{if($('care').hidden)return;if(e.target.closest('#care')||e.target.closest('#hudHunger'))return;closeCare()},true);
   let careY=0;addEventListener('scroll',()=>{if(!$('care').hidden&&Date.now()>careQuiet&&Math.abs(scrollY-careY)>40)closeCare()},{passive:true});
   document.addEventListener('click',e=>{
     if(swClick&&(e.isTrusted||!e.target.closest(touchActions))){e.stopPropagation();e.preventDefault();return}
@@ -151,7 +151,6 @@
     else if(a==='buy'){buy(b.dataset.food)}
     else if(a==='mars'){marsPoke();return}
     else if(a==='bell'){marsBell();return}
-    else if(a==='lantern'){sayOverride=lanternTalk()}
     else if(a==='door'){if(!DEMO.render)return openHomeLibrary();S.doorNew=false;return go('hall')}
     else if(a==='lockedDoor'){$('hallSay').textContent=pick(['Заперто. Ключ — у Марса в лавке.','Дёргаю ручку… заперто. Марс говорит, там пыльно.','За этой дверью тихо. Ключ — у Марса.']);return}
     else if(a==='outside'){$('hallSay').textContent=pick(['Дверь на улицу. Погуляем, когда потеплеет?','За дверью — сад и тропинка. Сова пока домоседка.']);return}
@@ -166,8 +165,6 @@
     else if(a==='book'){setTimeout(libOwlArrive,900);return libSheet('book',id)}
     else if(a==='bookLog'){return openHomeProgress(id)}
     else if(a==='normSet'){setTimeout(libOwlArrive,900);return libSheet('norm')}
-    else if(a==='yarn'){if(view!=='home'||pane!==0)return;$('say').textContent=yarnPlay();return}
-    else if(a==='shelf'){const bs=myBooks(),r=bs.find(b=>b.status==='reading');sayOverride=!bs.length?(libOn()?'Полочка пока пустая. Здесь будут книги, которые ты читаешь, — их ставим в библиотеке.':'Полочка пока пустая.'):r?`Ты сейчас читаешь «${short(r.title,26)}». Мне тоже интересно!`:`На полочке ${cnt(bs.length,'книга','книги','книг')}. Остальные — в библиотеке.`}
     else if(a==='feed'){return openCare(true)}
     else if(a==='goal'){return openGoal(id)}
     else if(a==='plant'){return startPlant()}
@@ -204,7 +201,6 @@
     $('say').textContent=tickled?TICKLE[tickleN++%TICKLE.length]:pokeLine();
     if($('care').hidden)openCare(false);
   }
-  $('owlSvg').addEventListener('click',e=>{e.stopPropagation();pokeOwlForCare()});
   $('careDismiss').onclick=e=>{e.preventDefault();e.stopPropagation();closeCare()};
   $('care').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeCare()}});
   $('bubble').addEventListener('click',()=>pane===2?marsPoke():owlAway()?go('library'):openTalk('chat'));

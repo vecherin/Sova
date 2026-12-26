@@ -60,11 +60,10 @@
     renderWindow();renderJar();
     const sc=$('scene');const mood=tourOn?(tourI===0?'happy':'ok'):(preview||st.mood);sc.dataset.mood=mood;sc.dataset.food=!tourOn&&!preview&&st.hz==='yellow'?'think':'';sc.dataset.night=isDark(t)?'1':'0';sc.dataset.season=seasonOf(t);sc.dataset.snow=snowDay(t)?'1':'0'; /* v52: dusk and weather follow the season */sc.dataset.all=st.allDone&&!tourOn?'1':'0';
     if(!$('care').hidden)renderTags(mood);
-    sc.dataset.pause=S.pause&&!tourOn?(S.pause.kind==='trip'?'trip':'1'):'0';sc.dataset.scarf=S.scarf?'1':'0';sc.dataset.lights=S.lightsOff?'0':'1';sc.dataset.bed=S.decor&&S.decor.bed?'1':'0';sc.dataset.yarn=S.decor&&S.decor.yarn?'1':'0';sc.dataset.shelf=S.decor&&S.decor.shelf?'1':'0';sc.dataset.shelf2=S.decor&&S.decor.shelf2?'1':'0';const away=owlAway();sc.dataset.away=away?'1':'0';sc.dataset.door=libOn()?'1':'0';sc.dataset.doorNew=S.doorNew&&!away?'1':'0';renderShelf();
+    sc.dataset.pause=S.pause&&!tourOn?(S.pause.kind==='trip'?'trip':'1'):'0';sc.dataset.scarf=S.scarf?'1':'0';sc.dataset.lights=S.lightsOff?'0':'1';sc.dataset.bed=S.decor&&S.decor.bed?'1':'0';sc.dataset.yarn=S.decor&&S.decor.yarn?'1':'0';sc.dataset.shelf=S.decor&&S.decor.shelf?'1':'0';sc.dataset.shelf2=S.decor&&S.decor.shelf2?'1':'0';const away=owlAway();sc.dataset.away=away?'1':'0';sc.dataset.door=libOn()?'1':'0';sc.dataset.doorNew=S.doorNew&&!away?'1':'0';
     // the lantern by the owl is the streak: lit today, waiting for today's first task, or out
     const ls=lanternState();if(sc.dataset.streak&&sc.dataset.streak!=='on'&&sc.dataset.streak!=='full'&&(ls==='on'||ls==='full')){sc.classList.add('lantern-lit');setTimeout(()=>sc.classList.remove('lantern-lit'),1300)}
-    sc.dataset.streak=ls;$('streak').textContent=S.streak||'';
-    $('lantern').setAttribute('aria-label',(S.streak?`Фонарик серии: ${cnt(S.streak,'день','дня','дней')} подряд`:'Фонарик серии не горит')+(ls==='full'?', сегодня всё сделано':'')+'. Нажми — сова подскажет');
+    sc.dataset.streak=ls; // the live frame paints its own streak count via SovaHome.refresh
 
     $('owlName').textContent=S.owlName||'Сова';
     const hh=$('hudHunger');hh.hidden=!(S.sick||st.hz!=='green');hh.classList.toggle('mid',!S.sick&&st.hz==='yellow');$('hudHungerTxt').textContent=S.sick?'Болеет':st.hz==='red'?'Голодная':'Хочет есть';

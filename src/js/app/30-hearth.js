@@ -42,7 +42,7 @@
     parkScene($('classicRoomWrap'),sleep||view!=='home'||!frame.hidden);
     // Pause inactive classic panes separately; unpark only when their parent is visible.
     const allPark=sleep||view!=='home'||!frame.hidden;
-    for(const [id,index] of [['paneOwl',0],['paneWin',1],['paneShop',2]])parkScene($(id),allPark||pane!==index);
+    for(const [id,index] of [['paneWin',1],['paneShop',2]])parkScene($(id),allPark||pane!==index);
     parkScene($('hallScene'),sleep||view!=='hall');
     window.SovaHome?.wake?.();
     if(faceLater&&!sleep)queueFaceCheck();
@@ -150,7 +150,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
           yarnSceneReply=kind==='scene'?$('say').textContent:null;
           return kind;
         }
-        return document.querySelector('.decor-yarn')?.classList.contains('roll')?'roll':'nudge';
+        return ['sleep','sick','sulky'].includes(this.mood)?'nudge':'roll';
       },
       // Speech only: the new clip calls this after its THIRD completed game.
       // Keep the older v55 wording, without reviving the old tangle animation.

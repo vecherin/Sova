@@ -54,7 +54,6 @@ page = read(os.path.join(SRC, 'page.html'))
 def include(m):
     name = m.group(1)
     if not wanted(name): return ''
-    if name == 'owl.html' and os.environ.get('OWL'): return read(os.environ['OWL']).rstrip()  # try another owl drawing
     return read(os.path.join(SRC, 'partials', name)).rstrip()
 for _ in range(3): page = re.sub(r'<!--\s*include:\s*([\w.-]+)\s*-->', include, page)  # partials may include partials
 open(os.path.join(OUT, 'page.html'), 'w', encoding='utf8').write(page)
