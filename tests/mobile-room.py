@@ -30,7 +30,7 @@ def main():
         }""")
         before=read();directory[0]=str(ROOT/'dist/sofia');page.reload()
         if page.locator('#install').is_visible():page.locator('#install [data-skip]').click()
-        page.locator('#newsOK').click(); assert 'v62.4' in page.locator('#newsLink').inner_text()
+        page.locator('#newsOK').click(); assert 'v62.12' in page.locator('#newsLink').inner_text()
         assert page.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")==before
         fields=['tasks','diary','pantry','hunger','feathers','owlName'];assert all(read()[k]==before[k] for k in fields)
         f=page.frame_locator('#homeRoom');f.locator('#bird').wait_for()
@@ -47,7 +47,7 @@ def main():
         def tap_bulb():
             f.locator('#strand ellipse').nth(4).tap()
         tap_bulb();assert read()['lightsOff']!=state and page.locator('#homeRoom').is_visible()
-        tap_bulb();assert read()['lightsOff']==state and page.locator('#hearthLaunch').is_hidden()
+        tap_bulb();assert read()['lightsOff']==state and page.locator('#hearthLaunch').count()==0
         assert f.locator('#fir').is_visible()
         assert f.locator('#fir').bounding_box()['x']>f.locator('#chair').bounding_box()['x']
         cdp=ctx.new_cdp_session(page)
@@ -58,7 +58,7 @@ def main():
             cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});page.wait_for_timeout(450)
         swipe(f.locator('#stage').bounding_box(),False);assert f.locator('#win').is_visible()
         swipe(f.locator('#stage').bounding_box(),True);assert f.locator('#win').is_hidden()
-        f.locator('#hit').tap();assert f.locator('#win').is_visible();f.locator('#toRoom').tap()
+        f.locator('#hit').tap();assert f.locator('#win').is_visible();page.locator('.rdot[data-pane="0"]').tap();f.locator('#win').wait_for(state='hidden')
         swipe(f.locator('#stage').bounding_box(),True);assert page.locator('#shopSec').is_visible()
         page.wait_for_timeout(900)
         swipe(page.locator('#pager').bounding_box(),False);page.locator('#homeRoom').wait_for(timeout=4000)

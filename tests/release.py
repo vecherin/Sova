@@ -260,9 +260,9 @@ async def main():
         assert await page.evaluate("document.getElementById('readingFireSound').paused")
         await room.locator('#dismiss').click()
         await page.click('.rdot[data-pane="1"]')
-        await room.locator('#enter').click()
+        await room.locator('#houseHit').click()
         await room.locator('#leave').click()
-        await room.locator('#toRoom').click()
+        await page.locator('.rdot[data-pane="0"]').click();await room.locator('#win').wait_for(state='hidden')
         assert not await room.locator('#roomExit').count()
         assert await room.locator('#bird').is_visible()
         assert await page.locator('#v-hall').is_hidden()
@@ -298,7 +298,7 @@ async def main():
         await uc.set_offline(True)
         await u.reload()
         await u.locator('#releaseNews').wait_for()
-        news=(await u.locator('#releaseNews').inner_text()).lower();assert 'v62.11' in news and all(word in news for word in ('подбросить полено','серия чтения','бирочкой','гирлянды'))
+        news=(await u.locator('#releaseNews').inner_text()).lower();assert 'v62.12' in news and all(word in news for word in ('нижние иконки','прокручивается отдельно','кнопки «лавка»','таймер не остановится'))
         await u.locator('#newsOK').click()
         after=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
         prev=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")
@@ -357,3 +357,7 @@ for test in ['ui-layout.py','jar-ui.py']:
         env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/','EVIDENCE':'/tmp'})
 
 subprocess.run([sys.executable,'tests/test-emotions.py','dist/sofia','/tmp/sova-emotions-evidence'],check=True)
+
+subprocess.run([sys.executable,'tests/paper-v62.12.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
+
+subprocess.run([sys.executable,'tests/modern-owl.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})

@@ -166,13 +166,13 @@ async def sc_rooms(r):
     await r.click('#v-list [data-act="go"]'); await r.click('#v-lists [data-act="go"]')
     # tap the owl: care panel
     await r.js("()=>window.scrollTo(0,0)")
-    await r.p.click('#owlSvg', position={'x': 120, 'y': 110}, force=True); await r.p.wait_for_timeout(400)
+    await r.p.frame_locator('#homeRoom').locator('#bird').click(force=True); await r.p.wait_for_timeout(400)
     await r.snap('care', full=False)
     # v55: the shop sells no books or room shelves any more (the library has them); the lantern is the streak
     await r.click('[data-act="rich"]'); await r.click('[data-act="rich"]'); await r.click('#walletChip'); await r.p.wait_for_timeout(300)
     await r.snap('shop-books')
     await r.click('.rdot[data-pane="0"]'); await r.p.wait_for_timeout(300); await r.snap('home-shelf', full=False)
-    await r.js("()=>document.getElementById('lantern').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(300); await r.snap('lantern', full=False)
+    await r.p.frame_locator('#homeRoom').locator('#floorLantern').click(force=True); await r.p.wait_for_timeout(300); await r.snap('lantern', full=False)
 
 async def sc_morning(r):
     await boot(r); await sample(r)
@@ -267,7 +267,7 @@ async def sc_hunger(r):
     await boot(r); await sample(r)
     await r.click('[data-act="starve"][data-h="15"]'); await r.js("()=>window.scrollTo(0,0)")
     await r.snap('angry')
-    await r.p.click('#owlSvg', position={'x': 120, 'y': 110}, force=True); await r.p.wait_for_timeout(400)
+    await r.p.frame_locator('#homeRoom').locator('#bird').click(force=True); await r.p.wait_for_timeout(400)
     await r.click('[data-care="open"]'); await r.p.wait_for_timeout(300); await r.snap('feed-panel', full=False)
     await r.click('#careFeed [data-food], #careFeed button'); await r.p.wait_for_timeout(1500)
     await r.snap('fed', full=False)
@@ -429,12 +429,12 @@ async def sc_extras(r):
     # the lantern: a task done and the rest moved — the day counts; tapping gives advice
     await r.click('.dk[data-view="lists"]'); await r.click('.dk[data-view="lists"]'); await r.p.wait_for_timeout(300)
     await r.js("()=>window.scrollTo(0,0)")
-    await r.js("()=>document.getElementById('lantern').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(300); await r.snap('lantern-wait', full=False)
+    await r.p.frame_locator('#homeRoom').locator('#floorLantern').click(force=True); await r.p.wait_for_timeout(300); await r.snap('lantern-wait', full=False)
     await r.click('#todaySec .check'); await r.p.wait_for_timeout(900); await r.snap('lantern-partial', full=False)
     await r.js("()=>document.querySelectorAll('#todaySec [data-act=\"done\"]').forEach((b,i)=>{if(i>0)b.click()})"); await r.p.wait_for_timeout(1200)
     await r.js("()=>window.scrollTo(0,0)"); await r.snap('lantern-full', full=False)
     for i in range(3):
-        await r.js("()=>document.getElementById('lantern').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(200)
+        await r.p.frame_locator('#homeRoom').locator('#floorLantern').click(force=True); await r.p.wait_for_timeout(200)
     await r.snap('lantern-tip', full=False)
     # the bell: Mars away, then back
     await r.click('[data-act="marsAway"]'); await r.p.wait_for_timeout(700); await r.snap('mars-away', full=False)
@@ -469,7 +469,7 @@ async def sc_rest(r):
     await r.opt('Сегодня отдохну'); await r.p.wait_for_timeout(1500); await r.snap('rest-remind', full=False)
     await r.opt('Сегодня отдыхаю'); await r.p.wait_for_timeout(2000); await r.snap('rest-ok', full=False)
     await r.wait_finish(); await r.click('.rdot[data-pane="0"]'); await r.snap('rest-room', full=False)
-    await r.js("()=>document.getElementById('lantern').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(300); await r.snap('rest-lantern', full=False)
+    await r.p.frame_locator('#homeRoom').locator('#floorLantern').click(force=True); await r.p.wait_for_timeout(300); await r.snap('rest-lantern', full=False)
     await r.click('[data-act="eveningNow"]'); await r.click('.dk[data-view="mail"]')
     await r.click('#v-mail [data-act="openLetter"][data-kind="evening"]'); await r.p.wait_for_timeout(2500)
     await r.snap('rest-evening', full=False)
@@ -535,7 +535,7 @@ async def sc_duemove(r):
     await r.snap('due-moved', full=False)
 
 async def sc_library(r):
-    # v55: Mars's note → the key → the round door → the hall → the library; books, the norm, the log into the fire, the woodpile, medals
+    # Mars's note → key → the active SovaHome library; books, norm, fire, woodpile, medals
     await boot(r); await sample(r)
     await r.js("()=>{const s=JSON.parse(localStorage.getItem(KEYNAME));s.startDay='2026-11-01';localStorage.setItem(KEYNAME,JSON.stringify(s))}".replace('KEYNAME', repr(KEY)))
     await r.p.reload(); await r.p.wait_for_timeout(900)
@@ -543,9 +543,6 @@ async def sc_library(r):
     await r.click('[data-act="openLetter"][data-kind="mars"]'); await r.p.wait_for_timeout(1800)
     await r.drive(); await r.p.wait_for_timeout(600)
     r.log.append('key: %s' % await r.js("()=>!!JSON.parse(localStorage.getItem(%r)).lib" % KEY))
-    await r.js("()=>window.scrollTo(0,0)"); await r.snap('door', full=False)
-    await r.js("()=>document.querySelector('.hobbit-door').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(400); await r.snap('hall', full=False)
-    await r.js("()=>document.querySelector('.hall-door').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(400); await r.snap('library-empty')
     room=r.p.frame_locator('#homeRoom')
     async def open_shelf():
         if not await room.locator('#library').is_visible():
@@ -604,13 +601,12 @@ async def sc_tree(r):
     r.log.append('bought: %s' % await r.js("()=>JSON.stringify(JSON.parse(localStorage.getItem(%r)).xmas)" % KEY))
     await r.snap('tree-shop', full=False)
     await r.js("()=>{window.scrollTo(0,0);document.querySelector('.rdot[data-pane=\"0\"]').click()}"); await r.p.wait_for_timeout(500)
-    await r.js("()=>document.querySelector('.hobbit-door').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(400)
-    await r.snap('tree-hall', full=False)
-    await r.js("()=>document.querySelector('.xmas').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await r.p.wait_for_timeout(500)
+    room=r.p.frame_locator('#homeRoom')
+    await room.locator('#fir').click(); await r.p.locator('#treeSheet').wait_for()
     await r.snap('tree-sheet', full=False)
     for sel in ['[data-tr="lights"]', '[data-tr="gar_multi"]', '[data-gm="chase"]']:
         await r.js("s=>document.querySelector(s).click()", sel); await r.p.wait_for_timeout(200)
-    r.log.append('hall: orn=%s mode=%s' % (await r.js("()=>document.getElementById('hallScene').dataset.orn"), await r.js("()=>document.getElementById('hallScene').dataset.gmode")))
+    r.log.append('tree: orn=%s mode=%s' % (await r.js("()=>window.SovaHome.ornaments.join(' ')"), await r.js("()=>window.SovaHome.mode")))
     await r.js("()=>document.querySelector('[data-tr=\"close\"]').click()"); await r.p.wait_for_timeout(400)
     await r.snap('tree-after', full=False)
 
