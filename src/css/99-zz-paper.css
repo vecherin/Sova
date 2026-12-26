@@ -1,0 +1,128 @@
+:root{--pine:#176251;--mint:#e2f2e8;--onpine:#fffef4;--brick:#a1352d;--edge:#bba992;--ink:#30251f;--bg:#f5eee2;--surface:#fffcf5;--muted:#675444}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--pine:#9ce4c4;--mint:#173d34;--onpine:#14342d;--brick:#ffaca0;--edge:#917860;--bg:#211a17;--surface:#332821;--ink:#fff5e5;--muted:#d3bda6}}
+:root[data-theme=dark]{--pine:#9ce4c4;--mint:#173d34;--onpine:#14342d;--brick:#ffaca0;--edge:#917860;--bg:#211a17;--surface:#332821;--ink:#fff5e5;--muted:#d3bda6}
+.uiGlyph,.moreRep svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+.moreRep svg{fill:currentColor;stroke:none}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+.plain,.moreRep{border:none;background:none;color:var(--pine);min-height:44px;min-width:44px;font-size:.9375rem;font-weight:800;border-radius:14px;padding:0 8px}
+#roomDots{margin:6px 10px 8px;gap:2px;background:var(--surface);border-radius:17px;padding:3px}
+#roomDots button{transition:background .2s,color .2s;display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;height:44px;border-radius:14px;color:var(--muted);font-size:.875rem;font-weight:800}
+#roomDots button:before{display:none}
+#roomDots button.on{background:var(--pine);color:var(--onpine);box-shadow:0 2px 5px #23130622}
+#roomDots .uiGlyph{width:18px;height:18px}
+#scene .bubble{background:var(--surface);color:var(--ink);border-radius:15px}
+#scene .who{color:var(--pine)}
+#todaySec{padding:10px 12px;background:var(--surface);color:var(--ink);border-radius:22px;box-shadow:0 3px 14px #43210409}
+#todayCount{background:var(--mint);color:var(--pine);padding:3px 10px;border-radius:30px}
+#todayBody .row{background:var(--surface);color:var(--ink);border:none;gap:9px;min-height:54px;padding:4px 0 4px 4px;border-radius:10px}
+#todayBody .list{gap:3px}
+#todayBody .list>li+li{border-top:1px solid var(--line);border-radius:0}
+#todayBody .rmeta,#todayBody .rtitle{color:var(--ink)}
+#todayBody .rmeta{font-size:.875rem;color:var(--muted)}
+#todayBody .check{position:relative;width:28px;height:28px;border-color:var(--pine);border-width:2px}
+#todayBody .check:after{content:"";position:absolute;inset:-9px}
+#todayBody .done .check{background:var(--pine);color:var(--onpine)}
+#todayBody .moreRep{display:grid;place-items:center;color:var(--pine);background:var(--mint)}
+#todayBody .repeat-tray{width:188px;gap:3px;padding-left:4px}
+#todayBody .repeat-tray button{border:none;background:var(--pine);color:var(--onpine);border-radius:12px;font-size:.875rem}
+#todayBody .repeat-tray button:last-child{background:var(--mint);color:var(--pine)}
+#todayBody .tray-open .row{transform:translateX(-188px)}
+#todayBody .day-skips summary{padding:12px 2px;color:var(--ink);min-height:44px}
+#todayBody .day-skips button,.link:not(.danger),.back button{color:var(--pine);font-weight:800;text-decoration:none;min-height:44px;padding:8px 12px;background:var(--mint);border-radius:12px;border:0;font-size:.9375rem}
+.back button{display:inline-flex;gap:8px;align-items:center}
+#goalsSec{gap:12px}
+#goalsSec .sec-head,#todaySec .sec-head{padding:0 3px}
+#goalsSec .empty{padding:16px;color:var(--muted);font-size:1rem}
+#goalsSec .note,.backup .note,.pause-entry .note{color:var(--muted);font-size:.9375rem;line-height:1.42}
+#goalsSec h2,#todayH,#v-lists>h2{font:700 1.35rem var(--display);color:var(--ink)}
+button.solid,button.risk,button.aux,.backup-row button,button.primary,button.secondary,button.ghost,.inline button,.answers .opts .opt,#goalsSec [data-act=newGoal]{
+ display:inline-flex;justify-content:center;align-items:center;gap:9px;min-height:48px;border-radius:15px;padding:11px 14px;font:800 1rem/1.3 var(--body);border:1px solid var(--edge);background:var(--surface);color:var(--pine);text-decoration:none}
+button.solid,button.primary,.inline button,#goalsSec [data-act=newGoal],.backup-row [data-act=backupSave]{background:var(--pine);color:var(--onpine);border-color:transparent;box-shadow:0 3px 7px #14392c1a}
+.answers .opts .opt{color:var(--ink);justify-content:space-between;font-weight:700}
+.answers .opts .opt:after{color:var(--pine)}
+#editor .ed-top{position:sticky;top:0;background:var(--bg);z-index:4;padding-bottom:8px}
+#editor .ed-top .plain{justify-self:start}
+#editor .ed-save{min-height:44px}
+button.risk,.ed-del,.po.dangerous,.link.danger{color:var(--brick);background:var(--surface);border:1px solid currentColor;border-radius:14px;min-height:46px}
+#v-lists .backup,#v-lists .pause-entry{display:grid;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:16px;margin:16px 0}
+#v-lists .backup-row{display:grid;gap:8px}
+#backupNote{font-weight:800;color:var(--pine)}
+button:disabled{opacity:.6}
+@media(prefers-reduced-motion:no-preference){:is(.solid,.primary,.secondary,.aux,.moreRep,.opt,.backup-row button,.rdot,.plain,.risk){transition:transform .16s,background-color .2s,color .2s}
+:is(.solid,.primary,.secondary,.aux,.moreRep,.opt,.backup-row button,.rdot,.plain,.risk):active{transform:scale(.965)}
+#roomDots .on svg{animation:bloom .32s ease-out}
+@keyframes bloom{0%{transform:scale(.8) rotate(-8deg)}60%{transform:scale(1.1)}100%{transform:none}}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media(max-width:380px){#roomDots button{gap:3px}#roomDots .uiGlyph{width:16px}.backup-row button{font-size:.95rem}}
+
+#editor .ed-del{padding:10px 14px;font-size:1rem}
+#scene .bubble::before{display:none}
+#todayBody .tray-open .moreRep{visibility:hidden}
+#todayBody .tray-open .row .rbody{opacity:.35}
+#todayBody .tray-open .row{opacity:0}
+#todayBody .tray-open{background:var(--surface)}
+#todayBody .tray-open .repeat-tray{width:100%;padding:0}
+#todayBody .tray-open .row{visibility:hidden}
+#todayBody .tray-open .repeat-tray button{min-width:0}
+#todayBody .tray-open .repeat-tray button:focus-visible{outline-offset:-4px}
+
+#goalsSec .sec-head{flex-wrap:wrap;align-items:center;gap:6px}
+#goalsSec .sec-head #goalsStars:empty{display:none}
+#goalsSec .sec-head #goalsStars{order:3;width:100%}
+#goalsSec [data-act=newGoal]{margin-left:auto;font-size:.9375rem;min-height:44px}
+.chat-head .del{min-width:44px;min-height:44px;background:var(--mint);color:var(--pine);border-radius:14px}
+#todaySec .repeat-tray button:active{filter:brightness(.92)}
+#todayBody .tray-open .repeat-tray{animation:reveal .22s ease-out}
+@keyframes reveal{from{opacity:.45;transform:translateX(12px)}to{opacity:1;transform:none}}
+
+#todayBody .repeat-tray button[data-act=skipDate]{background:var(--mint);color:var(--pine)}
+#todayBody .repeat-tray button[data-act=cancelTray]{flex:0 0 44px;font-size:24px;background:var(--surface);border:1px solid var(--edge)}
+#todayBody .repeat-tray button{font-size:.875rem;padding-inline:4px}
+#todayBody .tray-open .repeat-tray button:first-child:focus-visible{outline-color:var(--onpine)}
+
+/* Keep the artwork independent of row count and reserve a separate shelf. */
+body:has(#v-home:not([hidden])){display:flex;flex-direction:column;margin:0;padding:0;height:100vh;height:100dvh;overflow:hidden}
+body:has(#v-home:not([hidden])) #app{width:100%;max-width:508px;min-height:0;flex:1;overflow:auto;scrollbar-width:none;padding:max(8px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 20px max(24px,env(safe-area-inset-left));scroll-padding-block:10px}
+#app>#v-home{flex:none}
+body:has(#v-home:not([hidden])) #dock{position:relative;flex:none}
+#scene{--screen:100vh;--art:clamp(242px,min((100vw - 50px)*1.17,var(--screen) - 382px),500px);--frame:var(--art)}
+@supports(height:100dvh){#scene{--screen:100dvh}}
+@supports(height:round(down,2.5px,1px)){#scene{--frame:round(down,var(--art),1px)}}
+:root{--display:var(--body);--hand:var(--body)}
+body,body :is(button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em,strong,a,li,time){font-family:Nunito,system-ui,sans-serif!important;font-style:normal!important}
+#todayBody .rtitle,.rtitle{font-size:16px;font-weight:700}
+#todayBody .rmeta,.rmeta,.gt small,.note{font-size:14px;font-weight:600}
+#todaySec #todayH,#goalsSec h2,#goalsH,.page h2,.sheet h2{font-size:20px;font-weight:800}
+#scene .bubble{margin:10px 10px 5px;font-size:16px;font-weight:600}
+#scene .bubble::before{display:block;background:var(--surface)}
+#scene #say,#scene #marsSay,#scene #owlName{font-size:16px;font-weight:600}
+#scene #owlName{font-weight:800}
+#roomDots{margin:0 10px 6px;padding:2px}
+#roomDots button,#dock .dk span:not(.badge){font-size:14px;font-weight:700}
+#dock .dk{gap:4px}
+@media (max-height:860px){
+ #app #v-home{gap:4px}
+ #app #v-home .top{min-height:36px}
+ #scene #roomDots{margin-bottom:4px}
+ #scene .bubble{margin-bottom:3px}
+ #dock .dk svg{height:34px}
+ #dock .dk{gap:2px}
+}
+
+/* Bottom furniture: full-sized original art sits on the shelf; labels remain below it. */
+#dock{padding-top:4px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+#dock .dk{gap:11px;min-height:44px}
+#dock .dk svg{width:min(54px,100%);height:48px;max-width:54px;margin-bottom:0}
+#dock .shelf-items::after{bottom:15px;height:9px;pointer-events:none}
+body:has(#v-home:not([hidden])) #app{padding-bottom:4px}
+/* The scene and its navigation stay fixed; long content scrolls only above the shelf. */
+body:has(#v-home:not([hidden])):not(:has(#homeRoom.libraryOpen)) #app{overflow:hidden}
+body:has(#v-home:not([hidden])):not(:has(#homeRoom.libraryOpen)) #app>#v-home{flex:1;min-height:0;overflow:hidden}
+#v-home>.top,#v-home>#scene{flex:none}
+#v-home>:is(#todaySec,#shopSec,#goalsSec){flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+/* On a small screen, reading itself takes priority over the task list, not the artwork. */
+body:has(#homeRoom.readingClockOpen):not(:has(#homeRoom.libraryOpen)) #v-home>#todaySec{padding-block:0;border:none}
+@media (max-height:860px){body:has(#homeRoom.readingClockOpen):not(:has(#homeRoom.libraryOpen)) #scene .bubble{margin:4px 10px 3px;height:calc(2.6em + 10px);min-height:calc(2.6em + 10px);max-height:calc(2.6em + 10px)}body:has(#homeRoom.readingClockOpen):not(:has(#homeRoom.libraryOpen)) #scene .bubble-copy{height:2.6em;max-height:2.6em}}
+
+.plan-menu-actions{display:grid;gap:8px}

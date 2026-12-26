@@ -28,7 +28,7 @@
     if(!li||!li.classList.contains('repeat-swipe'))return;
     if(trayId!==li.dataset.id)closeRepeatTray();trayId=li.dataset.id;
     li.classList.add('tray-open');li.querySelector('.row').style.transform='';
-    const tray=li.querySelector('.repeat-tray');tray.inert=false;if(focus)tray.querySelector('[data-act="skipDate"]').focus({preventScroll:true});
+    const tray=li.querySelector('.repeat-tray');tray.inert=false;if(focus)tray.querySelector('[data-act="edit"]').focus({preventScroll:true});
   }
   function changeRepeatDate(x,k,restore){
     if(!x||!x.repeat||x.done||k!==today()||closed()||S.day!==k)return false;
@@ -118,7 +118,8 @@
     if(a==='pauseStay')return pauseStay();
     if(a==='jar')return openJar();
     if(a==='new')return openEditor(null);
-    if(a==='edit'){closeRepeatTray();return openEditor(id)}
+    if(a==='cancelTray'){const row=b.closest('.repeat-swipe');closeRepeatTray();row.querySelector('.moreRep')?.focus({preventScroll:true});return}if(a==='tray')return openRepeatTray(b.closest('.repeat-swipe'),true);
+    if(a==='edit'){const rep=b.closest('.repeat-tray');closeRepeatTray();openEditor(id);if(rep){E.pop='rep';drawEditor()}return}
     if(a==='skipDate'||a==='restoreDate'){changeRepeatDate(x,b.dataset.day,a==='restoreDate');render();return}
     if(a==='done'&&x){return toggleDone(x,b.closest('.row'))}
     else if(a==='togglePlan'&&x){if(x.planned===planDay())unseeToday(x);x.planned=x.planned===planDay()?null:planDay();const n=todayTasks().filter(y=>!y.repeat).length;if(x.planned&&!closed()){if(S.today.energy==='low'&&n>1)sayOverride=`Сил сегодня мало, а в дне уже ${cnt(n,'дело','дела','дел')}. Может, хватит одного?`;else if(n>3)sayOverride=`Уже ${cnt(n,'дело','дела','дел')} на сегодня. Может, что-то на завтра?`}}

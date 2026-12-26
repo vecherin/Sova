@@ -1,0 +1,9 @@
+  /* Approved visual controls; all original backup/coach actions remain intact. */
+const marks={shop:'M4 10v10h16V10 M3 9l2-5h14l2 5q-3 5-6 0-3 5-6 0-3 5-6 0 M10 20v-6h4v6',day:'M5 6h15v15H4V6h1M8 3v5m8-5v5M4 11h16M8 15l2 2 5-4',goal:'M12 21v-5Q3 16 3 7q9 0 9 9M12 13Q12 3 21 3q0 10-9 10',save:'M4 14v5h16v-5M12 3v12m-5-5 5 5 5-5',restore:'M4 14v5h16v-5M12 15V3m-5 5 5-5 5 5',plan:'M6 5H4v16h16V5h-2M8 3h8v5H8zM8 12h8m-8 4h5',plus:'M5 12h14M12 5v14',close:'M6 6l12 12M6 18 18 6',tick:'M4 13l5 5L20 6',file:'M3 6h7l2 3h9v11H3z',note:'M5 3h14v13l-5 5H5zM14 21v-5h5M9 8h6m-6 4h4'};
+function glyph(k){return '<svg class="uiGlyph" aria-hidden="true" viewBox="0 0 24 24"><path d="'+marks[k]+'"/></svg>'}
+document.querySelectorAll('#roomDots button').forEach((b,i)=>{b.innerHTML=glyph(['shop','day','goal'][i])+['Лавка','Сегодня','Цели'][i];b.removeAttribute('aria-label')});
+for(const [q,k,t] of [['[data-act=newGoal]','plus','Новая цель'],['#planMenu','plan','Работа с планом'],['[data-act=backupSave]','save','Сохранить копию'],['[data-act=backupLoad]','restore','Восстановить']]){const el=document.querySelector(q);if(el)el.innerHTML=glyph(k)+t;}
+$('planMenu').onclick=()=>{
+ const el=owlDialog('Работа с планом','<p>Выбери, с чего начать.</p><div class="actions plan-menu-actions"><button class="primary" type="button" data-pm="paste">'+glyph('plan')+'Вставить план</button><button class="aux" type="button" data-pm="coach">'+glyph('goal')+'Подготовить разбор цели</button><button class="aux" type="button" data-pm="call">'+glyph('note')+'Подготовить знакомство с совой</button><button class="aux" type="button" data-pm="cancel">Отмена</button></div>');
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)return;const act=b.dataset.pm;el.addEventListener('close',()=>{if(act==='paste'){planDraft=null;openPlanSheet()}else if(act==='coach')coachGo();else if(act==='call')coachCall()},{once:true});el.close()});
+};

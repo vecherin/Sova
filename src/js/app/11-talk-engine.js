@@ -80,7 +80,7 @@
       else if(T.kind==='morning'){} // the morning talk gives leaves, but no longer lights the lantern
       else if(T.kind==='mars'){libOpen();sayOverride='Марс подарил ключ! Пойдём посмотрим библиотеку — нажми на книжный шкаф в гостиной.'}
       else if(T.kind==='week'){S.week.due=at(now(),19,7);S.week.postponed=0;S.missed=[];S.week.lastDay=today()}
-      const toWin=T.kind==='goal'||T.kind==='harvest';view='home';if(toWin)setTimeout(()=>showPane(1),0);else{setTimeout(()=>showPane(0),0);if(T.kind!=='chat'&&T.kind!=='goalcheck')setTimeout(cheer,250)}
+      const toWin=T.kind==='goal'||T.kind==='harvest';view='home';if(toWin)setTimeout(()=>{if(view!=='home'||T)return;$('roomDots').querySelector('[data-pane="1"]').click();$('goalsSec').scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'})},80);else{setTimeout(()=>showPane(0),0);if(T.kind!=='chat'&&T.kind!=='goalcheck')setTimeout(cheer,250)}
     }
     if(T&&T.kind==='intro'&&!finished){S.onboarded=true;S.startDay=today()}
     sheetHide($('chat'));document.body.style.overflow='';T=null;render();

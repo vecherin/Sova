@@ -133,6 +133,7 @@
  return {night:isDark(t),snow:snowDay(t),winter:seasonOf(t)==='winter'}
 },
 get mouseThought(){return $('scene').dataset.food==='think'},
+get readingMouseThought(){const sc=$('scene');return !S.pause&&!S.sick&&!S.gone&&sc.dataset.mood!=='sleep'&&(sc.dataset.food==='think'||sc.dataset.mood==='hungry')},
 get mood(){return $('scene').dataset.mood||'ok'},
       care(){
         if(inline&&dialog.open&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();

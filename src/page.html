@@ -219,8 +219,8 @@
         <div class="care-feed" id="careFeed"></div>
       </div>
       </div>
-      <div class="room-dots" id="roomDots"><button class="rdot" type="button" data-pane="2" aria-label="Лавка Марса"></button><button class="rdot on" type="button" data-pane="0" aria-label="Сова" aria-current="true"></button><button class="rdot" type="button" data-pane="1" aria-label="Окно и горшок"></button></div>
       <p class="bubble" id="bubble" role="button" tabindex="0" aria-live="polite"><span class="bubble-copy" id="bubbleCopy"><span class="who" id="owlName">Сова</span><span id="say"></span><span id="marsSay" hidden></span></span></p>
+      <div class="room-dots" id="roomDots" role="group" aria-label="Разделы"><button class="rdot" type="button" data-pane="2" aria-label="Лавка Марса"></button><button class="rdot on" type="button" data-pane="0" aria-label="Сова" aria-current="true"></button><button class="rdot" type="button" data-pane="1" aria-label="Окно и горшок"></button></div>
     </section>
 
     <section class="shopsec" id="shopSec" aria-label="Товары лавки" hidden>
@@ -244,12 +244,11 @@
 
     <section class="goalssec" id="goalsSec" aria-labelledby="goalsH" hidden>
       <section id="fruitShelf" hidden><div class="basket-head"><h3 class="fruit-title"><span id="basketArt"></span>Корзинка</h3><button class="fruit-btn" type="button" data-act="fruitShop">В магазин</button></div><ul class="fruit-rows" id="basketRows"></ul></section>
-      <div class="sec-head"><h2 id="goalsH">Цели</h2><span class="count" id="goalsStars"></span></div>
+      <div class="sec-head"><h2 id="goalsH">Цели</h2><span class="count" id="goalsStars"></span><button class="secondary" type="button" data-act="newGoal">+ Новая цель</button></div>
       <button class="link sky-link" type="button" id="chooseStars" hidden>Выбрать звёзды</button>
       <ul class="lgroup" id="goalsList"></ul>
-      <button class="secondary" type="button" data-act="newGoal">+ Новая цель</button>
-      <div class="glinks"><button class="link" type="button" data-act="coach">Разобрать подробнее</button><button class="link" type="button" data-act="pastePlan">Вставить план</button><button class="link" type="button" data-act="coachCall">Позвать сову-коуча</button></div>
-      <p class="note">На подоконнике растут до трёх целей. Остальные ждут, пока освободится место.</p>
+      <button class="aux" id="planMenu" type="button">Работа с планом</button>
+      <p class="note">На подоконнике поместятся три цели. Остальные подождут свободного места.</p>
     </section>
 
     <section class="today" id="todaySec" aria-labelledby="todayH">

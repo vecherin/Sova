@@ -103,7 +103,7 @@
     const reward=pickFruit(g);
     if(!reward)return false;
     if(fromTalk){T.free=true;closeTalk(true)}else render();
-    showPane(1);window.scrollTo(0,0);
+    showPane(1);$('app').scrollTop=0;window.scrollTo(0,0);
     $('say').textContent='В корзинке '+PLANTS[g.plant].toLowerCase()+'. +'+lv(reward);
     const dialog=$('fruitDialog');
     dialog.innerHTML=`<h2 id="fruitTitle">${PLANTS[g.plant]} в корзинке!</h2>

@@ -87,7 +87,7 @@
     }
     const tb=(key,icon,label,on)=>`<button class="tb" type="button" data-ed="${key}" aria-pressed="${!!on}">${ic(icon)}<span>${label}</span></button>`;
     $('editor').innerHTML=`<div class="sheet ed ${E.anim?'anim':''}" role="dialog" aria-modal="true" aria-label="${isNew?'Новое дело':'Дело'}">
-      <div class="ed-top"><span></span><span class="grab"></span><button class="primary ed-save" type="button" data-ed="save">${isNew?'Добавить':'Готово'}</button></div>
+      <div class="ed-top"><button type="button" class="plain" data-ed="close">Отмена</button><span class="grab"></span><button class="primary ed-save" type="button" data-ed="save">${isNew?'Добавить':'Готово'}</button></div>
       ${isNew&&!E.fromGoal?'<div class="seg"  role="group" aria-label="Что добавляем"><button class="segb on" type="button" aria-pressed="true">Дело</button><button class="segb" type="button" data-ed="asgoal" aria-pressed="false">Цель</button></div>':''}
       <input type="text" class="ed-title" id="edTitle" placeholder="Новое дело" aria-label="Название" value="${esc(d.title)}" autocomplete="off" enterkeyhint="done">
       ${d.goal&&d.repeat?`<label class="gdue series-field"><span>Сколько раз выполнить</span><input type="text" inputmode="numeric" id="edTarget" aria-label="Количество выполнений" value="${esc(E.target??d.goalTarget??'')}" placeholder="Например, 3"></label>
