@@ -186,7 +186,6 @@ button,[role=button]{cursor:pointer;touch-action:manipulation;-webkit-tap-highli
 button{font:inherit;color:inherit;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:30px;min-height:44px;padding:0 17px;font-weight:600;pointer-events:auto}
 button:active{transform:scale(.97)}button:focus-visible,[role=button]:focus-visible{outline:3px solid #ffe285;outline-offset:3px}
 button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#again{font-size:14px;border:1px solid #ffebc747;background:#132026bb;padding:0 13px}
 #stage{position:absolute;top:calc(48px + env(safe-area-inset-top));height:calc(100% - 141px - env(safe-area-inset-bottom) - env(safe-area-inset-top));width:100%;overflow:visible;user-select:none;-webkit-user-select:none}
 #fireMenu{box-sizing:border-box;width:min(88vw,320px);max-width:320px;max-height:92%;margin:auto;border:1px solid #d59a61;border-radius:22px;padding:18px 16px 16px;background:#fff2d6;color:#482925;text-align:center;box-shadow:0 12px 36px #160c17a0;overflow:auto}
 #fireMenu::backdrop{background:#160c175e}
@@ -212,7 +211,7 @@ button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7
 #clock button{padding:0 14px;min-height:46px;font-size:16px}
 #clock .secondary{padding:0;width:46px}
 #clock small{display:block;font-size:11px;text-align:center;color:#f1ca99}
-@media(max-width:369px){.primary{padding:0 16px;font-size:16px}#timer{font-size:22px}#again{font-size:12px}#clock{padding-left:13px}#clock button{padding:0 10px;font-size:14px}h1{font-size:23px}}
+@media(max-width:369px){.primary{padding:0 16px;font-size:16px}#timer{font-size:22px}#clock{padding-left:13px}#clock button{padding:0 10px;font-size:14px}h1{font-size:23px}}
 @media(max-height:525px){#stage{top:16px;height:calc(100% - 82px - env(safe-area-inset-bottom))}#dock{padding:8px 0 10px}.primary,.secondary{min-height:44px}header{padding:6px 4%}#clock{padding-block:4px}}
 @media(min-aspect-ratio:8/5){main{max-width:155vh}}
 @media(prefers-reduced-motion:reduce){
@@ -225,7 +224,7 @@ body{font-family:Nunito,sans-serif;overflow:hidden}h1{font-family:Lora,serif}
 #garden{position:fixed;inset:0;z-index:5;overflow:auto;overscroll-behavior:contain;opacity:0;visibility:hidden;transform:scale(.94);transition:opacity .42s,transform .52s,visibility 0s .52s;background:#193e37}
 #garden.show{visibility:visible;opacity:1;transform:none;transition-delay:0s}
 #dock{grid-auto-flow:column;justify-content:center;gap:12px}
-#dock .primary{padding:0 20px}#dock:has(#open[hidden]) #near,.closeup #dock,.closeup header,.closeup #hit,.closeup #shelf{display:none!important}
+#dock .primary{padding:0 20px}.closeup #dock,.closeup header,.closeup #hit,.closeup #shelf{display:none!important}
 .closeup #shelf{display:inline!important;pointer-events:none}
 #win{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 12px calc(17px + env(safe-area-inset-bottom));background:linear-gradient(#1717289c,transparent 23% 69%,#1e101bea 92%);align-items:center}
 #win&gt;button{align-self:flex-start;background:#1f1b28e8}
@@ -239,7 +238,7 @@ body{font-family:Nunito,sans-serif;overflow:hidden}h1{font-family:Lora,serif}
 @media(prefers-reduced-motion:reduce){#garden{transition:none}}
 #strand.off .roomGlow{opacity:0}#strand.off .roomBulb{fill:#827668}#strand,#fir{cursor:pointer}
 #stage{touch-action:pan-y;top:calc(58px + env(safe-area-inset-top));height:calc(100% - 146px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-main&gt;header{padding:5px 8px}main&gt;header button,main&gt;header #again{font-size:12px;padding:0 9px;white-space:nowrap}
+main&gt;header{padding:5px 8px}main&gt;header button{font-size:12px;padding:0 9px;white-space:nowrap}
 #fir.blink :is(.gg,.gh),#fir.chase :is(.gg,.gh){animation:twinkle 2s infinite alternate}
 #fir.blink :is(.gg,.gh,.litDot),#fir.chase :is(.gg,.gh,.litDot){animation:shine 1.65s ease-in-out infinite}
 #fir.chase :is(.gg,.gh,.litDot){animation-duration:2.1s}
@@ -266,9 +265,8 @@ main.closeup #travelCam *,main.closeup #travelCam,
 #win #info button{white-space:nowrap;padding:0 10px;font-size:13px}
 #win #info:has(#collect:not([hidden])) p{display:none}
 #win #toRoom{align-self:flex-start}#dock{padding:10px 8px 6px}#dock button{height:40px;min-height:40px}header{z-index:5}#win{padding:6px 9px}#win #info{padding:5px 10px}#win p{margin:2px}
-#dock:has(#clock[hidden]):has(#choice[hidden]),#near,#open,#libBtn{display:none!important}
+#dock:has(#clock[hidden]){display:none!important}
 main header{justify-content:flex-start;gap:4px;pointer-events:none}
-main header #again{display:none}
 
 body,button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em,strong{font-family:Nunito,system-ui,sans-serif!important;font-style:normal!important}
 #win{justify-content:flex-end;align-items:flex-start;flex-direction:column;background:none}
@@ -279,7 +277,6 @@ body,button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em
 #house:focus-visible{outline:none}#house:focus-visible #houseHit{stroke:#fff4da;stroke-width:2}
 &lt;/style&gt;
 &lt;main&gt;
-&lt;header&gt;&lt;button id="roomExit"&gt;‹ Назад&lt;/button&gt;&lt;button id="again"&gt;&lt;svg viewBox="0 0 24 24"&gt;&lt;path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/&gt;&lt;/svg&gt;Повторить встречу&lt;/button&gt;&lt;/header&gt;
 &lt;svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 640" aria-label="Сова в гостиной у камина"&gt;
 &lt;defs&gt;
 &lt;linearGradient id="wall" x2="0" y2="1"&gt;&lt;stop stop-color="#111927"/&gt;&lt;stop offset="1" stop-color="#305356"/&gt;&lt;/linearGradient&gt;
@@ -519,9 +516,6 @@ body,button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em
 &lt;/g&gt;&lt;/g&gt;&lt;/svg&gt;
 &lt;div id="win" hidden&gt;&lt;div id="info"&gt;&lt;p id="note" aria-live="polite"&gt;&lt;/p&gt;&lt;button class="primary" id="collect"&gt;Собрать плод&lt;/button&gt; &lt;/div&gt;&lt;/div&gt;
 &lt;div id="dock"&gt;
-&lt;button id="near" class="secondary"&gt;&lt;svg viewBox="0 0 24 24"&gt;&lt;circle cx="12" cy="12" r="9"/&gt;&lt;path d="M3 12H21M12 3V21M2 21H22"/&gt;&lt;/svg&gt;К&amp;nbsp;окну&lt;/button&gt;
-&lt;button class="primary" id="open"&gt;&lt;svg viewBox="0 0 24 24"&gt;&lt;path d="M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15"/&gt;&lt;/svg&gt;Читать&lt;/button&gt;
-&lt;div id="choice" hidden&gt;&lt;button class="primary" id="start"&gt;&lt;svg viewBox="0 0 24 24"&gt;&lt;path d="M6 4v16l14-8Z" fill="currentColor"/&gt;&lt;/svg&gt;Начать читать&lt;/button&gt;&lt;button id="cancel" class="secondary"&gt;Отмена&lt;/button&gt;&lt;/div&gt;
 &lt;div id="clock" hidden&gt;&lt;div&gt;&lt;small id="status"&gt;Читаем&lt;/small&gt;&lt;div role="timer" id="timer"&gt;00:00&lt;/div&gt;&lt;/div&gt;&lt;button class="primary" id="toggle"&gt;Пауза&lt;/button&gt;&lt;button class="secondary" id="reset"&gt;Завершить&lt;/button&gt;&lt;button type="button" class="secondary" id="fireSound" aria-pressed="false"&gt;Камин · выключен&lt;/button&gt;&lt;/div&gt;
 &lt;/div&gt;
 &lt;dialog id="fireMenu" aria-labelledby="fireMenuTitle"&gt;
@@ -554,7 +548,6 @@ fireCard.onclick=e=&gt;{if(e.target===fireCard){const r=fireCard.getBoundingClie
 $('fireMenuThrow').onclick=()=&gt;{if($('fireMenuThrow').disabled)return;$('fireMenuThrow').disabled=true;fireCard.close();if(!bridge.throwFireLog())showFireMenu()};
 const flight=bridge.takeFireFlight?.(),flightArt=$('woodStack').firstElementChild.cloneNode(true);
 
-$('roomExit').parentElement.hidden=true;$('roomExit').remove()
 $('firewood').onclick=()=&gt;bridge.action('wood')
 Array.from($('woodStack').children).slice(bridge.logs).forEach(n=&gt;n.remove())
 $('firewood').setAttribute('aria-label',bridge.logs?'Поленница: поленьев '+bridge.logs:'Поленница пуста')
@@ -668,7 +661,7 @@ const now=()=&gt;performance.now()/1000
 let prev=now(), route=-.52, reading=false, arrived=-10, seated=-10, lastTap=-10, look=0, book=0, facing=0, resetAt=-10
 let running=false, elapsed=0, since=0
 function view(id){
- for(const n of ['open','choice','clock'])$(n).hidden=id!==n
+ $('clock').hidden=id!=='clock'
  document.querySelector('main').classList.toggle('timerRoom',id==='clock')
  if(bridge.inline)window.frameElement.classList.toggle('readingClockOpen',id==='clock')
  layout();clockTick()
@@ -679,8 +672,6 @@ function clock(){
  if($('timer').textContent!==label)$('timer').textContent=label
 }
 let reachTime=0;let activeColor="#23706c",greeting=1
-$('open').onclick=()=&gt;{view('choice');$('start').focus({preventScroll:true})}
-$('cancel').onclick=()=&gt;{view('open');$('open').focus({preventScroll:true})}
 
 
 
@@ -701,20 +692,19 @@ function soundLabel(){const on=!!bridge.fireSoundOn?.();$('fireSound').setAttrib
 $('fireSound').onclick=()=&gt;bridge.fireSoundToggle?.().then(soundLabel)
 bridge.soundChanged=soundLabel
 function toggle(){if(editClock(running?'pause':'start'))syncClock(bridge.clockState())}
-$('start').onclick=()=&gt;{
+function startReading(){
  if(reading||!editClock('start'))return
  reachTime=0;reading=true;syncClock(bridge.clockState());view('clock')
  $('toggle').focus({preventScroll:true});seated=now();route=Math.max(0,route)
 }
 $('toggle').onclick=toggle
 function reset(replay){
- reading=false;running=false;elapsed=0;clock();view('open')
+ reading=false;running=false;elapsed=0;clock();view('idle')
  arrived=-10;lastTap=-10
  if(replay){resetAt=now();route=-.48;book=facing=0}
 }
 $('reset').onclick=()=&gt;{if(reading&amp;&amp;editClock('finish')){const b=books[selected];reset(false);showBooks();if(b)offerProgress(b);else openHistory()}}
-bridge.meet=$('again').onclick=()=&gt;{if(!reading)reset(true)}
-document.addEventListener('keydown',e=&gt;{if(e.key==='Escape'&amp;&amp;!$('choice').hidden)$('cancel').click()})
+bridge.meet=()=&gt;{if(!reading)reset(true)}
 $('bird').style.cursor='pointer'
 const bird=$('bird')
 bird.onclick=e=&gt;{lastTap=now();look=e.clientX&lt;innerWidth/2?-1:1;if(bridge.inline)bridge.care()}
@@ -1268,7 +1258,7 @@ function go(n){
 if(bridge.inline)bridge.visitWindow=on=&gt;go(on?1:0)
 new ResizeObserver(place).observe(stage)
 place()
-$('near').onclick=$('hit').onclick=()=&gt;go(1)
+$('hit').onclick=()=&gt;go(1)
 
 $('house').onclick=()=&gt;{if(!busy&amp;&amp;scene===1)go(2)}
 root.getElementById('leave').onclick=()=&gt;go(1)
@@ -1334,7 +1324,6 @@ bridge.plants.forEach((p,i)=&gt;{
 #rows&gt;g:hover&gt;rect:first-child{fill:#563035}
 
 #dock{gap:5px}#dock button{white-space:nowrap;font-size:14px!important;padding-inline:10px!important}#dock&gt;button{padding:0 12px;font-size:16px}
-#libBtn{width:46px;padding:0!important}
 #info button{padding:0 10px;font-size:15px}
 @media(max-width:365px){#info{padding-inline:6px}#info button{padding:0 8px;font-size:14px}}
 
@@ -1500,7 +1489,6 @@ body,button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em
 &lt;/style&gt;
 &lt;dialog id="library"&gt;&lt;button id="dismiss" aria-label="Закрыть"&gt;✕&lt;/button&gt;&lt;h2&gt;Библиотека&lt;/h2&gt;&lt;p id="libraryReadingSeries" aria-live="polite"&gt;&lt;/p&gt;&lt;section id="titles"&gt;&lt;/section&gt;&lt;div id="details"&gt;&lt;/div&gt;&lt;p id="progressAck" role="status" hidden&gt;&lt;/p&gt;&lt;footer id="actions"&gt;&lt;button id="readBook"&gt;Читать&lt;/button&gt;&lt;button id="logBook"&gt;Внести данные&lt;/button&gt;&lt;/footer&gt;&lt;button id="readHistory" type="button"&gt;&lt;svg aria-hidden="true" viewBox="0 0 24 24"&gt;&lt;circle cx="12" cy="12" r="8.5"/&gt;&lt;path d="M12 6.5V12l4 2"/&gt;&lt;/svg&gt;История чтения&lt;/button&gt;&lt;nav id="histNav" aria-label="Вид истории"&gt;&lt;button type="button" id="histCalTab"&gt;Календарь&lt;/button&gt;&lt;button type="button" id="histBookTab"&gt;По книгам&lt;/button&gt;&lt;/nav&gt;&lt;section id="histContent" aria-label="История чтения"&gt;&lt;div id="histBooksPanel"&gt;&lt;label for="histFilter"&gt;Книга&lt;/label&gt;&lt;select id="histFilter"&gt;&lt;/select&gt;&lt;div id="histLife"&gt;&lt;b id="histBookTotal"&gt;&lt;/b&gt;&lt;small id="histUndated"&gt;&lt;/small&gt;&lt;/div&gt;&lt;div id="histTotals"&gt;&lt;/div&gt;&lt;details id="weekDetail"&gt;&lt;summary&gt;По дням этой недели&lt;/summary&gt;&lt;ol id="histDays"&gt;&lt;/ol&gt;&lt;/details&gt;&lt;div id="histBookList"&gt;&lt;label for="histPeriod"&gt;Период&lt;/label&gt;&lt;select id="histPeriod"&gt;&lt;option value="month"&gt;Выбранный месяц&lt;/option&gt;&lt;option value="all"&gt;За всё время&lt;/option&gt;&lt;/select&gt;&lt;div id="histBookRows"&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div id="readingCalendar"&gt;&lt;div class="calNav"&gt;&lt;button id="histPrev" type="button" aria-label="Предыдущий месяц"&gt;‹&lt;/button&gt;&lt;b id="histMonth"&gt;&lt;/b&gt;&lt;button id="histNext" type="button" aria-label="Следующий месяц"&gt;›&lt;/button&gt;&lt;/div&gt;&lt;div id="calMonthTotal"&gt;&lt;/div&gt;&lt;div class="calWeek" aria-hidden="true"&gt;&lt;span&gt;Пн&lt;/span&gt;&lt;span&gt;Вт&lt;/span&gt;&lt;span&gt;Ср&lt;/span&gt;&lt;span&gt;Чт&lt;/span&gt;&lt;span&gt;Пт&lt;/span&gt;&lt;span&gt;Сб&lt;/span&gt;&lt;span&gt;Вс&lt;/span&gt;&lt;/div&gt;&lt;div id="histCalGrid" aria-label="Календарь чтения всех книг"&gt;&lt;/div&gt;&lt;small id="calLegend"&gt;1–3 точки — 1–3 и более книг с временем или прогрессом.&lt;/small&gt;&lt;section id="histDayDetail" aria-live="polite"&gt;&lt;/section&gt;&lt;/div&gt;&lt;p id="histSince"&gt;Таймер ведёт историю с этого обновления. Ранее известное время можно добавить вручную, в том числе без даты.&lt;/p&gt;&lt;/section&gt;&lt;div id="histFoot"&gt;&lt;button id="histBack"&gt;К книгам&lt;/button&gt;&lt;button id="histAdd" type="button"&gt;Добавить время&lt;/button&gt;&lt;/div&gt;&lt;section id="manualContent" aria-label="Добавить время чтения"&gt;&lt;form id="manualForm"&gt;&lt;label for="manualBook"&gt;Книга&lt;/label&gt;&lt;select id="manualBook" required&gt;&lt;/select&gt;&lt;label for="manualMode"&gt;Когда читала&lt;/label&gt;&lt;select id="manualMode"&gt;&lt;option value="dated"&gt;Указать дату&lt;/option&gt;&lt;option value="undated"&gt;Без даты / ранее прочитано&lt;/option&gt;&lt;/select&gt;&lt;div id="manualDateWrap"&gt;&lt;label for="manualDate"&gt;Дата&lt;/label&gt;&lt;input id="manualDate" type="date" required&gt;&lt;/div&gt;&lt;div class="durationFields"&gt;&lt;label&gt;Часы&lt;input id="manualHours" type="number" min="0" max="24" step="1" value="0" required inputmode="numeric"&gt;&lt;/label&gt;&lt;label&gt;Минуты&lt;input id="manualMinutes" type="number" min="0" max="59" step="1" value="0" required inputmode="numeric"&gt;&lt;/label&gt;&lt;/div&gt;&lt;p id="manualHint"&gt;&lt;/p&gt;&lt;p id="manualError" hidden role="alert"&gt;&lt;/p&gt;&lt;button id="manualSave" type="submit"&gt;Добавить время&lt;/button&gt;&lt;button id="manualCancel" type="button"&gt;Назад к истории&lt;/button&gt;&lt;/form&gt;&lt;/section&gt;&lt;section id="finishContent" aria-label="Записать прогресс"&gt;&lt;p id="finishedNote"&gt;Время чтения уже записано.&lt;/p&gt;&lt;h3 id="finishedBook"&gt;&lt;/h3&gt;&lt;form id="finishedForm"&gt;&lt;label for="finishedPos" id="finishedLabel"&gt;&lt;/label&gt;&lt;p id="finishedHint"&gt;&lt;/p&gt;&lt;input id="finishedPos" type="number" step="1" inputmode="numeric" required&gt;&lt;p id="finishedErr" role="alert" hidden&gt;Проверь значение. Время чтения сохранено.&lt;/p&gt;&lt;button id="finishedSave" type="submit"&gt;Записать прогресс&lt;/button&gt;&lt;button id="finishedSkip" type="button"&gt;Не сейчас&lt;/button&gt;&lt;/form&gt;&lt;/section&gt;&lt;button id="addTitle"&gt;＋ Добавить книгу&lt;/button&gt;&lt;button id="fullLib"&gt;Вся библиотека&lt;/button&gt;&lt;section id="fullShelfContent" aria-label="Все книги"&gt;&lt;div id="fullShelfRows"&gt;&lt;/div&gt;&lt;div class="fullTools"&gt;&lt;button id="fullAdd" type="button"&gt;Добавить книгу&lt;/button&gt;&lt;button id="fullNorm" type="button"&gt;Норма чтения&lt;/button&gt;&lt;button id="fullHistory" type="button"&gt;История чтения&lt;/button&gt;&lt;/div&gt;&lt;/section&gt;&lt;div id="fullShelfFoot"&gt;&lt;button id="fullBack" type="button"&gt;К шкафу&lt;/button&gt;&lt;button id="fullRewards" type="button"&gt;Награды&lt;/button&gt;&lt;/div&gt;&lt;/dialog&gt;
 &lt;script&gt;
-$('dock').insertAdjacentHTML('beforeend','&lt;button class="secondary" id="libBtn" aria-label="Библиотека"&gt;&lt;svg viewBox="0 0 24 24"&gt;&lt;path d="M3 4h4v16H3zM10 4h3v16h-3zM15 5l4-1 3 15-4 1z"/&gt;&lt;/svg&gt;&lt;/button&gt;')
 const library=$('library'),titles=$('titles'),tabs=['Хочу прочитать','Читаю сейчас','Прочитано'],palette=['#bb5840','#338582','#af7746','#6375a3','#99844a','#9d526a','#60744a']
 
 const books=bridge.books
@@ -1678,10 +1666,8 @@ function begin(b){
  if(reading)reset(true)
  if(!motion.matches&amp;&amp;route&lt;3.29){book=facing=0;route=3.3;}selected=b.id;b.state=1;activeColor='#31558f';draw()
  for(let p of ['leftPage','rightPage'])$(p).firstElementChild.setAttribute('fill',activeColor)
- $('start').click()
+ startReading()
 }
-$('open').onclick=()=&gt;begin(books.find(b=&gt;b.id===selected&amp;&amp;b.state===1)||books.find(b=&gt;b.state===1))
-$('libBtn').onclick=()=&gt;showBooks()
 $('shelf').onclick=()=&gt;showBooks()
 $('shelf').onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();showBooks()}}
 $('chair').style.cursor='pointer'
@@ -1694,9 +1680,6 @@ $('chair').onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault()
 draw()
 
 if(bridge.locked){
- $('open').textContent='Лавка'
- $('open').onclick=()=&gt;bridge.action('shop')
- $('libBtn').hidden=true
  $('shelf').onclick=()=&gt;bridge.action('shop')
  $('shelf').onkeydown=e=&gt;{if(['Enter',' '].includes(e.key))bridge.action('shop')}
 }

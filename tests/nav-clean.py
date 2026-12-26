@@ -17,7 +17,7 @@ with sync_playwright() as pw:
   def no_old():
    assert p.locator('#v-hall').is_hidden() and p.locator('#v-library').is_hidden()
    assert p.locator('#classicRoomWrap').is_hidden() or p.locator('#homeRoom').is_visible()
-   assert f().locator('#roomExit').count()==0 and f().locator('#again').is_hidden()
+   assert f().locator('#roomExit').count()==0 and f().locator('#again').count()==0
    assert p.locator('[data-home]').count()==0 and p.locator('#hearthLaunch').count()==0
   f().wait_for_function("route===3.3")
   no_old();assert p.locator('#homeRoom').is_visible()

@@ -78,11 +78,6 @@
 .wd[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
 
 /* v46: shift schedule in the repeat popup */
-.shrow{display:flex;align-items:center;gap:10px;padding:6px 2px;font-weight:700}
-.shrow span{flex:1}
-.shrow b{min-width:22px;text-align:center;font-size:18px}
-.shrow .secondary{width:40px;height:40px;padding:0;font-size:20px}
-.shrow input{flex:0 0 auto}
 /* v47: pasting a plan from the owl-coach */
 #planSheet textarea,#backupSheet textarea{width:100%;box-sizing:border-box;font:inherit;font-weight:600;font-size:15px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);resize:vertical}
 #planSheet h3,#backupSheet h3{margin:0;font-family:Lora,Georgia,serif;font-size:20px}

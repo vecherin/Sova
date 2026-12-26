@@ -12,10 +12,10 @@ if mode == 'pack':
     paths = list(FILES)
     for d in DIRS:
         for r, ds, fs in os.walk(d):
-            ds[:] = [x for x in ds if x != 'node_modules']
+            ds[:] = [x for x in ds if x not in ('node_modules','__pycache__')]
             for f in sorted(fs):
                 if f.endswith(('.json', '.png')) and d == 'tools': continue
-                if f.endswith(('.png', '.woff2', '.mp3')): continue
+                if f.endswith(('.png', '.woff2', '.mp3', '.pyc')): continue
                 if 'package' in f: continue
                 paths.append(os.path.join(r, f))
     for p in sorted(set(paths)):

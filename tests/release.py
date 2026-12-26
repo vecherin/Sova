@@ -359,3 +359,5 @@ for test in ['ui-layout.py','jar-ui.py']:
 subprocess.run([sys.executable,'tests/test-emotions.py','dist/sofia','/tmp/sova-emotions-evidence'],check=True)
 
 subprocess.run([sys.executable,'tests/paper-v62.12.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})
+
+subprocess.run([sys.executable,'tests/modern-owl.py'], check=True, env={**os.environ,'TEST_URL':'http://127.0.0.1:8765/sofia/'})

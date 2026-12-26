@@ -79,7 +79,6 @@
       if(r>=L.shelves){over++;return}rows[r].push([b,x]);x+=t});
     return {rows,over};
   }
-  let libSayNow=null; // Shared library forms still create feedback; keep for separate review of live speech routing.
   const MEDAL_MAT=n=>n>=1000?['#6A5ACD','#C9C1F5','#2A2270','#2A2A5A']:n>=300?['#C9962A','#F2CC5C','#5A3F06','#B03030']:n>=100?['#8E959C','#DFE3E7','#3A4046','#5A4A8A']:n>=20?['#9C6B2F','#CF9A52','#3E2A0E','#3F6FB0']:n>=5?['#B8643A','#E08F5F','#4A2210','#C0504D']:['#B07A4A','#D9A46C','#5A3A1C','#7A9A5A'];
   function renderRewards(){
     $('rewardLanternStatus').textContent=lanternTalk(true);
@@ -169,14 +168,14 @@
     if(a==='notes'&&x)return libSheet('notes',x.id);
     if(a==='ndel'&&x){x.notes=(x.notes||[]).filter(n=>n.id!==b.dataset.n);save();return libSheet('notes',x.id)}
     if(a==='ncopy'&&x){const n=(x.notes||[]).find(y=>y.id===b.dataset.n);if(n&&navigator.clipboard)navigator.clipboard.writeText(n.text+(n.kind==='quote'?`\n— ${x.author?x.author+', ':''}«${x.title}»`:'')).then(()=>{b.textContent='Скопировано'},()=>{});return}
-    if(a==='pause'&&x){x.status='want';save();libClose();libSayNow=`«${short(x.title,26)}» подождёт в «Хочу прочитать».`;return render()}
-    if(a==='finish'&&x){libSayNow=finishBook(x);libClose();save();return render()}
-    if(a==='del'&&x){if(bookDel!==x.id){bookDel=x.id;return libSheet('book',x.id)}S.lib.books=S.lib.books.filter(y=>y.id!==x.id);libClose();libSayNow=`Убрала «${short(x.title,26)}» с полки.`;save();return render()}
+    if(a==='pause'&&x){x.status='want';save();libClose();sayOverride=`«${short(x.title,26)}» подождёт в «Хочу прочитать».`;return render()}
+    if(a==='finish'&&x){sayOverride=finishBook(x);libClose();save();return render()}
+    if(a==='del'&&x){if(bookDel!==x.id){bookDel=x.id;return libSheet('book',x.id)}S.lib.books=S.lib.books.filter(y=>y.id!==x.id);libClose();sayOverride=`Убрала «${short(x.title,26)}» с полки.`;save();return render()}
   }
   function libSheetSubmit(f){
-    if(f==='norm'){const v=parseInt($('normIn').value,10);if(!(v>0))return;S.lib.norm=Math.min(1000,v);const said=normCheck();libClose();libSayNow=[`Норма — ${pg(S.lib.norm)} в день. Камин будет ждать!`].concat(said).join(' ');save();return render()}
+    if(f==='norm'){const v=parseInt($('normIn').value,10);if(!(v>0))return;S.lib.norm=Math.min(1000,v);const said=normCheck();libClose();sayOverride=[`Норма — ${pg(S.lib.norm)} в день. Камин будет ждать!`].concat(said).join(' ');save();return render()}
     if(f==='log'){const form=libEl.querySelector('form'),x=S.lib.books.find(y=>y.id===form.dataset.id),v=parseInt($('logIn').value,10);if(!x||isNaN(v))return;
-      const said=setProgress(x,v);libClose();libSayNow=said||'Записала.';save();render();return}
+      const said=setProgress(x,v);libClose();sayOverride=said||'Записала.';save();render();return}
     if(f==='note'){const form=libEl.querySelector('form'),x=S.lib.books.find(y=>y.id===form.dataset.id),txt=$('noteIn').value.trim(),pgn=parseInt($('notePg').value,10);if(!x||!txt)return;
       x.notes=(x.notes||[]).concat({id:uid(),kind:noteKind,text:txt.slice(0,3000),page:pgn>0?pgn:null,at:now()});save();return libSheet('notes',x.id)}
     if(f==='edit'){const form=libEl.querySelector('form'),x=S.lib.books.find(y=>y.id===form.dataset.id);if(!x)return;
@@ -189,7 +188,7 @@
       if(x.kind!==newKind&&isNaN(ps)===false&&ps===(x.pos||0)){pos=newKind==='paper'?Math.round((x.pos||0)/100*(pgs||pagesOf(x))):Math.round((x.pos||0)/(x.pages||pagesOf(x))*100)}
       x.title=t.slice(0,80);x.author=au.slice(0,60);x.kind=newKind;x.pages=pgs>0?Math.min(5000,pgs):null;
       x.pos=Math.min(pos,newKind==='paper'?x.pages:100);
-      libClose();libSayNow=`Исправила «${short(x.title,28)}».`;save();return render()}
+      libClose();sayOverride=`Исправила «${short(x.title,28)}».`;save();return render()}
     if(f==='new'){const t=$('bkTitle').value.trim(),au=$('bkAuthor').value.trim(),pgs=parseInt($('bkPages').value,10),err=$('bkErr');
       const fail=m=>{err.textContent=m;err.hidden=false};
       if(!t)return fail('Напиши название книги.');
@@ -197,8 +196,8 @@
       if(!S.lib.free&&S.feathers<BOOK_PRICE)return fail(`Не хватает листьев: книга стоит ${lv(BOOK_PRICE)}.`);
       const b={id:uid(),title:t.slice(0,80),author:au.slice(0,60),kind:newKind,pages:pgs>0?Math.min(5000,pgs):null,pos:0,status:newStatus,added:now(),doneAt:null};
       const gift=S.lib.free;if(gift)S.lib.free=false;else S.feathers-=BOOK_PRICE;
-      S.lib.books.push(b);libClose();libSayNow=(gift?'Подарок Марса! ':'')+`«${short(t,28)}» на полке.`+(S.lib.norm?'':' Теперь задай норму на день.');
-      if(layoutShelves().over)libSayNow+=' Ой, полки заполнены — новую продаёт Марс.';
+      S.lib.books.push(b);libClose();sayOverride=(gift?'Подарок Марса! ':'')+`«${short(t,28)}» на полке.`+(S.lib.norm?'':' Теперь задай норму на день.');
+      if(layoutShelves().over)sayOverride+=' Ой, полки заполнены — новую продаёт Марс.';
       save();return render()}
   }
   /* ---------- Mars's note: the story of the house and the key (shown once, to Sofia too) ---------- */

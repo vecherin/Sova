@@ -45,7 +45,6 @@
 .scene[data-away="1"] .hobbit-door .door-leaf,.scene[data-away="1"] .hobbit-door .door-shine{display:none}
 .ajar-halo,.ajar-spill{animation:ajarBreath 3.2s ease-in-out infinite}
 @keyframes ajarBreath{0%,100%{opacity:.75}50%{opacity:1}}
-.scene[data-away="1"] #owlSvg,.scene[data-away="1"] .yarn-tangle{display:none}
 @keyframes chase{0%,100%{opacity:.3}8%,16%{opacity:1}}
 /* the tree sheet */
 .tree-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}

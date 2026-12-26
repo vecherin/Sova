@@ -215,7 +215,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
         if(v===old)return true;
         const prev=JSON.parse(JSON.stringify(S));const said=setProgress(b,v);
         if(!save()){S=prev;return false}
-        libSayNow=said||'Записала.';
+        sayOverride=said||'Записала.';
         roomBookAfterProgress={k:b.id,message:'Прогресс сохранён · '+(b.kind==='paper'?b.pos+' из '+b.pages+' стр.':b.pos+'%')};setTimeout(()=>render(),0);
         return true;
       },

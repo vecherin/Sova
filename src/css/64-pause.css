@@ -37,11 +37,9 @@
 .pause-card b{font-family:Lora,serif;font-size:18px;color:var(--ink)}
 .pause-card span{color:var(--muted);font-weight:600;line-height:1.4}
 .pause-card button{align-self:flex-start;margin-top:4px}
-.care-feed .care-pause svg{width:22px;height:22px}
 
 /* v59: «Отпуск» — the owl flies off with her suitcase; the room stays empty (a feather on the rug); she comes back the same way */
 .owl-svg .suitcase{opacity:0;transform-box:view-box;transform-origin:180px 150px}
-.scene[data-pause="trip"] #owlSvg{visibility:hidden}
 .scene[data-pause="trip"] .pause-sign{opacity:1;visibility:visible}
 .pause-sign .ps-trip,.scene[data-pause="trip"] .pause-sign .ps-sick{display:none}
 .scene[data-pause="trip"] .pause-sign .ps-trip{display:inline}
