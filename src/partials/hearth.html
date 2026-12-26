@@ -1,4 +1,3 @@
-<dialog id="hearthDialog" aria-label="Гостиная" style="border:0;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);width:100%;height:100%;max-width:none;max-height:none;background:#221925;overflow:hidden"><iframe id="hearthFrame" title="Гостиная" style="border:0;display:block;width:100%;height:100%"></iframe></dialog>
 <template id="hearthTemplate">&lt;!doctype html&gt;
 &lt;html lang="ru"&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"&gt;
 &lt;meta name="theme-color" content="#18242a"&gt;&lt;title&gt;Сова · Гостиная&lt;/title&gt;&lt;link rel="stylesheet" href="fonts.css"&gt;
@@ -534,12 +533,12 @@ body,button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em
 &lt;/main&gt;&lt;div id="garden" inert&gt;&lt;/div&gt;
 &lt;script&gt;'use strict';
 const $=id=&gt;document.getElementById(id), all=s=&gt;Array.from(document.querySelectorAll(s))
-const bridge=window.frameElement.id==="homeRoom"?parent.SovaHome:parent.SovaRoom, safe=s=&gt;String(s).replaceAll('&amp;','&amp;amp;').replaceAll('&lt;','&amp;lt;').replaceAll('"','&amp;quot;')
+const bridge=parent.SovaHome, safe=s=&gt;String(s).replaceAll('&amp;','&amp;amp;').replaceAll('&lt;','&amp;lt;').replaceAll('"','&amp;quot;')
 // Day series and reserve are shown only on request, never spent on opening.
 const fireCard=$('fireMenu'),fireHit=$('hearthTap');
 function logWord(n,forms){return n+' '+forms[(n%100&gt;=11&amp;&amp;n%100&lt;=14)?2:n%10===1?0:n%10&gt;=2&amp;&amp;n%10&lt;=4?1:2]}
 function showFireMenu(){
- if(bridge.locked||!bridge.inline)return bridge.action('fire');
+ if(bridge.locked)return bridge.action('shop');
  if(!bridge.active||fireCard.open)return;
  const m=bridge.fireMenuState();
  $('fireMenuDays').textContent=logWord(m.days,['день','дня','дней']);
@@ -547,6 +546,7 @@ function showFireMenu(){
  $('fireMenuNote').textContent=m.note;$('fireMenuThrow').disabled=!m.canThrow;
  bridge.dismissCare?.();fireCard.showModal();$('fireMenuClose').focus();
 }
+bridge.showFireMenu=showFireMenu;
 fireHit.setAttribute('tabindex','0');fireHit.onclick=showFireMenu;
 fireHit.onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();showFireMenu()}};
 $('fireMenuClose').onclick=()=&gt;fireCard.close();
@@ -554,8 +554,7 @@ fireCard.onclick=e=&gt;{if(e.target===fireCard){const r=fireCard.getBoundingClie
 $('fireMenuThrow').onclick=()=&gt;{if($('fireMenuThrow').disabled)return;$('fireMenuThrow').disabled=true;fireCard.close();if(!bridge.throwFireLog())showFireMenu()};
 const flight=bridge.takeFireFlight?.(),flightArt=$('woodStack').firstElementChild.cloneNode(true);
 
-if(bridge.inline){$('roomExit').parentElement.hidden=true;$('roomExit').remove()}
-else $('roomExit').onclick=()=&gt;bridge.action('back')
+$('roomExit').parentElement.hidden=true;$('roomExit').remove()
 $('firewood').onclick=()=&gt;bridge.action('wood')
 Array.from($('woodStack').children).slice(bridge.logs).forEach(n=&gt;n.remove())
 $('firewood').setAttribute('aria-label',bridge.logs?'Поленница: поленьев '+bridge.logs:'Поленница пуста')

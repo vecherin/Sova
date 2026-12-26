@@ -12,7 +12,7 @@
     if(view!=='home')go('home');if(pane!==0)showPane(0);
     render();
     if(window.SovaHome?.startBook&&window.SovaHome.startBook(bookId))return;
-    openHearth(bookId,true);
+    openHearth(bookId);
   }
   function openHomeProgress(bookId){
     roomProgressRequest=bookId;
@@ -44,7 +44,7 @@
     const allPark=sleep||view!=='home'||!frame.hidden;
     for(const [id,index] of [['paneOwl',0],['paneWin',1],['paneShop',2]])parkScene($(id),allPark||pane!==index);
     parkScene($('hallScene'),sleep||view!=='hall');
-    window.SovaHome?.wake?.();window.SovaRoom?.wake?.();
+    window.SovaHome?.wake?.();
     if(faceLater&&!sleep)queueFaceCheck();
   }
   document.addEventListener('visibilitychange',syncScenery);
@@ -53,7 +53,7 @@
   // Audio is deliberately owned by the outer page: changing a dialog or
   // rebuilding the room must never start another stream. No autoplay on reload.
   let fireAudio=null,fireSoundWanted=false;
-  function notifyFireSound(){window.SovaHome?.soundChanged?.();window.SovaRoom?.soundChanged?.()}
+  function notifyFireSound(){window.SovaHome?.soundChanged?.()}
   function stopFireSound(){fireSoundWanted=false;if(fireAudio){fireAudio.pause();fireAudio.currentTime=0}notifyFireSound()}
   function obtainFireAudio(){
     if(fireAudio)return fireAudio;
@@ -91,7 +91,7 @@
     window.SovaHome?.wake?.();
     if(sig===roomSignature)return;
     roomSignature=sig;
-    openHearth(null,true);
+    openHearth(null);
   }
   // Fireplace opens a read-only card. Only the explicit button consumes a log.
   let roomFireFlight=null;
@@ -114,17 +114,15 @@
     sayOverride=m.ready?(L.streak>1?`Пш-ш! Огонь разгорелся. Камин горит ${cnt(L.streak,'день','дня','дней')} подряд!`:'Пш-ш! Огонь разгорелся.'):`Полено из поленницы — в огонь. Камин горит ${cnt(L.streak,'день','дня','дней')}. В запасе ${L.logs}.`;
     render();return true;
   }
-  function openHearth(bookId,inline=false){
-    if(!inline&&!libOn())return;
-    const frame=$(inline?'homeRoom':'hearthFrame');
-    const dialog=inline?{get open(){return !frame.hidden&&view==='home'},close(){},showModal(){}}:$('hearthDialog');
-    if(!inline&&dialog.open)return;
+  function openHearth(bookId){
+    const frame=$('homeRoom');
+    const available=()=>!frame.hidden&&view==='home';
     const books=libBooks(),plants=sillGoals(),keys=['mandarin','avocado','mango','lemon','cactus'];
     const crop=g=>({title:g.title,k:keys.indexOf(g.plant),label:PLANTS[g.plant]||'Растение'});
     let yarnSceneReply=null;
-    window[inline?'SovaHome':'SovaRoom']={
-      get active(){return dialog.open&&(!inline||pane===0)},
-      get graphicsVisible(){return !document.hidden&&!coveredScene(inline?null:$('hearthDialog'))},
+    window.SovaHome={
+      get active(){return available()&&pane===0},
+      get graphicsVisible(){return !document.hidden&&!coveredScene()},
       fireSoundOn(){return fireSoundWanted},fireSoundToggle:toggleFireSound,
       get weather(){
  const d=new Date(Date.now()+10800000);
@@ -135,17 +133,17 @@ get mouseThought(){return $('scene').dataset.food==='think'},
 get readingMouseThought(){const sc=$('scene');return !S.pause&&!S.sick&&!S.gone&&sc.dataset.mood!=='sleep'&&(sc.dataset.food==='think'||sc.dataset.mood==='hungry')},
 get mood(){return $('scene').dataset.mood||'ok'},
       care(){
-        if(inline&&dialog.open&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();
+        if(available()&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();
       },
-      dismissCare(){if(inline&&!$('care').hidden)closeCare()},
+      dismissCare(){if(!$('care').hidden)closeCare()},
       get taskStreak(){return S.streak||0},
       get taskStreakState(){return lanternState()},
       get taskStreakLabel(){return 'Серия дел: '+cnt(S.streak||0,'день','дня','дней')+'. Нажми, чтобы узнать подробнее.'},
-      taskStreakInfo(){if(inline&&dialog.open&&pane===0&&!tourOn&&!this.atWindow&&this.graphicsVisible)$('say').textContent=lanternTalk()},
+      taskStreakInfo(){if(available()&&pane===0&&!tourOn&&!this.atWindow&&this.graphicsVisible)$('say').textContent=lanternTalk()},
       get scarf(){return !!S.scarf},
-      get hasYarn(){return !!(inline&&S.decor?.yarn&&!S.pause&&!S.gone)},
+      get hasYarn(){return !!(S.decor?.yarn&&!S.pause&&!S.gone)},
       yarn(sceneMs=0){
-        if(!this.hasYarn||!dialog.open||pane!==0||tourOn)return '';
+        if(!this.hasYarn||!available()||pane!==0||tourOn)return '';
         $('say').textContent=yarnPlay(sceneMs);
         if(sceneMs){
           const kind=['sleep','sick','sulky'].includes(this.mood)?'nudge':'scene';
@@ -157,7 +155,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
       // Speech only: the new clip calls this after its THIRD completed game.
       // Keep the older v55 wording, without reviving the old tangle animation.
       yarnAllPlayed(){
-        if(inline&&window.SovaHome===this&&dialog.open&&pane===0&&!tourOn&&!this.atWindow&&this.graphicsVisible&&this.hasYarn&&yarnSceneReply!==null&&$('say').textContent===yarnSceneReply)
+        if(window.SovaHome===this&&available()&&pane===0&&!tourOn&&!this.atWindow&&this.graphicsVisible&&this.hasYarn&&yarnSceneReply!==null&&$('say').textContent===yarnSceneReply)
           $('say').textContent='Уууух, наигралась!';
         yarnSceneReply=null;
       },
@@ -172,32 +170,32 @@ get mood(){return $('scene').dataset.mood||'ok'},
         // Same four replies as the original data-act="lights" interaction.
         const sl=status().mood==='sleep';
         $('say').textContent=S.lightsOff?(sl?'М-м… Спасибо. В темноте спится слаще.':'Гирлянда погасла. Нажми на неё ещё раз — зажжётся.'):(sl?'Ой… Кто зажёг свет? Я же сплю.':'Гирлянда горит. Так уютнее!');
-        window.SovaHome?.refresh?.();window.SovaRoom?.refresh?.();
+        window.SovaHome?.refresh?.();
       },
-      tree(){if(inline)openTree()},
+      tree(){openTree()},
       get jarCount(){return jarToday().length},
-      jar(){if(dialog.open&&inline&&pane===0&&!tourOn)openJar()},
+      jar(){if(available()&&pane===0&&!tourOn)openJar()},
 
       atWindow:false,
       windowState(on){this.atWindow=on;setDots();if(this.active){$('goalsSec').hidden=!on;$('todaySec').hidden=on}},
-      inline,locked:!libOn(),
+      inline:true,locked:!libOn(),
       get fire(){return fireState()},get logs(){return S.lib?.logs||0},initial:books.findIndex(b=>b.id===bookId),
       fireMenuState:hearthMenuState,
-      throwFireLog(){return this.active&&dialog.open&&!tourOn&&hearthMenuThrow()},
-      takeFireFlight(){if(!inline)return null;const p=roomFireFlight;roomFireFlight=null;return p},
+      throwFireLog(){return this.active&&available()&&!tourOn&&hearthMenuThrow()},
+      takeFireFlight(){const p=roomFireFlight;roomFireFlight=null;return p},
       books:books.map((b,id)=>({id,key:b.id,name:b.title,author:b.author||'',state:['want','reading','done'].indexOf(b.status),page:b.pos||0,total:pagesOf(b),digital:b.kind!=='paper'})),
       archive:reachedGoals().map(g=>({...crop(g),date:new Date(g.doneAt).toLocaleDateString('ru-RU'),steps:goalSteps(g).map(x=>x.title)})),
       plants:plants.map(g=>({...crop(g),ready:stageOf(g)===4&&FRUITS.includes(g.plant)})),
       basket:keys.slice(0,4).map(fruitCount),
       begin(i){
         const b=books[i];
-        if(!dialog.open||!libBooks().includes(b)||b.status==='done')return false;
+        if(!available()||!libBooks().includes(b)||b.status==='done')return false;
         if(b.status==='want'){b.status='reading';if(!save()){b.status='want';return false}}
         return true;
       },
       clockState(){const s=readingClock.state();return s?{...s,index:books.findIndex(b=>b.id===s.bookId)}:null},
       clockEdit(op,i){
-        if(!dialog.open)return false;
+        if(!available())return false;
         const prior=readingClock.state();
         if(!readingClock.edit(op,books[i]))return false;
         if(op==='finish'||(op==='start'&&prior&&prior.bookId!==books[i]?.id))stopFireSound();
@@ -206,26 +204,25 @@ get mood(){return $('scene').dataset.mood||'ok'},
         return true;
       },
       clockReport(id){return readingClock.report(id)},
-      clockManual(entry){return dialog.open&&readingClock.manual(entry)},
+      clockManual(entry){return available()&&readingClock.manual(entry)},
       clockCalendar(month){return readingClock.calendar(month)},
-      get showRequestedBookcase(){if(!inline||!roomBookRequest)return false;const target=roomBookRequest;roomBookRequest=false;return target},
-      get requestedBookAfterProgress(){if(!inline||!roomBookAfterProgress)return null;const p=roomBookAfterProgress;roomBookAfterProgress=null;return p},
-      get requestedHistoryBook(){if(!inline||!roomCalendarRequest)return null;const id=roomCalendarRequest;roomCalendarRequest=null;return id},
-      get requestedProgressBook(){if(!inline||!roomProgressRequest)return null;const id=roomProgressRequest;roomProgressRequest=null;return id},
+      get showRequestedBookcase(){if(!roomBookRequest)return false;const target=roomBookRequest;roomBookRequest=false;return target},
+      get requestedBookAfterProgress(){if(!roomBookAfterProgress)return null;const p=roomBookAfterProgress;roomBookAfterProgress=null;return p},
+      get requestedHistoryBook(){if(!roomCalendarRequest)return null;const id=roomCalendarRequest;roomCalendarRequest=null;return id},
+      get requestedProgressBook(){if(!roomProgressRequest)return null;const id=roomProgressRequest;roomProgressRequest=null;return id},
       clockProgress(i,v,finished=true){
-        const b=books[i];if(!dialog.open||!libBooks().includes(b)||!Number.isInteger(v))return false;
+        const b=books[i];if(!available()||!libBooks().includes(b)||!Number.isInteger(v))return false;
         const old=b.pos||0,max=b.kind==='paper'?b.pages:100;if(v<0||v>max||(finished&&v<old))return false;
         if(v===old)return true;
         const prev=JSON.parse(JSON.stringify(S));const said=setProgress(b,v);
         if(!save()){S=prev;return false}
         libSayNow=said||'Записала.';
-        if(inline){roomBookAfterProgress={k:b.id,message:'Прогресс сохранён · '+(b.kind==='paper'?b.pos+' из '+b.pages+' стр.':b.pos+'%')};setTimeout(()=>render(),0)}
+        roomBookAfterProgress={k:b.id,message:'Прогресс сохранён · '+(b.kind==='paper'?b.pos+' из '+b.pages+' стр.':b.pos+'%')};setTimeout(()=>render(),0);
         return true;
       },
 
       action(mode,i){
-        if(!dialog.open)return;
-        dialog.close();
+        if(!available())return;
         if(mode==='back')return; // installed home is the root, never a route to the retired house
         if(mode==='shop')return go('shop');
         if(!libOn()&&!['harvest','goal','basket'].includes(mode))return go('shop');
@@ -241,13 +238,11 @@ get mood(){return $('scene').dataset.mood||'ok'},
         // never navigate to the retired standalone hearth/library scene.
         if(view!=='home')go('home');
         if(mode==='wood'){const n=S.lib.logs||0;$('say').textContent=n?('В поленнице '+cnt(n,'полено','полена','поленьев')+'. Они спасут камин в день без чтения.'):'Поленница пуста. Почитаешь больше нормы — появится полено про запас.';return}
-        if(mode==='fire'){const res=fireTap();if(libSayNow){$('say').textContent=libSayNow;libSayNow=null}return res}
+        if(mode==='fire')return this.showFireMenu?.();
         if(mode==='library')return openHomeLibrary();
         if(mode==='rewards')return go('rewards');
         if(['new','norm'].includes(mode)||books[i])libSheet(mode,books[i]?.id);
       }
     };
-    dialog.onclose=()=>{if(!dialog.open){frame.removeAttribute('srcdoc');delete window.SovaRoom;if(!inline)render()}};
     frame.srcdoc=$('hearthTemplate').content.textContent;
-    dialog.showModal();
   }
