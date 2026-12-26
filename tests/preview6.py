@@ -23,7 +23,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'dist/
   s.lib={key:1,norm:10,books:[{id:'one',title:'Тестовая книга',kind:'paper',status:'reading',pos:3,pages:120}],shelves:2,log:{},logs:1,streak:0,free:true};
   s.tasks=['Сегодня 1','Сегодня 2','Входящая','Позже'].map((title,i)=>({id:'i'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:i<2?s.day:i===3?'2026-12-24':null}));
   localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.4'}""")
-  p.reload();expect(p.locator('#releaseNews')).to_contain_text('v62.11');p.locator('#newsOK').click()
+  p.reload();expect(p.locator('#releaseNews')).to_contain_text('v62.12');p.locator('#newsOK').click()
   room=p.frame_locator('#homeRoom');expect(room.locator('#shelf')).to_be_visible()
   assert not p.locator('#trialScenes').count();assert not room.locator('#showBar').count()
   expect(room.locator('#strand')).to_be_visible();expect(room.locator('#fir')).to_be_visible()
@@ -35,7 +35,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'dist/
   shelf.click(position={'x':area['x'],'y':area['y']});expect(room.locator('#library')).to_be_visible()
   assert p.evaluate("JSON.parse(localStorage['sova-sofia-v1']).lib.books.length")==1
   room.locator('#library').press('Escape');expect(room.locator('#library')).to_be_hidden()
-  p.locator('.rdot[data-pane="1"]').click();expect(room.locator('#toRoom')).to_be_visible();room.locator('#toRoom').click()
+  p.locator('.rdot[data-pane="1"]').click();expect(room.locator('#win')).to_be_visible();p.locator('.rdot[data-pane="0"]').click();expect(room.locator('#win')).to_be_hidden()
   p.locator('.dk[data-view=mail]').click();expect(p.locator('#inboxList')).to_contain_text('Входящая');expect(p.locator('#inboxList')).not_to_contain_text('Позже')
   p.reload();assert not p.locator('#releaseNews').count()
   assert p.evaluate("()=>{const s=JSON.parse(localStorage['sova-sofia-v1']);return s.lightsOff&&s.xmas.orn.includes('gar_multi')&&s.lib.books[0].pos===3&&s.tasks.length===4&&!localStorage['sova-lab-624']}")
