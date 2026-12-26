@@ -76,7 +76,7 @@
   const homeRoomSignature=()=>JSON.stringify([libOn(),libBooks(),S.lib?.logs,fireState(),S.goals,FRUITS.map(fruitCount),sillGoals().map(stageOf)]);
   function syncHomeRoom(){
     const frame=$('homeRoom');
-    const active=view==='home'&&pane===0&&S.toured&&!tourOn;
+    const active=view==='home'&&pane===0; // the modern living room also owns first-run onboarding
     frame.hidden=!active;
     $('homeWallet').hidden=frame.hidden;
     $('homeLeaves').textContent=Math.round(S.feathers);
@@ -122,7 +122,7 @@
     let yarnSceneReply=null;
     window.SovaHome={
       get active(){return available()&&pane===0},
-      get graphicsVisible(){return !document.hidden&&!coveredScene()},
+      get graphicsVisible(){return !document.hidden&&!coveredScene(tourOn?$('coach'):null)},
       fireSoundOn(){return fireSoundWanted},fireSoundToggle:toggleFireSound,
       get weather(){
  const d=new Date(Date.now()+10800000);

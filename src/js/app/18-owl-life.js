@@ -30,7 +30,7 @@
   let faceRetry=null;
   function faceReady(){
     if(document.hidden||view!=='home'||pane||!roomVisible()||T||E||tourOn||S.gone||S.pause?.kind==='trip'||coveredScene())return false;
-    const frame=$('homeRoom');return frame.hidden||!!window.SovaHome?.canShowFace?.();
+    const frame=$('homeRoom');return !frame.hidden&&!!window.SovaHome?.canShowFace?.();
   }
   function queueFaceCheck(){
     if(faceRetry!==null||!faceLater||document.hidden||view!=='home'||pane||coveredScene()||$('homeRoom').classList.contains('libraryOpen')||window.SovaHome?.atWindow||S.gone||S.pause?.kind==='trip'||window.SovaHome?.clockState?.())return;
@@ -76,10 +76,17 @@
     if(mood==='sad')return yarnN===1?'Ну… разве что чуть-чуть.':'Немного легче стало.';
     return ['Лови!','Ух-ху, покатился!','Ещё разок!','Тыц!'][yarnK++%4];
   }
+  // Iframe geometry must be translated into parent viewport coordinates.
+  function homeOwlRect(){
+    const frame=$('homeRoom');if(!frame||frame.hidden)return null;
+    const bird=frame.contentDocument?.getElementById('bird');if(!bird)return null;
+    const r=bird.getBoundingClientRect(),f=frame.getBoundingClientRect();
+    return {left:f.left+frame.clientLeft+r.left,top:f.top+frame.clientTop+r.top,right:f.left+frame.clientLeft+r.right,bottom:f.top+frame.clientTop+r.bottom,width:r.width,height:r.height};
+  }
   function heartPop(n){
     if(calmMotion()||view!=='home')return;
-    const room=document.querySelector('.room'),sc=$('scene');if(!room)return;
-    const r=room.getBoundingClientRect(),s=sc.getBoundingClientRect();
+    const sc=$('scene'),r=homeOwlRect();if(!r||!r.height)return;
+    const s=sc.getBoundingClientRect();
     for(let i=0;i<(n||1);i++){const h=document.createElement('div');h.className='heart';h.innerHTML='<svg width="26" height="26"><use href="#i-heart"/></svg>';
       h.style.left=(r.left-s.left+r.width*(.36+.1*i)+lifeRnd()*r.width*.06)+'px';h.style.top=(r.top-s.top+r.height*.16-i*8)+'px';h.style.animationDelay=(i*180)+'ms';
       sc.appendChild(h);setTimeout(()=>h.remove(),1500+i*180)}

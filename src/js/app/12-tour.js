@@ -3,7 +3,7 @@
   const TOUR=[
     {t:'#scene',text:()=>'Привет! Я сова, и теперь я живу здесь, рядом с тобой. Как ты меня назовёшь?',ui:'name'},
     {t:'#scene',text:()=>(S.owlName?`${S.owlName}… Мне нравится! `:'Хорошо, я просто Сова. ')+'По мне сразу видно, как идут дела. Нажми на меня — увидишь настроение и сытость, там же можно покормить. Нажмёшь на мои слова — поговорим.'},
-    {t:'.hud',text:()=>'Наверху твои листья. Я дарю их за сделанные дела, а в лавке на них покупается еда: к вечеру я проголодаюсь. А фонарик рядом — мой ночник. Он горит, когда за день сделано хоть одно дело, а остальные перенесены. Без него мне темно, так что иногда я буду просить о помощи!'},
+    {t:'#homeWallet',text:()=>'Наверху твои листья. Я дарю их за сделанные дела, а в лавке на них покупается еда: к вечеру я проголодаюсь. А фонарик рядом — мой ночник. Он горит, когда за день сделано хоть одно дело, а остальные перенесены. Без него мне темно, так что иногда я буду просить о помощи!'},
     {t:'.today',text:()=>'Здесь дела на сегодня, и только они. Сделала — отметь кружком или смахни вправо. Не успеваешь — смахни влево, перенесу на завтра.'},
     {t:'#diaryThing',text:()=>'Слева на полке — дневник. Вечером я спрошу, что было важного за день, а здесь всё сохранится.'},
     {t:'#mailThing',text:()=>'На почту я кладу письма: утром мы собираем день, вечером подводим итог и выбираем дела на завтра. Во «Входящих» остаются дела без плана и списка.'},
@@ -32,8 +32,8 @@
      (another pane, scrolled away or under the card) — and then it is the live peeking owl (Илья). */
   let coachOwlStep=-1;
   function coachOwl(){
-    const card=$('coachCard'),o=$('owlSvg').getBoundingClientRect(),c=card.getBoundingClientRect();
-    const inView=!pane&&view==='home'&&o.bottom>o.height*.4&&o.top<innerHeight-o.height*.4;
+    const card=$('coachCard'),o=homeOwlRect(),c=card.getBoundingClientRect();
+    const inView=!!o&&!pane&&view==='home'&&o.height>0&&o.bottom>o.height*.4&&o.top<innerHeight-o.height*.4;
     const covered=inView&&c.top<o.top+o.height*.6&&c.bottom>o.top+o.height*.4;
     const need=!inView||covered;
     card.classList.toggle('with-owl',need);
@@ -106,6 +106,7 @@
   }
   $('coachSkip').onclick=()=>endTour(false);
   $('coach').addEventListener('click',e=>{if(!$('coachCard').contains(e.target)){const a=document.activeElement;if(a&&a.blur&&a.tagName==='INPUT')a.blur();setTimeout(placeSpot,60)}});
+  $('homeRoom').addEventListener('load',()=>{if(tourOn)placeSpot()});
   addEventListener('scroll',()=>{if(tourOn)placeSpot()},{passive:true});
   addEventListener('resize',()=>{if(tourOn)placeSpot()});
   if(window.visualViewport){visualViewport.addEventListener('resize',()=>{if(tourOn)placeSpot()});visualViewport.addEventListener('scroll',()=>{if(tourOn)placeSpot()})}
