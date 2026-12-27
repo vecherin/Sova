@@ -1579,13 +1579,16 @@ body,body :is(button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,sp
 #dock .dk svg{width:min(54px,100%);height:48px;max-width:54px;margin-bottom:0}
 #dock .shelf-items::after{bottom:15px;height:9px;pointer-events:none}
 body:has(#v-home:not([hidden])) #app{padding-bottom:4px}
-/* The scene and its navigation stay fixed; long content scrolls only above the shelf. */
-body:has(#v-home:not([hidden])):not(:has(#homeRoom.libraryOpen)) #app{overflow:hidden}
-body:has(#v-home:not([hidden])):not(:has(#homeRoom.libraryOpen)) #app>#v-home{flex:1;min-height:0;overflow:hidden}
-#v-home>.top,#v-home>#scene{flex:none}
-#v-home>:is(#todaySec,#shopSec,#goalsSec){flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-/* On a small screen, reading itself takes priority over the task list, not the artwork. */
-body:has(#homeRoom.readingClockOpen):not(:has(#homeRoom.libraryOpen)) #v-home>#todaySec{padding-block:0;border:none}
-@media (max-height:860px){body:has(#homeRoom.readingClockOpen):not(:has(#homeRoom.libraryOpen)) #scene .bubble{margin:4px 10px 3px;height:calc(2.6em + 10px);min-height:calc(2.6em + 10px);max-height:calc(2.6em + 10px)}body:has(#homeRoom.readingClockOpen):not(:has(#homeRoom.libraryOpen)) #scene .bubble-copy{height:2.6em;max-height:2.6em}}
-
+/* One scroll surface above the persistent lower shelf, including the cat's catalogue. */
+#v-home>:is(#todaySec,#shopSec,#goalsSec){flex:none;overflow:visible}
+#shopSec>*{flex:none}
+#scene #roomDots{display:none}
+#scene .bubble{min-height:0;max-height:none;height:auto;padding:5px 10px;margin:6px 10px 8px}
+#scene .bubble-copy{height:auto;max-height:none;overflow:visible;line-height:1.3;padding:0}
+#scene .bubble-copy :is(#say,#marsSay,#owlName){font-size:inherit}
+#scene .bubble-copy[data-long]{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding-right:24px}
+#scene #speechMore{position:absolute;bottom:1px;right:9px;min-width:32px;min-height:34px;padding:0;border:none;background:var(--surface);color:var(--pine);font:800 16px var(--body);border-radius:8px}
+#scene .speech-wrap{position:relative}
+#v-home{touch-action:pan-y pinch-zoom}
+#scene #pager{touch-action:pan-y pinch-zoom;overflow-x:hidden}
 .plan-menu-actions{display:grid;gap:8px}

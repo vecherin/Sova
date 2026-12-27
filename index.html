@@ -83,7 +83,7 @@
   <div id="v-home" class="page">
     <div class="top"><div class="date" id="date"></div><button class="hud-chip" type="button" data-act="go" data-view="shop" id="homeWallet" hidden aria-label="Листья. Открыть лавку"><svg class="hi" style="color:var(--accent)" aria-hidden="true"><use href="#i-leaf"/></svg><b id="homeLeaves"></b></button></div>
 
-    <section class="scene" id="scene" data-mood="ok" aria-label="Комната совы: лавка, сова и окно">
+    <section class="scene" id="scene" tabindex="0" aria-description="Смахните влево или вправо, чтобы сменить раздел. На клавиатуре используйте стрелки." data-mood="ok" aria-label="Комната совы: лавка, сова и окно">
       <div id="homeCareLayer" hidden></div>
       <iframe title="Гостиная" id="homeRoom" hidden></iframe>
       <div class="room-wrap" id="classicRoomWrap">
@@ -244,8 +244,8 @@
         <div class="care-feed" id="careFeed"></div>
       </div>
       </div>
-      <p class="bubble" id="bubble" role="button" tabindex="0" aria-live="polite"><span class="bubble-copy" id="bubbleCopy"><span class="who" id="owlName">Сова</span><span id="say"></span><span id="marsSay" hidden></span></span></p>
-      <div class="room-dots" id="roomDots" role="group" aria-label="Разделы"><button class="rdot" type="button" data-pane="2" aria-label="Лавка Марса"></button><button class="rdot on" type="button" data-pane="0" aria-label="Сова" aria-current="true"></button><button class="rdot" type="button" data-pane="1" aria-label="Окно и горшок"></button></div>
+      <div class="speech-wrap"><p class="bubble" id="bubble" role="button" tabindex="0" aria-live="polite"><span class="bubble-copy" id="bubbleCopy"><span class="who" id="owlName">Сова</span><span id="say"></span><span id="marsSay" hidden></span></span></p><button id="speechMore" type="button" aria-label="Прочитать реплику целиком" hidden>…</button></div>
+      <div class="room-dots" id="roomDots" hidden role="group" aria-label="Разделы"><button class="rdot" type="button" data-pane="2" aria-label="Лавка Марса"></button><button class="rdot on" type="button" data-pane="0" aria-label="Сова" aria-current="true"></button><button class="rdot" type="button" data-pane="1" aria-label="Окно и горшок"></button></div>
     </section>
 
     <section class="shopsec" id="shopSec" aria-label="Товары лавки" hidden>

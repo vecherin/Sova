@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='64c0a180',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='f6e01d49',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -370,7 +370,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   // Never interrupt a specific action, a conversation, a tour, sleep or illness.
   let announcedMealZone='';
   const hungerWord=()=>S.hunger>HUNGRY_YELLOW?'Сытая':S.hunger>0?'Хочет есть':'Голодная';
-  function go(v,arg){if(v==='hall')v='home';if(v==='fullLibrary'||v==='library')return openHomeLibrary(v==='fullLibrary');if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;window.scrollTo(0,0);return showPane(2,was==='home')}
+  function go(v,arg){if(v==='hall')v='home';if(v==='fullLibrary'||v==='library')return openHomeLibrary(v==='fullLibrary');if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;$('app').scrollTop=0;window.scrollTo(0,0);return showPane(2,was==='home')}
     if(v===view&&v!=='home'&&!arg)v='home';closeCareSafe();$('peek').classList.remove('on');const wasHome=view==='home';view=v;if(arg)openList=arg;listMenu=false;confirmDel=null;showListDone=false;window.scrollTo(0,0);$('app').scrollTop=0;render();if(v==='home'&&!wasHome)showPane(0)}
   function taskRow(x,t,opts){
     const o=opts||{};const dl=x.due?dueLabel(x.due,t):null;if(dl&&o.soft&&dl.cls==='past')dl.cls='muted-past';
@@ -438,7 +438,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     $('bubble').hidden=tourOn&&tourI===0;
     if(tourOn){$('say').textContent='Нажми на мои слова — и мы поговорим.';lastKey=''}
     else if(pane===2){if(key!==lastKey)$('say').textContent=(preview&&PREVIEW[preview])||phrase(st)}
-    else if(owlAway()&&!sayOverride){$('owlName').textContent='Комната';$('say').textContent='Сова, наверное, читает у камина. Загляни на книжную полку.'}
+    else if(owlAway()&&!sayOverride){$('owlName').textContent='Комната';$('say').textContent='Сова у камина. Загляни на книжную полку.'}
     else if(announce){const rc=readingClock.state(),active=rc&&rc.since!==null;$('say').textContent=active?pick(mealZone==='yellow'?['Я проголодалась. Покормишь меня?','Не пора ли сделать паузу и перекусить?','М-м… Книжка интересная, но мышка бы не помешала.']:['Хочу кушать… Покормишь?','Животик урчит. Покормишь меня?']):mealZone==='yellow'?'Я проголодалась. Покормишь меня?':'Хочу кушать… Покормишь?';announcedMealZone=mealZone}
     else if(sayOverride||key!==lastKey)$('say').textContent=sayOverride||(preview&&PREVIEW[preview])||phrase(st);
     lastKey=key;if(pane!==2||tourOn)sayOverride=null; // in the shop Mars does the talking; the owl's words wait for her room
@@ -792,12 +792,25 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   let paneT;
   function paneSync(){const p=$('pager');if(!p.clientWidth||view!=='home')return;const i=PANE_ORDER[Math.round(p.scrollLeft/p.clientWidth)];if(i!==undefined&&i!==pane){if(i===2)paneEnter=true;pane=i;setDots();if(i)closeCareSafe();paneUI();if(!i)faceCheck()}}
   $('pager').addEventListener('scroll',()=>{if(Date.now()>paneLock)paneSync();clearTimeout(paneT);paneT=setTimeout(paneSync,160)},{passive:true});
-  $('roomDots').addEventListener('click',e=>{const b=e.target.closest('.rdot');if(!b)return;
-    const dest=+b.dataset.pane,room=window.SovaHome;
+  function visitLocation(dest){
+    $('app').scrollTop=0;
+    const room=window.SovaHome;
     if(room?.visitWindow&&dest!==2){
       if(pane!==0)showPane(0,true);
       window.SovaHome?.visitWindow?.(dest===1)
-    }else{if(room?.atWindow)room.visitWindow(false);showPane(dest,true)}});
+    }else{if(room?.atWindow)room.visitWindow(false);showPane(dest,false)}}
+  // Do not steal task-row actions, overlays or controls. Native vertical scrolling owns diagonal gestures.
+  const home=$('v-home');let startRoomGesture=null,swipeClickAt=-1000;
+  function stepRoom(dir){const current=pane===0&&window.SovaHome?.atWindow?1:pane;
+    const next=PANE_ORDER[panePos(current)+dir];if(next===undefined)return false;visitLocation(next);return true}
+  home.addEventListener('touchstart',e=>{startRoomGesture=null;if(e.touches.length!==1||coveredScene()||tourOn||!$('care').hidden||e.target.closest('.swipe,button,input,textarea,select,dialog,.veil,#care,[contenteditable=true]'))return;
+    const t=e.touches[0];startRoomGesture=[t.clientX,t.clientY,t.identifier]},{passive:true});
+  home.addEventListener('touchcancel',()=>startRoomGesture=null);
+  home.addEventListener('touchend',e=>{const s=startRoomGesture;startRoomGesture=null;if(!s||e.touches.length)return;const t=e.changedTouches[0];if(!t||t.identifier!==s[2])return;
+    const x=t.clientX-s[0],y=t.clientY-s[1];if(Math.abs(x)>=45&&Math.abs(x)>1.5*Math.abs(y)&&stepRoom(x<0?1:-1))swipeClickAt=performance.now()},{passive:true});
+  home.addEventListener('click',e=>{if(performance.now()-swipeClickAt<350){e.preventDefault();e.stopImmediatePropagation()}},true);
+  $('scene').addEventListener('keydown',e=>{if(e.target!==$('scene')||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();stepRoom(e.key==='ArrowRight'?1:-1)});
+  $('roomDots').addEventListener('click',e=>{const b=e.target.closest('.rdot');if(b)visitLocation(+b.dataset.pane)});
   addEventListener('resize',()=>{if(view==='home')showPane(pane)});
   // the next task of a goal on the sill that is not in a plan yet (late ones first)
   const nextGoalStep=()=>sillGoals().map(g=>[g,goalTasks(g).filter(x=>!x.done&&!x.planned&&!x.repeat).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'))[0]]).find(p=>p[1]);
@@ -3426,7 +3439,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
       jar(){if(available()&&pane===0&&!tourOn)openJar()},
 
       atWindow:false,
-      windowState(on){this.atWindow=on;setDots();if(this.active){$('goalsSec').hidden=!on;$('todaySec').hidden=on}},
+      windowState(on){if(this.atWindow!==on&&this.active)$('app').scrollTop=0;this.atWindow=on;setDots();if(this.active){$('goalsSec').hidden=!on;$('todaySec').hidden=on}},
       inline:true,locked:!libOn(),
       get fire(){return fireState()},get logs(){return S.lib?.logs||0},initial:books.findIndex(b=>b.id===bookId),
       fireMenuState:hearthMenuState,
@@ -3596,13 +3609,12 @@ ${JSON.stringify(backupPack())}`}
   });
 
 
-  const releaseVersion='v62.12',seenVersion=KEY+'-news';
+  const releaseVersion='v62.13',seenVersion=KEY+'-news';
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li>Гостиная крупная, а нижние иконки снова хорошо видны и стоят на полке. Список дел прокручивается отдельно.</li>
-        <li>Вместо точек — понятные кнопки «Лавка», «Сегодня» и «Цели». Шрифт стал единым, действия с повтором доступны по кнопке.</li>
-        <li>Когда сова проголодается во время чтения, она покажет мышку и попросит перекусить. Таймер не остановится.</li>
+        <li>Комната и дела прокручиваются вместе. Реплика совы занимает не больше двух строк.</li>
+        <li>Смахни вправо из гостиной, чтобы увидеть товары Марса, или влево, чтобы открыть цели.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};
@@ -3647,10 +3659,16 @@ $('planMenu').onclick=()=>{
   setInterval(()=>{if(!T&&!E)render()},20e3);
   // v51: back from the background — catch up at once (time moved on: evening, letters, sleep), not in up to 20 seconds
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(!T&&!E)render();else{tick();save()}}});
-// A stable three-line speech card keeps the room and tasks anchored. Rare long
-// phrases stay fully available by scrolling the text instead of shrinking it.
-;(()=>{const copy=$('bubbleCopy');if(!copy)return;
-function measure(reset=false){if(reset)copy.scrollTop=0;const overflow=copy.scrollHeight>copy.clientHeight+1;copy.toggleAttribute('data-overflow',overflow);if(overflow){copy.setAttribute('tabindex','0');copy.title='Прокрутите, чтобы дочитать реплику'}else{copy.removeAttribute('tabindex');copy.removeAttribute('title')}}
-new MutationObserver(()=>measure(true)).observe(copy,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});new ResizeObserver(()=>measure()).observe(copy);measure()
+// Keep ordinary speech natural and readable. Unbounded text (e.g. a goal title)
+// has a separate full-text reader instead of a second tiny scroll region.
+;(()=>{const copy=$('bubbleCopy'),more=$('speechMore');let pending=0;
+function fit(){pending=0;if(!copy.getClientRects().length){more.hidden=true;return}
+ copy.removeAttribute('data-long');for(const size of [16,15,14]){copy.style.fontSize=size+'px';if(copy.scrollHeight<=Math.ceil(2*parseFloat(getComputedStyle(copy).lineHeight))+1){more.hidden=true;return}}
+ copy.dataset.long='';more.hidden=false}
+function schedule(){if(!pending)pending=requestAnimationFrame(fit)}
+new MutationObserver(schedule).observe(copy,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+new ResizeObserver(schedule).observe($('bubble'));document.fonts.ready.then(schedule);schedule();
+more.onclick=()=>{const title=$('owlName').textContent,msg=($('marsSay').hidden?$('say'):$('marsSay')).textContent;
+ const el=owlDialog(esc(title),'<p>'+esc(msg)+'</p><button type="button" class="primary">Понятно</button>');el.querySelector('button').onclick=()=>el.close()};
 })();
 })();
