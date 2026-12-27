@@ -2,6 +2,8 @@
   let pending=[];
   function hungerLoss(a,b){let loss=0;for(let day=at(a,0);day<b;day=at(day,0,1)){[[0,8,HUNGER_NIGHT],[8,18,HUNGER_DAY],[18,24,HUNGER_EVE]].forEach(([h1,h2,r])=>{const s1=Math.max(a,day+h1*H),e1=Math.min(b,day+h2*H);if(e1>s1)loss+=r*(e1-s1)/H})}return loss}
   function tick(){
+    // Also cover a restored pre-migration backup before the first task reconciliation.
+    workCalendarUI.migrateLegacyWork();
     const t=now();if(t<S.lastTick)S.lastTick=t;
     // v59: «Пуховые дни» — while Sofia rests, hunger and every clock that could hurt the owl stand still
     if(S.pause){const dt=t-S.lastTick;S.lastFed+=dt;if(S.sick)S.sick.since+=dt}

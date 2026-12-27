@@ -198,6 +198,10 @@ python3 tests/compare.py runs/base runs/new      # 0 отличий = повед
 
 По уточнению Ильи гостиную приглушаем 23:00–06:00 по времени сна совы (ночное небо по-прежнему определяется сезоном). Тлеющие угли вместо видимого пламени; огни ёлки и фонарика отключены только в рисунке, звезда без ореола. Настенная гирлянда тоже гаснет ночью, но сохраняет ручной выбор через полночь и восстанавливает его утром. Дальний подлокотник кресла перерисован в том же объёме и перспективе, что ближний, особенно для пустого кресла на отпуске. Утром обычный огонь и выбранная подсветка ёлки возвращаются. Норма, серии, журнал чтения, таймер, запас поленьев, отпуск, задачи и сохранения не меняются. Тестируется отдельная сборка.
 
+### v62.15-night-test · Проверка устаревших повторов
+
+При первом запуске после обновления повторы «рабочие дни» из единственного списка Работа с ручным общим календарём и старым глобальным циклом (без shiftShared и shiftSchedule) связываются с общим календарём. Шаблон и история сохраняются, только ошибочная запланированная дата снимается. Личный график дела, будни, выходные, другие списки и выполненные отметки сохраняются. Метки уточнены: общий / личный / старый график. Изменения тестовые.
+
 =====FILE: build.py
 """Build the Sova app from src/.
 
@@ -2077,7 +2081,7 @@ body:has(#v-home:not([hidden])) #app{padding-bottom:4px}
   const canCheck=x=>!(skippedDate(x,today())&&!x.done)&&(!counted(x)||(!S.goals.find(g=>g.id===x.goal)?.doneAt&&(
     x.done?hits(x).includes(today()):!closed()&&!S.pause&&!finished(x)&&x.planned===today()&&repeatsOn(x,today())&&!hits(x).includes(today()))));
   const repeatsOn=(x,k)=>!!x.repeat&&!repeatPaused(x)&&!finished(x)&&(x.shift?(x.shiftShared?workCalendarUI.sharedDay(k):x.shiftSchedule?workCalendarUI.state(x.shiftSchedule,k):shiftDay(k))===x.shift:(!x.days||!x.days.length||x.days.includes(new Date(keyToTime(k)).getDay())));
-  function repeatLabel(x){if(x.shift)return x.shift==='work'?'рабочие дни по графику':'выходные по графику';const d=x.days&&x.days.length?[...x.days].sort((a,b)=>WEEK_ORDER.indexOf(a)-WEEK_ORDER.indexOf(b)):null;
+  function repeatLabel(x){if(x.shift){const scope=x.shiftShared?'общий график':x.shiftSchedule?'личный график':'старый график';return (x.shift==='work'?'рабочие дни':'выходные')+' · '+scope}const d=x.days&&x.days.length?[...x.days].sort((a,b)=>WEEK_ORDER.indexOf(a)-WEEK_ORDER.indexOf(b)):null;
     if(!d||d.length===7)return 'каждый день';const k=d.join();if(k==='1,2,3,4,5')return 'по будням';if(k==='6,0')return 'по выходным';return d.map(i=>WD[i]).join(', ')}
   const letter=kind=>S.letters.find(l=>l.kind===kind&&!l.read);
   const unreadLetters=()=>S.letters.filter(l=>!l.read);
@@ -2087,6 +2091,8 @@ body:has(#v-home:not([hidden])) #app{padding-bottom:4px}
   let pending=[];
   function hungerLoss(a,b){let loss=0;for(let day=at(a,0);day<b;day=at(day,0,1)){[[0,8,HUNGER_NIGHT],[8,18,HUNGER_DAY],[18,24,HUNGER_EVE]].forEach(([h1,h2,r])=>{const s1=Math.max(a,day+h1*H),e1=Math.min(b,day+h2*H);if(e1>s1)loss+=r*(e1-s1)/H})}return loss}
   function tick(){
+    // Also cover a restored pre-migration backup before the first task reconciliation.
+    workCalendarUI.migrateLegacyWork();
     const t=now();if(t<S.lastTick)S.lastTick=t;
     // v59: «Пуховые дни» — while Sofia rests, hunger and every clock that could hurt the owl stand still
     if(S.pause){const dt=t-S.lastTick;S.lastFed+=dt;if(S.sick)S.sick.since+=dt}
@@ -2960,6 +2966,22 @@ body:has(#v-home:not([hidden])) #app{padding-bottom:4px}
     const shared=()=>S.lists.find(l=>l.workSchedule&&l.name.trim().toLocaleLowerCase('ru-RU')==='работа')?.workSchedule
       ||S.lists.find(l=>l.workSchedule)?.workSchedule;
     const sharedDay=k=>{const schedule=shared();return schedule?state(schedule,k):null};
+    // One-time migration: the old global shift rule in the actual Work list
+    // follows the explicitly configured common manual calendar, not a stale global cycle.
+    // Individual task schedules, weekday rules, other lists and completed occurrences stay untouched.
+    function migrateLegacyWork(){
+      if(S.workLinkMigration===1)return;
+      S.workLinkMigration=1;
+      const lists=S.lists.filter(l=>typeof l.name==='string'&&l.name.trim().toLocaleLowerCase('ru-RU')==='работа');
+      if(lists.length!==1||!pair(S.shift)||!valid(S.shift.start))return;
+      const list=lists[0],cfg=list.workSchedule;
+      if(cfg?.mode!=='custom'||!Array.isArray(cfg.dates)||!cfg.dates.some(valid)||shared()!==cfg)return;
+      for(const x of S.tasks){
+        if(!x.repeat||x.list!==list.id||x.shift!=='work'||x.shiftShared!==undefined||x.shiftSchedule!==undefined||finished(x))continue;
+        x.shiftShared=true;
+        if(!x.done&&valid(x.planned)&&state(cfg,x.planned)!=='work')x.planned=null;
+      }
+    }
     const forTask=d=>E.shiftDraft||d.shiftSchedule||(d.shift?S.shift:null)||null;
     const dayName={work:'Рабочий день',off:'Выходной',before:'До начала графика'};
     function summary(l){
@@ -3189,7 +3211,7 @@ body:has(#v-home:not([hidden])) #app{padding-bottom:4px}
         else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus()}
       }
     });
-    return {renderCard,state,shared,sharedDay,forTask,name,compact,openTask:day=>open(forTask(E.draft)||{},null,day)};
+    return {renderCard,state,shared,sharedDay,migrateLegacyWork,forTask,name,compact,openTask:day=>open(forTask(E.draft)||{},null,day)};
   })();
 
 =====FILE: src/js/app/09-editor.js
@@ -3256,7 +3278,7 @@ body:has(#v-home:not([hidden])) #app{padding-bottom:4px}
         <div class="wdays" role="group" aria-label="Дни недели">${WEEK_ORDER.map(i=>`<button class="wd" type="button" data-ed="repday" data-v="${i}" aria-pressed="${d.repeat&&!d.shift&&ds.includes(i)}">${WD[i]}</button>`).join('')}</div>
         ${shared?`<button class="po" type="button" data-ed="shiftshared" aria-pressed="${!!d.shiftShared}"><span>По моему графику</span><small>В рабочие смены</small></button>`
           :'<p class="gmeta">Чтобы повторять дело в смены, настрой общий график один раз в «Списки → Работа → Рабочий график».</p>'}
-        ${schedule?`<details class="work-personal"><summary>Личный график дела${d.shift&&!d.shiftShared?' · используется':''}</summary>
+        ${schedule?`<details class="work-personal"><summary>Личный график дела${d.shift&&!d.shiftShared?(d.shiftSchedule?' · используется':' · старый цикл используется') : ''}</summary>
           <p class="gmeta">${workCalendarUI.name(schedule)} · <button class="link" type="button" data-ed="shiftedit">Изменить</button></p>
           ${schedule.mode==='custom'?workCalendarUI.compact(schedule):''}
           <label class="po"><span>Когда повторять</span><select data-personal-shift aria-label="Смены по личному графику">
@@ -9001,7 +9023,7 @@ def check():
   p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day,n=Date.now();
   const custom={mode:'custom',dates:['2026-12-26','2026-12-28']},cycle={mode:'cycle',start:'2026-12-23',on:2,off:2};
   Object.assign(s,{toured:true,onboarded:true,owlName:'QA',startDay:d,pauseHint:n,swiped:true,feathers:77,
-  shift:cycle,lists:[{id:'work',name:'Работа',workSchedule:custom}],rest:{},goals:[]});
+  workLinkMigration:1,shift:cycle,lists:[{id:'work',name:'Работа',workSchedule:custom}],rest:{},goals:[]});
   const task=(id,rule)=>({id,title:id,list:'work',steps:[],done:false,repeat:true,planned:d,created:n,...rule});
   s.tasks=[task('weekday',{days:[1,2,3,4,5]}),task('wed-sun',{days:[3,0]}),task('daily',{}),
     task('shared-work',{shift:'work',shiftShared:true}),task('shared-off',{shift:'off',shiftShared:true}),
@@ -10742,6 +10764,67 @@ with sync_playwright() as pw:
   assert not errors,errors;print(kind,'2 protected + 1 qualifying day = 3; no repeat credit; return today unchanged; next active day = 4, ordinary missed days = 1',flush=True)
   c.close()
  b.close()
+
+=====FILE: tests/work-link-migration.py
+"""Upgrade a legacy saved calendar, with synthetic titles only; actual PWA/SW entrypoint."""
+import os,datetime,threading,functools,http.server,pathlib,tempfile,shutil
+from playwright.sync_api import sync_playwright
+d=pathlib.Path(__file__).resolve().parents[1]
+old=pathlib.Path(os.environ.get('OLD_BUILD',str(d/'dist/old')));new=pathlib.Path(os.environ.get('NEW_BUILD',str(d/'dist/sofia')))
+base=pathlib.Path(tempfile.mkdtemp(prefix='worklink-test-'));entry=base/'Sova'
+def deploy(src):shutil.copytree(src,entry,dirs_exist_ok=True)
+class Handler(http.server.SimpleHTTPRequestHandler):
+ def log_message(self,*a):pass
+ def end_headers(self):self.send_header('Cache-Control','no-store');super().end_headers()
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(base)));threading.Thread(target=srv.serve_forever,daemon=True).start()
+u=f'http://127.0.0.1:{srv.server_port}/Sova/'
+MSK=datetime.timezone(datetime.timedelta(hours=3))
+def T(day,h=12,m=0):return datetime.datetime(2026,12,day,h,m,tzinfo=MSK)
+DATES=['2026-12-'+str(n) for n in [14,16,17,20,21,23,24,26]]
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.environ.get('CHROME') or None)
+ for w,mode in [(375,'upgrade'),(390,'upgrade'),(430,'cold'),(430,'pause')]:
+  deploy(old if mode=='upgrade' else new)
+  c=b.new_context(viewport={'width':w,'height':844},has_touch=True,is_mobile=True,reduced_motion='reduce',locale='ru',timezone_id='Europe/Moscow');p=c.new_page();p.set_default_timeout(12000);errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
+  p.clock.install(time=T(26,12) if mode=='upgrade' else T(28,0,17));p.goto(u);p.evaluate("navigator.serviceWorker.ready");p.wait_for_function("navigator.serviceWorker.controller!==null")
+  p.evaluate("""([v,dates,mode])=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;const graph={mode:'custom',dates},cycle={mode:'cycle',start:'2026-12-24',on:2,off:2};Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,hunger:80,pantry:{fish:2},shift:cycle,lists:[{id:'work',name:'Работа',workSchedule:graph},{id:'other',name:'Другие'}],rest:{},goals:[]});delete s.workLinkMigration;if(mode==='pause')s.pause={kind:'trip',since:n,from:d,until:null};const task=(id,rule)=>({id,title:'Проверка '+id,list:'work',steps:[],done:false,repeat:true,planned:null,created:n,...rule});s.tasks=[...['legacy-a','legacy-b','legacy-c'].map(id=>task(id,{shift:'work',planned:mode==='upgrade'?null:d})),task('personal',{shift:'work',shiftSchedule:cycle}),task('weekday',{days:[1,2,3,4,5]}),task('daily',{}),task('shared',{shift:'work',shiftShared:true}),task('other',{list:'other',shift:'work'}),task('old-off',{shift:'off'}),task('manual',{repeat:false,planned:d}),task('paused',{repeatPaused:true,shift:'work'}),task('history',{shift:'work',done:true,doneAt:n,planned:d})];s.wins=[{id:'known',title:'Прежняя отметка',at:n}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']=v}""",['v62.14' if mode=='upgrade' else 'v62.15-night-test',DATES,mode]);p.reload()
+  def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
+  def task(i,s=None):return next(x for x in (state() if s is None else s)['tasks'] if x['id']==i)
+  def visible(i):return p.locator('#todayBody li[data-id='+i+']').is_visible()
+  ids=['legacy-a','legacy-b','legacy-c']
+  if mode=='upgrade':
+   assert visible('shared') and all(not visible(i) for i in ids)
+   p.clock.set_system_time(T(27,12));p.evaluate("document.dispatchEvent(new Event('visibilitychange'))");assert all(not visible(i) for i in ids+['shared'])
+   p.clock.set_system_time(T(28,0,17));p.evaluate("document.dispatchEvent(new Event('visibilitychange'))");assert all(visible(i) for i in ids) and not visible('shared')
+   # A separate already-completed occurrence is left on the date and never removed.
+   p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),x=s.tasks.find(t=>t.id==='history');x.done=true;x.doneAt=Date.now();x.planned=s.day;localStorage[k]=JSON.stringify(s)}""");p.reload()
+   before=state();print(w,'baseline 8 custom dates, stale legacy 2/2: 3 wrong Monday tasks',flush=True)
+   p.evaluate('window.oldCtl=navigator.serviceWorker.controller');deploy(new)
+   p.evaluate("async()=>{await(await navigator.serviceWorker.ready).update()}");p.wait_for_function('navigator.serviceWorker.controller&&window.oldCtl!==navigator.serviceWorker.controller');c.set_offline(True);p.reload()
+   p.locator('#newsOK').click()
+   preserved=p.evaluate("JSON.parse(localStorage['sova-sofia-v1-prev']).data");assert preserved['tasks']==before['tasks']
+   for i in ['personal','weekday','daily','shared','other','old-off','manual']:assert task(i)==task(i,before),(i,task(i),task(i,before))
+   assert {k:v for k,v in task('history').items() if k!='shiftShared'}==task('history',before) and task('history')['shiftShared']
+   assert state()['wins']==before['wins'] and state()['feathers']==before['feathers'] and state()['lists']==before['lists']
+  else:
+   before=state();assert task('history')['done'] and task('history')['planned']=='2026-12-28'
+  assert state()['workLinkMigration']==1 and len(state()['tasks'])==12
+  for i in ids:assert task(i)['shiftShared'] is True and task(i)['planned']==None and not visible(i)
+  assert task('personal')['shiftSchedule']['start']=='2026-12-24' and not task('personal').get('shiftShared') and visible('personal')==(mode!='pause')
+  assert not task('other').get('shiftShared') and visible('other')==(mode!='pause') and visible('weekday')==(mode!='pause') and visible('daily')==(mode!='pause')
+  assert task('paused')['repeatPaused'] and not visible('paused')
+  p.reload()
+  for i in ids:assert task(i)['shiftShared'] and task(i)['planned']==None and not visible(i)
+  if mode=='pause':
+   assert state()['pause']['kind']=='trip';p.locator('[data-act=pauseEnd]').tap();assert not state()['pause']
+  # A newly selected legitimate common shift is next day; the template must generate exactly one occurrence.
+  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);s.lists[0].workSchedule.dates.push('2026-12-29');localStorage[k]=JSON.stringify(s)}""")
+  p.clock.set_system_time(T(29,12));p.reload()
+  for i in ids:assert task(i)['shiftShared'] and task(i)['planned']=='2026-12-29' and visible(i) and p.locator('#todayBody li[data-id='+i+']').count()==1
+  assert len(state()['tasks'])==12 and not errors,errors;print(w,mode,'PASS migrate exactly intended old workers; stale Monday removed; next selected shift once; explicit personal and other types, history, offline, preserved',flush=True)
+  c.close()
+ b.close()
+srv.shutdown()
 
 =====FILE: tests/yarn-scenes.py
 """v62.7: observed touch, all 3 finite yarn variants, camera and two-task readability."""

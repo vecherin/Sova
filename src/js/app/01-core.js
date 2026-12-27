@@ -80,7 +80,7 @@
   const canCheck=x=>!(skippedDate(x,today())&&!x.done)&&(!counted(x)||(!S.goals.find(g=>g.id===x.goal)?.doneAt&&(
     x.done?hits(x).includes(today()):!closed()&&!S.pause&&!finished(x)&&x.planned===today()&&repeatsOn(x,today())&&!hits(x).includes(today()))));
   const repeatsOn=(x,k)=>!!x.repeat&&!repeatPaused(x)&&!finished(x)&&(x.shift?(x.shiftShared?workCalendarUI.sharedDay(k):x.shiftSchedule?workCalendarUI.state(x.shiftSchedule,k):shiftDay(k))===x.shift:(!x.days||!x.days.length||x.days.includes(new Date(keyToTime(k)).getDay())));
-  function repeatLabel(x){if(x.shift)return x.shift==='work'?'рабочие дни по графику':'выходные по графику';const d=x.days&&x.days.length?[...x.days].sort((a,b)=>WEEK_ORDER.indexOf(a)-WEEK_ORDER.indexOf(b)):null;
+  function repeatLabel(x){if(x.shift){const scope=x.shiftShared?'общий график':x.shiftSchedule?'личный график':'старый график';return (x.shift==='work'?'рабочие дни':'выходные')+' · '+scope}const d=x.days&&x.days.length?[...x.days].sort((a,b)=>WEEK_ORDER.indexOf(a)-WEEK_ORDER.indexOf(b)):null;
     if(!d||d.length===7)return 'каждый день';const k=d.join();if(k==='1,2,3,4,5')return 'по будням';if(k==='6,0')return 'по выходным';return d.map(i=>WD[i]).join(', ')}
   const letter=kind=>S.letters.find(l=>l.kind===kind&&!l.read);
   const unreadLetters=()=>S.letters.filter(l=>!l.read);

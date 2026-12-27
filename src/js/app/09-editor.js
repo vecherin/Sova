@@ -61,7 +61,7 @@
         <div class="wdays" role="group" aria-label="Дни недели">${WEEK_ORDER.map(i=>`<button class="wd" type="button" data-ed="repday" data-v="${i}" aria-pressed="${d.repeat&&!d.shift&&ds.includes(i)}">${WD[i]}</button>`).join('')}</div>
         ${shared?`<button class="po" type="button" data-ed="shiftshared" aria-pressed="${!!d.shiftShared}"><span>По моему графику</span><small>В рабочие смены</small></button>`
           :'<p class="gmeta">Чтобы повторять дело в смены, настрой общий график один раз в «Списки → Работа → Рабочий график».</p>'}
-        ${schedule?`<details class="work-personal"><summary>Личный график дела${d.shift&&!d.shiftShared?' · используется':''}</summary>
+        ${schedule?`<details class="work-personal"><summary>Личный график дела${d.shift&&!d.shiftShared?(d.shiftSchedule?' · используется':' · старый цикл используется') : ''}</summary>
           <p class="gmeta">${workCalendarUI.name(schedule)} · <button class="link" type="button" data-ed="shiftedit">Изменить</button></p>
           ${schedule.mode==='custom'?workCalendarUI.compact(schedule):''}
           <label class="po"><span>Когда повторять</span><select data-personal-shift aria-label="Смены по личному графику">

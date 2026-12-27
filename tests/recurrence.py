@@ -16,7 +16,7 @@ def check():
   p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day,n=Date.now();
   const custom={mode:'custom',dates:['2026-12-26','2026-12-28']},cycle={mode:'cycle',start:'2026-12-23',on:2,off:2};
   Object.assign(s,{toured:true,onboarded:true,owlName:'QA',startDay:d,pauseHint:n,swiped:true,feathers:77,
-  shift:cycle,lists:[{id:'work',name:'Работа',workSchedule:custom}],rest:{},goals:[]});
+  workLinkMigration:1,shift:cycle,lists:[{id:'work',name:'Работа',workSchedule:custom}],rest:{},goals:[]});
   const task=(id,rule)=>({id,title:id,list:'work',steps:[],done:false,repeat:true,planned:d,created:n,...rule});
   s.tasks=[task('weekday',{days:[1,2,3,4,5]}),task('wed-sun',{days:[3,0]}),task('daily',{}),
     task('shared-work',{shift:'work',shiftShared:true}),task('shared-off',{shift:'off',shiftShared:true}),

@@ -27,6 +27,22 @@
     const shared=()=>S.lists.find(l=>l.workSchedule&&l.name.trim().toLocaleLowerCase('ru-RU')==='работа')?.workSchedule
       ||S.lists.find(l=>l.workSchedule)?.workSchedule;
     const sharedDay=k=>{const schedule=shared();return schedule?state(schedule,k):null};
+    // One-time migration: the old global shift rule in the actual Work list
+    // follows the explicitly configured common manual calendar, not a stale global cycle.
+    // Individual task schedules, weekday rules, other lists and completed occurrences stay untouched.
+    function migrateLegacyWork(){
+      if(S.workLinkMigration===1)return;
+      S.workLinkMigration=1;
+      const lists=S.lists.filter(l=>typeof l.name==='string'&&l.name.trim().toLocaleLowerCase('ru-RU')==='работа');
+      if(lists.length!==1||!pair(S.shift)||!valid(S.shift.start))return;
+      const list=lists[0],cfg=list.workSchedule;
+      if(cfg?.mode!=='custom'||!Array.isArray(cfg.dates)||!cfg.dates.some(valid)||shared()!==cfg)return;
+      for(const x of S.tasks){
+        if(!x.repeat||x.list!==list.id||x.shift!=='work'||x.shiftShared!==undefined||x.shiftSchedule!==undefined||finished(x))continue;
+        x.shiftShared=true;
+        if(!x.done&&valid(x.planned)&&state(cfg,x.planned)!=='work')x.planned=null;
+      }
+    }
     const forTask=d=>E.shiftDraft||d.shiftSchedule||(d.shift?S.shift:null)||null;
     const dayName={work:'Рабочий день',off:'Выходной',before:'До начала графика'};
     function summary(l){
@@ -256,5 +272,5 @@
         else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus()}
       }
     });
-    return {renderCard,state,shared,sharedDay,forTask,name,compact,openTask:day=>open(forTask(E.draft)||{},null,day)};
+    return {renderCard,state,shared,sharedDay,migrateLegacyWork,forTask,name,compact,openTask:day=>open(forTask(E.draft)||{},null,day)};
   })();
