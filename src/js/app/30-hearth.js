@@ -168,8 +168,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
         if(!save()){S.lightsOff=prev;return}
         $('scene').dataset.lights=S.lightsOff?'0':'1';
         // Same four replies as the original data-act="lights" interaction.
-        const sl=status().mood==='sleep';
-        $('say').textContent=S.lightsOff?(sl?'М-м… Спасибо. В темноте спится слаще.':'Гирлянда погасла. Нажми на неё ещё раз — зажжётся.'):(sl?'Ой… Кто зажёг свет? Я же сплю.':'Гирлянда горит. Так уютнее!');
+        $('say').textContent=this.sleepLighting?(S.lightsOff?'Утром оставлю гирлянду выключенной.':'Утром снова зажгу гирлянду.'):S.lightsOff?'Гирлянда погасла. Нажми на неё ещё раз — зажжётся.':'Гирлянда горит. Так уютнее!';
         window.SovaHome?.refresh?.();
       },
       tree(){openTree()},

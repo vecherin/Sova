@@ -19,10 +19,10 @@ with sync_playwright() as pw:
   def view(label,night,flame,snap=False):
    f.locator('#bird').wait_for()
    p.wait_for_function("window.SovaHome?.weather&&document.querySelector('#homeRoom')?.contentDocument?.querySelector('#nightShade')")
-   r=p.evaluate("""()=>{let b=window.SovaHome,d=document.querySelector('#homeRoom').contentDocument;let s=JSON.parse(localStorage['sova-sofia-v1']);let cs=q=>d.defaultView.getComputedStyle(d.querySelector(q));return {at:new Date().toString(),class:d.querySelector('#stage').classList.value,day:s.day,fireDay:s.lib.fireDay,streak:s.lib.streak,pause:s.pause?.kind,fire:b.fire,sleep:b.sleepLighting,garland:b.dark,shade:cs('#nightShade').opacity,string:cs('#nightString').opacity,flame:cs('.flame').display,tree:cs('#fir .gg').visibility,star:cs('#fir .xo-star circle').visibility,mode:s.xmas.mode,storedOff:s.lightsOff,outerBg:getComputedStyle(document.querySelector('#todaySec')).color}}""")
+   r=p.evaluate("""()=>{let b=window.SovaHome,d=document.querySelector('#homeRoom').contentDocument;let s=JSON.parse(localStorage['sova-sofia-v1']);let cs=q=>d.defaultView.getComputedStyle(d.querySelector(q));return {at:new Date().toString(),class:d.querySelector('#stage').classList.value,day:s.day,fireDay:s.lib.fireDay,streak:s.lib.streak,pause:s.pause?.kind,fire:b.fire,sleep:b.sleepLighting,garland:b.dark,shade:cs('#nightShade').opacity,string:cs('#strand .roomGlow').opacity,far:!!d.querySelector('#farArm'),flame:cs('.flame').display,tree:cs('#fir .gg').visibility,star:cs('#fir .xo-star circle').visibility,mode:s.xmas.mode,storedOff:s.lightsOff,outerBg:getComputedStyle(document.querySelector('#todaySec')).color}}""")
    print(w,label,r,flush=True)
    assert r['sleep']==night and r['mode']=='blink' and r['storedOff']==(not on) and (r['flame']!='none')==flame
-   assert (float(r['shade'])>.5)==night and (float(r['string'])>.5)==(night and on)
+   assert (float(r['shade'])>.5)==night and (float(r['string'])>0)==(not night and on) and r['far']
    assert (r['tree']=='hidden')==night and (r['star']=='hidden')==night
    if snap:p.screenshot(path=str(out/f'{w}-{label}.png'))
    return r

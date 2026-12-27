@@ -238,17 +238,17 @@ body{font-family:Nunito,sans-serif;overflow:hidden}h1{font-family:Lora,serif}
 @media(prefers-reduced-motion:reduce){#garden{transition:none}}
 #strand.off .roomGlow{opacity:0}#strand.off .roomBulb{fill:#827668}#strand,#fir{cursor:pointer}
 /* Sleep lighting is presentation only. The day, rewards and book timer keep their own clocks. */
-#nightShade,#nightString{pointer-events:none;opacity:0;transition:opacity .55s ease}
+#nightShade{pointer-events:none;opacity:0;transition:opacity .55s ease}
 #stage.sleepLighting #nightShade{opacity:.64}
-#stage.sleepLighting.garlandOn #nightShade{opacity:.55}
-#stage.sleepLighting.garlandOn #nightString{opacity:.92}
+#stage.sleepLighting #strand .roomGlow{opacity:0!important}
+#stage.sleepLighting #strand .roomBulb{fill:#827668!important}
 #stage.sleepLighting :is(.flame,#sparks,#fireLight,#roomFireFlash){display:none!important}
 #stage.sleepLighting #hearthGroup > ellipse[fill="url(#halo)"]{opacity:.11}
 #stage.sleepLighting #fir :is(.xmas-lights,.gg,.gh,.litDot,.xo circle[fill="url(#halo)"]){visibility:hidden!important;animation:none!important}
 #stage.sleepLighting #fir .gb{fill:#63736d!important;animation:none!important}
 #stage.sleepLighting #fir .xmas-star{fill:#9d8650!important}
 #stage.sleepLighting #floorLantern :is(.halo,.core,.lit,.spark){opacity:0!important;animation:none!important}
-@media(prefers-reduced-motion:reduce){#nightShade,#nightString{transition:none}}
+@media(prefers-reduced-motion:reduce){#nightShade{transition:none}}
 #stage{touch-action:pan-y;top:calc(58px + env(safe-area-inset-top));height:calc(100% - 146px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 main&gt;header{padding:5px 8px}main&gt;header button{font-size:12px;padding:0 9px;white-space:nowrap}
 #fir.blink :is(.gg,.gh),#fir.chase :is(.gg,.gh){animation:twinkle 2s infinite alternate}
@@ -399,8 +399,15 @@ body,button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em
 &lt;path d="M201 395L239 367Q252 360 276 364L371 378Q385 380 379 399L340 428L197 417Z" fill="url(#velvet5)"/&gt;
 &lt;path d="M197 398Q204 390 229 394L329 407Q346 410 343 427Q342 440 325 439L212 424Q193 422 197 398Z" fill="url(#seat)"/&gt;
 &lt;path d="M203 402Q208 398 222 400L330 413Q338 415 337 421" fill="none" stroke="#efa078" stroke-width="2"/&gt;
-&lt;path d="M202 414V350L243 327V383L220 414Z" fill="#8a3836"/&gt;
-&lt;path d="M195 348L235 320Q254 316 252 334L213 364Q188 368 195 348Z" fill="url(#oak5)"/&gt;
+&lt;g id="farArm"&gt;
+&lt;path d="M203 411L238 389L239 331L204 354Z" fill="#743134"/&gt;
+&lt;path d="M209 400L232 385V344L209 360Z" stroke="#b65c42" stroke-width="2" fill="#893735"/&gt;
+&lt;path d="M194 351Q204 340 217 355L216 402Q210 417 194 405Z" fill="url(#velvet5)"/&gt;
+&lt;path d="M193 346L233 319Q250 309 252 327L251 337L216 363Q194 374 193 346Z" fill="url(#oak5)"/&gt;
+&lt;path d="M194 347L233 321Q246 314 251 326L215 352Q201 359 194 347Z" fill="#d77b46"/&gt;
+&lt;path d="M197 346Q204 355 214 349L246 324" stroke="#ffcb80" stroke-width="2" fill="none"/&gt;
+&lt;ellipse cx="204" cy="356" rx="12" ry="11" fill="url(#oak5)"/&gt;&lt;circle cx="204" cy="356" r="5" stroke="#ac5937" fill="#f3ad5b"/&gt;
+&lt;/g&gt;
 &lt;/g&gt;&lt;g fill="#762739" stroke="#dc8158" stroke-width="2"&gt;
 &lt;circle cx="266" cy="298" r="5"/&gt;&lt;circle cx="309" cy="288" r="5"/&gt;&lt;circle cx="344" cy="307" r="5"/&gt;&lt;circle cx="301" cy="329" r="5"/&gt;&lt;circle cx="254" cy="343" r="5"/&gt;&lt;circle cx="337" cy="353" r="5"/&gt;&lt;/g&gt;
 &lt;/g&gt;
@@ -613,9 +620,9 @@ function refreshRoom(){
  taskLantern.dataset.state=bridge.taskStreakState||'off';const tagNum=$('floorStreak'),digits=String(n).length;tagNum.textContent=n;tagNum.setAttribute('font-size',digits&lt;=3?'15':digits===4?'12.5':'11');if(digits&gt;=4)tagNum.setAttribute('textLength','29');else tagNum.removeAttribute('textLength');tagNum.setAttribute('lengthAdjust','spacingAndGlyphs');taskLantern.setAttribute('aria-label',bridge.taskStreakLabel||'Серия дел. Нажми, чтобы узнать подробнее.')
  const strand=$('strand'),fir=$('fir'),stageEl=$('stage')
  stageEl.classList.toggle('sleepLighting',!!bridge.sleepLighting)
- stageEl.classList.toggle('garlandOn',!bridge.dark)
  strand?.classList.toggle('off',!!bridge.dark)
  strand?.setAttribute('aria-pressed',String(!bridge.dark))
+ strand?.setAttribute('aria-label',bridge.sleepLighting?'Гирлянда ночью выключена. Настройка света на утро':'Гирлянда: включить или выключить')
  fir.style.display=bridge.season?'':'none'
  if(!bridge.season)return
  const toys=bridge.ornaments
@@ -1111,8 +1118,8 @@ bridge.animateFireLog=flight=&gt;{
  showFireFlight(flight);interactionWake();
 }
 // One inexpensive SVG shade, no full-frame filter on the animated room.
-// Leave the manual string lights in front of it. It cannot intercept a touch.
-$('camera').insertAdjacentHTML('beforeend','&lt;rect id="nightShade" x="-1500" y="-1500" width="3600" height="3600" fill="#14182b" aria-hidden="true"/&gt;&lt;use id="nightString" href="#strand" aria-hidden="true"/&gt;')
+// Night hides lights without modifying their stored manual state. The shade cannot intercept a touch.
+$('camera').insertAdjacentHTML('beforeend','&lt;rect id="nightShade" x="-1500" y="-1500" width="3600" height="3600" fill="#14182b" aria-hidden="true"/&gt;')
 syncMotion();showFireFlight(flight)
 &lt;/script&gt;&lt;template id="green"&gt;&lt;style&gt;*{box-sizing:border-box}:host{margin:0;color:#3e3022;font:16px Nunito,sans-serif;background:#263f39}main{max-width:660px;margin:auto;min-height:100dvh;position:relative;isolation:isolate;box-shadow:0 0 70px #112822}
 #glass{position:absolute;inset:0;margin:auto;max-width:660px;z-index:-1;background:linear-gradient(#90babe,#ffebc2 57%,#c6ded4);overflow:hidden}
