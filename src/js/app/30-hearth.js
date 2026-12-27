@@ -99,7 +99,7 @@
     if(!L)return {days:0,stock:0,ready:false,lit:false,canThrow:false,note:'Задай норму чтения.'};
     const lit=L.fireDay===today(),ready=!lit&&L.ready===today(),stock=L.logs||0;
     return {days:L.streak||0,stock,ready,lit,canThrow:!lit&&(ready||stock>0),
-      note:lit?'Камин уже горит сегодня.':ready?'Полено за сегодняшнюю норму готово.':stock?'Одно полено из запаса поддержит серию.':L.norm?`До нормы чтения ${pg(Math.max(0,L.norm-readToday()))}.`:'Задай норму на день — камин будет гореть в дни чтения.'};
+      note:lit?(hourOf(now())>=CLOSE||hourOf(now())<6?'Норма уже выполнена. Ночью камин тлеет.':'Камин уже горит сегодня.'):ready?'Полено за сегодняшнюю норму готово.':stock?'Одно полено из запаса поддержит серию.':L.norm?`До нормы чтения ${pg(Math.max(0,L.norm-readToday()))}.`:'Задай норму на день — камин будет гореть в дни чтения.'};
   }
   function hearthMenuThrow(){
     const L=S.lib,m=hearthMenuState();if(!libOn()||!m.canThrow)return false;
@@ -158,6 +158,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
           $('say').textContent='Уууух, наигралась!';
         yarnSceneReply=null;
       },
+      get sleepLighting(){const h=hourOf(now());return h>=CLOSE||h<6},
       get dark(){return !!S.lightsOff},
       get season(){return xmasOn(now())},
       get ornaments(){return treeOn()},

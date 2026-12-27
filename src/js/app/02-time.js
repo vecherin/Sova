@@ -25,7 +25,7 @@
         if(!x.done&&x.planned&&x.planned!==tk&&x.planned!==dayKey(t+D)){S.missed.push({id:uid(),title:x.title});if(skipped&&x.planned===prev)tails.push(x.id);x.planned=null}
       });
       S.tails=gap===1&&tails.length?{day:tk,ids:tails}:null;
-      S.today={energy:null,minimal:false,plan:null};S.lightsOff=false;
+      S.today={energy:null,minimal:false,plan:null}; // Keep the manually chosen garland state across midnight.
       S.letters=S.letters.filter(l=>(l.kind==='week'||l.kind==='mars')&&!l.read);
       if(S.rest)Object.keys(S.rest).forEach(k=>{if(keyToTime(k)<t-14*D)delete S.rest[k]});
       S.day=tk;

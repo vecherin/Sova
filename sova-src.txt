@@ -194,6 +194,10 @@ python3 tests/compare.py runs/base runs/new      # 0 отличий = повед
 
 Шкаф и таймер остаются доступны. Если новая норма выполнена после перерыва, целиком покрытого отпуском или пуховыми днями, серия камина получает один день без сброса. Отдых сам по себе не даёт дней. При выходе из паузы уже зажжённый сегодня камин не переводится на вчера. Схема данных и правила задач прежние.
 
+## v62.15-night-test · Кандидат, не релиз
+
+По уточнению Ильи гостиную приглушаем 23:00–06:00 по времени сна совы (ночное небо по-прежнему определяется сезоном). Тлеющие угли вместо видимого пламени; огни ёлки и фонарика отключены только в рисунке, звезда без ореола. Настенная гирлянда сохраняет ручной выбор через полночь, без принудительного включения. Утром обычный огонь и выбранная подсветка ёлки возвращаются. Норма, серии, журнал чтения, таймер, запас поленьев, отпуск, задачи и сохранения не меняются. Тестируется отдельная сборка.
+
 =====FILE: build.py
 """Build the Sova app from src/.
 
@@ -237,7 +241,7 @@ def parts(pattern):
 css = '\n'.join(read(f).rstrip() + '\n' for f in parts('css/*.css'))
 open(os.path.join(OUT, 'styles.css'), 'w', encoding='utf8').write(css)
 
-VERSION = os.environ.get('VERSION', 'v62.14')
+VERSION = os.environ.get('VERSION', 'v62.15-night-test')
 # scripts: early scripts run on their own, the app shares one closure
 early = '\n'.join(read(f) for f in parts('js/early/*.js'))
 app = '\n'.join(read(f).rstrip() + '\n' for f in parts('js/app/*.js'))
@@ -2106,7 +2110,7 @@ body:has(#v-home:not([hidden])) #app{padding-bottom:4px}
         if(!x.done&&x.planned&&x.planned!==tk&&x.planned!==dayKey(t+D)){S.missed.push({id:uid(),title:x.title});if(skipped&&x.planned===prev)tails.push(x.id);x.planned=null}
       });
       S.tails=gap===1&&tails.length?{day:tk,ids:tails}:null;
-      S.today={energy:null,minimal:false,plan:null};S.lightsOff=false;
+      S.today={energy:null,minimal:false,plan:null}; // Keep the manually chosen garland state across midnight.
       S.letters=S.letters.filter(l=>(l.kind==='week'||l.kind==='mars')&&!l.read);
       if(S.rest)Object.keys(S.rest).forEach(k=>{if(keyToTime(k)<t-14*D)delete S.rest[k]});
       S.day=tk;
@@ -5461,7 +5465,7 @@ ${goalPart}
     if(!L)return {days:0,stock:0,ready:false,lit:false,canThrow:false,note:'Задай норму чтения.'};
     const lit=L.fireDay===today(),ready=!lit&&L.ready===today(),stock=L.logs||0;
     return {days:L.streak||0,stock,ready,lit,canThrow:!lit&&(ready||stock>0),
-      note:lit?'Камин уже горит сегодня.':ready?'Полено за сегодняшнюю норму готово.':stock?'Одно полено из запаса поддержит серию.':L.norm?`До нормы чтения ${pg(Math.max(0,L.norm-readToday()))}.`:'Задай норму на день — камин будет гореть в дни чтения.'};
+      note:lit?(hourOf(now())>=CLOSE||hourOf(now())<6?'Норма уже выполнена. Ночью камин тлеет.':'Камин уже горит сегодня.'):ready?'Полено за сегодняшнюю норму готово.':stock?'Одно полено из запаса поддержит серию.':L.norm?`До нормы чтения ${pg(Math.max(0,L.norm-readToday()))}.`:'Задай норму на день — камин будет гореть в дни чтения.'};
   }
   function hearthMenuThrow(){
     const L=S.lib,m=hearthMenuState();if(!libOn()||!m.canThrow)return false;
@@ -5520,6 +5524,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
           $('say').textContent='Уууух, наигралась!';
         yarnSceneReply=null;
       },
+      get sleepLighting(){const h=hourOf(now());return h>=CLOSE||h<6},
       get dark(){return !!S.lightsOff},
       get season(){return xmasOn(now())},
       get ornaments(){return treeOn()},
@@ -6451,6 +6456,18 @@ body{font-family:Nunito,sans-serif;overflow:hidden}h1{font-family:Lora,serif}
 @media(max-height:520px){#win{padding:5px;flex-direction:row;align-items:end}#info{width:180px;padding:5px}#info button{min-height:40px;font-size:14px}#note{font-size:12px;margin:2px}}
 @media(prefers-reduced-motion:reduce){#garden{transition:none}}
 #strand.off .roomGlow{opacity:0}#strand.off .roomBulb{fill:#827668}#strand,#fir{cursor:pointer}
+/* Sleep lighting is presentation only. The day, rewards and book timer keep their own clocks. */
+#nightShade,#nightString{pointer-events:none;opacity:0;transition:opacity .55s ease}
+#stage.sleepLighting #nightShade{opacity:.64}
+#stage.sleepLighting.garlandOn #nightShade{opacity:.55}
+#stage.sleepLighting.garlandOn #nightString{opacity:.92}
+#stage.sleepLighting :is(.flame,#sparks,#fireLight,#roomFireFlash){display:none!important}
+#stage.sleepLighting #hearthGroup > ellipse[fill="url(#halo)"]{opacity:.11}
+#stage.sleepLighting #fir :is(.xmas-lights,.gg,.gh,.litDot,.xo circle[fill="url(#halo)"]){visibility:hidden!important;animation:none!important}
+#stage.sleepLighting #fir .gb{fill:#63736d!important;animation:none!important}
+#stage.sleepLighting #fir .xmas-star{fill:#9d8650!important}
+#stage.sleepLighting #floorLantern :is(.halo,.core,.lit,.spark){opacity:0!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){#nightShade,#nightString{transition:none}}
 #stage{touch-action:pan-y;top:calc(58px + env(safe-area-inset-top));height:calc(100% - 146px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 main&gt;header{padding:5px 8px}main&gt;header button{font-size:12px;padding:0 9px;white-space:nowrap}
 #fir.blink :is(.gg,.gh),#fir.chase :is(.gg,.gh){animation:twinkle 2s infinite alternate}
@@ -6813,7 +6830,9 @@ function refreshRoom(){
  refreshMantleJar()
  const taskLantern=$('floorLantern'),n=bridge.taskStreak||0;taskLantern.style.display=bridge.inline?'':'none';
  taskLantern.dataset.state=bridge.taskStreakState||'off';const tagNum=$('floorStreak'),digits=String(n).length;tagNum.textContent=n;tagNum.setAttribute('font-size',digits&lt;=3?'15':digits===4?'12.5':'11');if(digits&gt;=4)tagNum.setAttribute('textLength','29');else tagNum.removeAttribute('textLength');tagNum.setAttribute('lengthAdjust','spacingAndGlyphs');taskLantern.setAttribute('aria-label',bridge.taskStreakLabel||'Серия дел. Нажми, чтобы узнать подробнее.')
- const strand=$('strand'),fir=$('fir')
+ const strand=$('strand'),fir=$('fir'),stageEl=$('stage')
+ stageEl.classList.toggle('sleepLighting',!!bridge.sleepLighting)
+ stageEl.classList.toggle('garlandOn',!bridge.dark)
  strand?.classList.toggle('off',!!bridge.dark)
  strand?.setAttribute('aria-pressed',String(!bridge.dark))
  fir.style.display=bridge.season?'':'none'
@@ -7271,7 +7290,7 @@ function frame(){
  op('turnPage',pageLift*8)
  tr('hand',rot(30*pageLift,169,132))
  const fire=reduce?0:t
- if(bridge.fire==='lit'){flames.forEach((f,i)=&gt;tr(f,move(0,0,1+.09*sin(7*fire+i),.98+.086*sin(fire*8.2+i)+.06*sin(5*fire+i*4))+rot(5*sin(fire*4+i))))
+ if(bridge.fire==='lit'&amp;&amp;!bridge.sleepLighting){flames.forEach((f,i)=&gt;tr(f,move(0,0,1+.09*sin(7*fire+i),.98+.086*sin(fire*8.2+i)+.06*sin(5*fire+i*4))+rot(5*sin(fire*4+i))))
  op('fireLight',.71+.065*sin(fire*8.2)+.056*sin(fire*11))
  sparks.forEach((n,i)=&gt;{const h=((fire*.5+i*.38)%1);tr(n,move(87+26*sin(4*h+i*3),395-99*h));op(n,sin(h*pi))})}
  if(!reduce){
@@ -7289,6 +7308,7 @@ bridge.wake=wake
 // with a log copied from the modern room's own basket; no persistent flags.
 function showFireFlight(flight){
  if(!flight)return;
+ if(bridge.sleepLighting){all('.flame,#sparks,#fireLight').forEach(n=&gt;n.style.display='');return}
  if(motion.matches){all('.flame,#sparks,#fireLight').forEach(n=&gt;n.style.display='');return}
  all('.flame,#sparks,#fireLight').forEach(n=&gt;n.style.display='none');
  const ns='http://www.w3.org/2000/svg',g=$('hearthGroup'),log=document.createElementNS(ns,'g'),flash=document.createElementNS(ns,'ellipse');
@@ -7309,6 +7329,9 @@ bridge.animateFireLog=flight=&gt;{
  $('firewood').setAttribute('aria-label',bridge.logs?'Поленница: поленьев '+bridge.logs:'Поленница пуста');
  showFireFlight(flight);interactionWake();
 }
+// One inexpensive SVG shade, no full-frame filter on the animated room.
+// Leave the manual string lights in front of it. It cannot intercept a touch.
+$('camera').insertAdjacentHTML('beforeend','&lt;rect id="nightShade" x="-1500" y="-1500" width="3600" height="3600" fill="#14182b" aria-hidden="true"/&gt;&lt;use id="nightString" href="#strand" aria-hidden="true"/&gt;')
 syncMotion();showFireFlight(flight)
 &lt;/script&gt;&lt;template id="green"&gt;&lt;style&gt;*{box-sizing:border-box}:host{margin:0;color:#3e3022;font:16px Nunito,sans-serif;background:#263f39}main{max-width:660px;margin:auto;min-height:100dvh;position:relative;isolation:isolate;box-shadow:0 0 70px #112822}
 #glass{position:absolute;inset:0;margin:auto;max-width:660px;z-index:-1;background:linear-gradient(#90babe,#ffebc2 57%,#c6ded4);overflow:hidden}
@@ -10327,6 +10350,60 @@ with sync_playwright() as pw:
   print(f'PASS {w}: short/cancel/long touchscreen; tap-only action; undo; reload offline; original series, other tasks, awards/history intact; existing manual transfer; next scheduled Monday.',flush=True)
   c.close();b.close()
 
+=====FILE: tests/sleep-lighting.py
+"""Actual PWA entrypoint on a fresh synthetic profile. Sleep lighting changes no reward data."""
+import os,datetime,threading,functools,http.server,pathlib
+from playwright.sync_api import sync_playwright
+d=pathlib.Path(__file__).resolve().parents[1]
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(d/'dist')));threading.Thread(target=srv.serve_forever,daemon=True).start()
+u=f'http://127.0.0.1:{srv.server_port}/sofia/'
+MSK=datetime.timezone(datetime.timedelta(hours=3))
+def T(day,h=12,m=0):return datetime.datetime(2026,12,day,h,m,tzinfo=MSK)
+out=pathlib.Path(os.environ.get('QA_OUT','/tmp/sova-night/qa'));out.mkdir(parents=True,exist_ok=True)
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.environ.get('CHROME') or None)
+ for w,on,trip in [(375,True,False),(390,True,False),(430,False,True)]:
+  c=b.new_context(viewport={'width':w,'height':844},has_touch=True,is_mobile=True,reduced_motion='reduce',locale='ru',timezone_id='Europe/Moscow')
+  p=c.new_page();p.set_default_timeout(12000);errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
+  p.clock.install(time=T(27,22,59));p.goto(u);p.wait_for_function("!!localStorage['sova-sofia-v1']");p.evaluate('navigator.serviceWorker.ready')
+  p.evaluate("""([on,trip])=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,laterSeen:d,hunger:80,pantry:{fish:2},lightsOff:!on,xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},lib:{key:1,norm:30,books:[{id:'sample',title:'Тестовая книга',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{[d]:30},logs:2,paidDay:d,fireDay:d,streak:2,free:true}});s.tasks=Array.from({length:3},(_,i)=>({id:'trial'+i,title:'Проверочное дело '+(i+1),list:'inbox',steps:[],done:false,created:n,planned:trip?null:d}));if(trip)s.pause={kind:'trip',since:n-86400000,from:'2026-12-26',until:null}; localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.15-night-test'}""",[on,trip]);p.reload()
+  def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
+  f=p.frame_locator('#homeRoom')
+  def view(label,night,flame,snap=False):
+   f.locator('#bird').wait_for()
+   p.wait_for_function("window.SovaHome?.weather&&document.querySelector('#homeRoom')?.contentDocument?.querySelector('#nightShade')")
+   r=p.evaluate("""()=>{let b=window.SovaHome,d=document.querySelector('#homeRoom').contentDocument;let s=JSON.parse(localStorage['sova-sofia-v1']);let cs=q=>d.defaultView.getComputedStyle(d.querySelector(q));return {at:new Date().toString(),class:d.querySelector('#stage').classList.value,day:s.day,fireDay:s.lib.fireDay,streak:s.lib.streak,pause:s.pause?.kind,fire:b.fire,sleep:b.sleepLighting,garland:b.dark,shade:cs('#nightShade').opacity,string:cs('#nightString').opacity,flame:cs('.flame').display,tree:cs('#fir .gg').visibility,star:cs('#fir .xo-star circle').visibility,mode:s.xmas.mode,storedOff:s.lightsOff,outerBg:getComputedStyle(document.querySelector('#todaySec')).color}}""")
+   print(w,label,r,flush=True)
+   assert r['sleep']==night and r['mode']=='blink' and r['storedOff']==(not on) and (r['flame']!='none')==flame
+   assert (float(r['shade'])>.5)==night and (float(r['string'])>.5)==(night and on)
+   assert (r['tree']=='hidden')==night and (r['star']=='hidden')==night
+   if snap:p.screenshot(path=str(out/f'{w}-{label}.png'))
+   return r
+  before=state();a=view('day-before',False,True,True)
+  p.clock.fast_forward(90000);p.wait_for_function("document.querySelector('#homeRoom').contentDocument.querySelector('#stage').classList.contains('sleepLighting')")
+  r=view('night-hot',True,False,True);assert r['outerBg']==a['outerBg'] and r['streak']==2
+  p.reload();r=view('night-cold',True,False)
+  assert state()['lib']['fireDay']==before['lib']['fireDay'] and state()['lib']['log']==before['lib']['log'] and state()['lib']['books']==before['lib']['books'] and state()['feathers']==before['feathers']
+  p.clock.set_system_time(T(28,0,1));p.reload();r=view('midnight',True,False);assert r['streak']==2
+  # Actual hit test of the garland while the visual layer is present.
+  bulb=f.locator('#strand .roomBulb').first
+  box=bulb.bounding_box();x=box['x']+box['width']/2;y=box['y']+box['height']/2
+  p.touchscreen.tap(x,y);p.wait_for_function("old=>window.SovaHome.dark!==old",arg=not on)
+  p.touchscreen.tap(x,y);p.wait_for_function("old=>window.SovaHome.dark===old",arg=not on)
+  # Night reading remains available and does earn the day's fire, without a visible flame.
+  f.locator('#shelf [data-room-row="0"] .fixedSpine:nth-of-type(4)').tap();f.locator('#logBook').tap();f.locator('#finishedPos').fill('45');f.locator('#finishedSave').tap();f.locator('#dismiss').tap()
+  r=view('night-norm',True,False);assert state()['lib']['books'][0]['pos']==45 and r['streak']==3 and r['fire']=='lit'
+  f.locator('#shelf [data-room-row="0"] .fixedSpine:nth-of-type(4)').tap();f.locator('#readBook').tap();f.locator('#clock').wait_for()
+  p.clock.fast_forward(180000);f.locator('#reset').tap();f.locator('#finishedSkip').tap();f.locator('#dismiss').tap()
+  spans=state()['lib']['readTime']['sessions'][0]['spans'];assert sum(s['to']-s['from'] for s in spans)>=180000
+  p.clock.set_system_time(T(28,5,59));p.reload();r=view('morning-before',True,False)
+  p.clock.fast_forward(90000);p.wait_for_function("!document.querySelector('#homeRoom').contentDocument.querySelector('#stage').classList.contains('sleepLighting')")
+  r=view('morning-after',False,True,True);assert r['streak']==3 and state()['lib']['books'][0]['pos']==45
+  assert state()['xmas']==before['xmas'] and state()['lightsOff']==before['lightsOff'];assert not errors,errors
+  c.close()
+ b.close()
+srv.shutdown()
+
 =====FILE: tests/sofia-check.py
 import asyncio, json
 from playwright.async_api import async_playwright
@@ -10629,7 +10706,7 @@ with sync_playwright() as pw:
  for kind,w in [('trip',390),('sick',375)]:
   c=b.new_context(viewport={'width':w,'height':844},has_touch=True,is_mobile=True,reduced_motion='reduce',locale='ru',timezone_id='Europe/Moscow');p=c.new_page();p.set_default_timeout(10000);errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
   p.clock.set_fixed_time(t);p.goto(u);p.wait_for_function("!!localStorage['sova-sofia-v1']");p.evaluate('navigator.serviceWorker.ready')
-  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,hunger:80,pantry:{fish:2},lib:{key:1,norm:30,books:[{id:'sample',title:'Тестовая книга',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:2,free:true}});s.tasks=[{id:'trial',title:'Проверочное дело',list:'inbox',steps:[],done:false,created:n,planned:d}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.14'}""");p.reload()
+  p.evaluate("""version=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,hunger:80,pantry:{fish:2},lib:{key:1,norm:30,books:[{id:'sample',title:'Тестовая книга',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:2,free:true}});s.tasks=[{id:'trial',title:'Проверочное дело',list:'inbox',steps:[],done:false,created:n,planned:d}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']=version}""",os.getenv('TEST_VERSION','v62.14'));p.reload()
   def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
   f=p.frame_locator('#homeRoom');p.locator('#dock .dk[data-view=lists]').tap();p.locator('#pauseBtn').tap();p.locator('[data-pk='+kind+']').tap();p.locator('[data-ps="0"]').tap();p.locator('.pause-card').wait_for()
   assert state()['pause']['kind']==kind;initial=state();print('entered',kind,flush=True)
