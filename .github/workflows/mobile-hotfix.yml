@@ -1,0 +1,33 @@
+name: Sova mobile hotfix
+on:
+  push:
+    branches:
+      - release/v62.13-src-candidate
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Rebuild and compare every shipped file
+        run: |
+          python build.py sofia
+          mkdir -p dist/old /tmp/sova13-pages
+          git archive 6d6cc8277ce2561b3159f19a1f84606b776f136f | tar -x -C dist/old
+          git archive origin/release/v62.13-candidate | tar -x -C /tmp/sova13-pages
+          diff -qr --exclude=.nojekyll --exclude=README.md dist/sofia /tmp/sova13-pages
+          node --check dist/sofia/app.js
+          node --check dist/sofia/sw.js
+      - run: |
+          pip install playwright==1.51.0
+          python -m playwright install --only-shell chromium
+      - name: Real touch, shopping, offline upgrade and rollback on three phone sizes
+        run: python -u tests/mobile-hotfix-13.py

@@ -186,12 +186,25 @@
   let paneT;
   function paneSync(){const p=$('pager');if(!p.clientWidth||view!=='home')return;const i=PANE_ORDER[Math.round(p.scrollLeft/p.clientWidth)];if(i!==undefined&&i!==pane){if(i===2)paneEnter=true;pane=i;setDots();if(i)closeCareSafe();paneUI();if(!i)faceCheck()}}
   $('pager').addEventListener('scroll',()=>{if(Date.now()>paneLock)paneSync();clearTimeout(paneT);paneT=setTimeout(paneSync,160)},{passive:true});
-  $('roomDots').addEventListener('click',e=>{const b=e.target.closest('.rdot');if(!b)return;
-    const dest=+b.dataset.pane,room=window.SovaHome;
+  function visitLocation(dest){
+    $('app').scrollTop=0;
+    const room=window.SovaHome;
     if(room?.visitWindow&&dest!==2){
       if(pane!==0)showPane(0,true);
       window.SovaHome?.visitWindow?.(dest===1)
-    }else{if(room?.atWindow)room.visitWindow(false);showPane(dest,true)}});
+    }else{if(room?.atWindow)room.visitWindow(false);showPane(dest,false)}}
+  // Do not steal task-row actions, overlays or controls. Native vertical scrolling owns diagonal gestures.
+  const home=$('v-home');let startRoomGesture=null,swipeClickAt=-1000;
+  function stepRoom(dir){const current=pane===0&&window.SovaHome?.atWindow?1:pane;
+    const next=PANE_ORDER[panePos(current)+dir];if(next===undefined)return false;visitLocation(next);return true}
+  home.addEventListener('touchstart',e=>{startRoomGesture=null;if(e.touches.length!==1||coveredScene()||tourOn||!$('care').hidden||e.target.closest('.swipe,button,input,textarea,select,dialog,.veil,#care,[contenteditable=true]'))return;
+    const t=e.touches[0];startRoomGesture=[t.clientX,t.clientY,t.identifier]},{passive:true});
+  home.addEventListener('touchcancel',()=>startRoomGesture=null);
+  home.addEventListener('touchend',e=>{const s=startRoomGesture;startRoomGesture=null;if(!s||e.touches.length)return;const t=e.changedTouches[0];if(!t||t.identifier!==s[2])return;
+    const x=t.clientX-s[0],y=t.clientY-s[1];if(Math.abs(x)>=45&&Math.abs(x)>1.5*Math.abs(y)&&stepRoom(x<0?1:-1))swipeClickAt=performance.now()},{passive:true});
+  home.addEventListener('click',e=>{if(performance.now()-swipeClickAt<350){e.preventDefault();e.stopImmediatePropagation()}},true);
+  $('scene').addEventListener('keydown',e=>{if(e.target!==$('scene')||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();stepRoom(e.key==='ArrowRight'?1:-1)});
+  $('roomDots').addEventListener('click',e=>{const b=e.target.closest('.rdot');if(b)visitLocation(+b.dataset.pane)});
   addEventListener('resize',()=>{if(view==='home')showPane(pane)});
   // the next task of a goal on the sill that is not in a plan yet (late ones first)
   const nextGoalStep=()=>sillGoals().map(g=>[g,goalTasks(g).filter(x=>!x.done&&!x.planned&&!x.repeat).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'))[0]]).find(p=>p[1]);

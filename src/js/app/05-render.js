@@ -4,7 +4,7 @@
   // Never interrupt a specific action, a conversation, a tour, sleep or illness.
   let announcedMealZone='';
   const hungerWord=()=>S.hunger>HUNGRY_YELLOW?'Сытая':S.hunger>0?'Хочет есть':'Голодная';
-  function go(v,arg){if(v==='hall')v='home';if(v==='fullLibrary'||v==='library')return openHomeLibrary(v==='fullLibrary');if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;window.scrollTo(0,0);return showPane(2,was==='home')}
+  function go(v,arg){if(v==='hall')v='home';if(v==='fullLibrary'||v==='library')return openHomeLibrary(v==='fullLibrary');if(v==='shop'){closeCareSafe();const ms=marsSay,was=view;if(view!=='home'){view='home';render()}marsSay=ms;$('app').scrollTop=0;window.scrollTo(0,0);return showPane(2,was==='home')}
     if(v===view&&v!=='home'&&!arg)v='home';closeCareSafe();$('peek').classList.remove('on');const wasHome=view==='home';view=v;if(arg)openList=arg;listMenu=false;confirmDel=null;showListDone=false;window.scrollTo(0,0);$('app').scrollTop=0;render();if(v==='home'&&!wasHome)showPane(0)}
   function taskRow(x,t,opts){
     const o=opts||{};const dl=x.due?dueLabel(x.due,t):null;if(dl&&o.soft&&dl.cls==='past')dl.cls='muted-past';
@@ -72,7 +72,7 @@
     $('bubble').hidden=tourOn&&tourI===0;
     if(tourOn){$('say').textContent='Нажми на мои слова — и мы поговорим.';lastKey=''}
     else if(pane===2){if(key!==lastKey)$('say').textContent=(preview&&PREVIEW[preview])||phrase(st)}
-    else if(owlAway()&&!sayOverride){$('owlName').textContent='Комната';$('say').textContent='Сова, наверное, читает у камина. Загляни на книжную полку.'}
+    else if(owlAway()&&!sayOverride){$('owlName').textContent='Комната';$('say').textContent='Сова у камина. Загляни на книжную полку.'}
     else if(announce){const rc=readingClock.state(),active=rc&&rc.since!==null;$('say').textContent=active?pick(mealZone==='yellow'?['Я проголодалась. Покормишь меня?','Не пора ли сделать паузу и перекусить?','М-м… Книжка интересная, но мышка бы не помешала.']:['Хочу кушать… Покормишь?','Животик урчит. Покормишь меня?']):mealZone==='yellow'?'Я проголодалась. Покормишь меня?':'Хочу кушать… Покормишь?';announcedMealZone=mealZone}
     else if(sayOverride||key!==lastKey)$('say').textContent=sayOverride||(preview&&PREVIEW[preview])||phrase(st);
     lastKey=key;if(pane!==2||tourOn)sayOverride=null; // in the shop Mars does the talking; the owl's words wait for her room

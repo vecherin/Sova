@@ -176,7 +176,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
       jar(){if(available()&&pane===0&&!tourOn)openJar()},
 
       atWindow:false,
-      windowState(on){this.atWindow=on;setDots();if(this.active){$('goalsSec').hidden=!on;$('todaySec').hidden=on}},
+      windowState(on){if(this.atWindow!==on&&this.active)$('app').scrollTop=0;this.atWindow=on;setDots();if(this.active){$('goalsSec').hidden=!on;$('todaySec').hidden=on}},
       inline:true,locked:!libOn(),
       get fire(){return fireState()},get logs(){return S.lib?.logs||0},initial:books.findIndex(b=>b.id===bookId),
       fireMenuState:hearthMenuState,
