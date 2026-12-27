@@ -102,8 +102,8 @@ ${JSON.stringify(backupPack())}`}
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li>Комната и дела прокручиваются вместе. Реплика совы занимает не больше двух строк.</li>
-        <li>Смахни вправо из гостиной, чтобы увидеть товары Марса, или влево, чтобы открыть цели.</li>
+        <li>В отпуске и в пуховые дни нажми на книжную полку, чтобы записать страницы или время чтения.</li>
+        <li>Если отдохнёшь несколько дней, следующая выполненная норма продолжит серию камина. Пропущенные дни не прибавятся.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};

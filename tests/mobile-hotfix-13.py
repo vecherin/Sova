@@ -18,6 +18,7 @@ def swipe(p,cd,x,y,dx,dy):
  send('touchEnd',[]);p.wait_for_timeout(700)
 def wait(p,sel):p.locator(sel).first.wait_for(timeout=5000)
 def state(p):return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
+OLD=os.environ.get('OLD_VERSION','v62.12');NEW=os.environ.get('NEW_VERSION','v62.13')
 keep=['tasks','goals','lib','medals','pantry','feathers','owlName']
 def restored(p,before):
  after=state(p)
@@ -32,10 +33,10 @@ with sync_playwright() as pw:
   c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2,has_touch=True,is_mobile=True,locale='ru',timezone_id='Europe/Moscow',reduced_motion='reduce')
   p=c.new_page();p.set_default_timeout(6000);errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
   p.clock.set_fixed_time(datetime.datetime(2026,12,27,12,0,tzinfo=datetime.timezone.utc));p.goto(url);p.evaluate("navigator.serviceWorker.ready");p.wait_for_function("navigator.serviceWorker.controller!==null")
-  p.evaluate("""(v)=>{let k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,feathers:77,doorNew:true,hunger:80,pantry:{fish:2},lib:{key:1,norm:10,books:[{id:'sample',title:'Тестовая книга',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.goals=[{id:'g13',title:'Учиться',created:n,plant:null,due:'2027-01-20'}];s.tasks=Array.from({length:18},(_,i)=>({id:'trial'+i,title:'Проверочное дело '+(i+1),list:'inbox',steps:[],done:false,created:n,planned:d}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']=v}""",'v62.13' if live else 'v62.12')
+  p.evaluate("""(v)=>{let k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,feathers:77,doorNew:true,hunger:80,pantry:{fish:2},lib:{key:1,norm:10,books:[{id:'sample',title:'Тестовая книга',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.goals=[{id:'g13',title:'Учиться',created:n,plant:null,due:'2027-01-20'}];s.tasks=Array.from({length:18},(_,i)=>({id:'trial'+i,title:'Проверочное дело '+(i+1),list:'inbox',steps:[],done:false,created:n,planned:d}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']=v}""",NEW if live else OLD)
   p.reload();p.frame_locator('#homeRoom').locator('#bird').wait_for();before=state(p)
   if not live:
-   update(p,c,new);wait(p,'#newsOK');assert 'v62.13' in p.locator('#releaseNews').inner_text();p.locator('#newsOK').click();restored(p,before)
+   update(p,c,new);wait(p,'#newsOK');assert NEW in p.locator('#releaseNews').inner_text();p.locator('#newsOK').click();restored(p,before)
    snap=p.evaluate("JSON.parse(localStorage['sova-sofia-v1-prev']).data");assert all(snap[k]==before[k] for k in keep)
   cd=c.new_cdp_session(p);r=p.frame_locator('#homeRoom');r.locator('#bird').wait_for();p.wait_for_timeout(500);assert not p.locator('#roomDots').is_visible()
   def box(sel):return p.locator(sel).bounding_box()
@@ -56,7 +57,7 @@ with sync_playwright() as pw:
   p.evaluate("t=>document.querySelector('#say').textContent=t",long);wait(p,'#speechMore');assert p.locator('#bubbleCopy').evaluate('e=>e.clientHeight<=Math.ceil(2*parseFloat(getComputedStyle(e).lineHeight))+1');p.locator('#speechMore').tap();assert long in p.locator('dialog[open]').inner_text();p.locator('dialog[open] button').click()
   p.reload();assert state(p)['feathers']==75 and state(p)['pantry']['bug']==1
   if not live:
-   after=state(p);update(p,c,old);restored(p,after);assert 'v62.12' in p.locator('#releaseNews').inner_text()
+   after=state(p);update(p,c,old);restored(p,after);assert OLD in p.locator('#releaseNews').inner_text()
   assert not errs,errs;c.close();print('PASS speech, purchase persistence, old/new/rollback data',w,flush=True)
  b.close()
 srv.shutdown()

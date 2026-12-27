@@ -50,7 +50,7 @@
       if(g.due)g.due=dayKey(keyToTime(g.due)+days*D);if(g.created)g.created+=days*D;
       goalTasks(g).forEach(x=>{if(!x.done&&x.due)x.due=dayKey(keyToTime(x.due)+days*D)})});
     // the fire and the lantern wake up where they were
-    if(S.lib&&S.lib.streak&&S.lib.fireDay&&S.lib.fireDay>=dayKey(keyToTime(S.pause.from)-D))S.lib.fireDay=dayKey(now()-D);
+    if(S.lib&&S.lib.streak&&S.lib.fireDay&&S.lib.fireDay<today()&&S.lib.fireDay>=dayKey(keyToTime(S.pause.from)-D))S.lib.fireDay=dayKey(now()-D);
     S.rest=S.rest||{};S.rest[today()]=1;
     const trip=S.pause.kind==='trip';
     S.pause=null;S.afterPause=today();S.dueMoved=today(); // the first day back is light: nothing moves into today by itself

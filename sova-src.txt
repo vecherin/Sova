@@ -190,6 +190,10 @@ python3 tests/compare.py runs/base runs/new      # 0 отличий = повед
 
 Проба Sova-v62-preview.html использует вымышленные данные в памяти. Для браузерного перехода использовать tests/release.py из ci/sofia, публикация выполняется отдельно. Старые разделы README описывают предыдущие релизы.
 
+## v62.14 · Чтение на паузе
+
+Шкаф и таймер остаются доступны. Если новая норма выполнена после перерыва, целиком покрытого отпуском или пуховыми днями, серия камина получает один день без сброса. Отдых сам по себе не даёт дней. При выходе из паузы уже зажжённый сегодня камин не переводится на вчера. Схема данных и правила задач прежние.
+
 =====FILE: build.py
 """Build the Sova app from src/.
 
@@ -233,7 +237,7 @@ def parts(pattern):
 css = '\n'.join(read(f).rstrip() + '\n' for f in parts('css/*.css'))
 open(os.path.join(OUT, 'styles.css'), 'w', encoding='utf8').write(css)
 
-VERSION = os.environ.get('VERSION', 'v62.13')
+VERSION = os.environ.get('VERSION', 'v62.14')
 # scripts: early scripts run on their own, the app shares one closure
 early = '\n'.join(read(f) for f in parts('js/early/*.js'))
 app = '\n'.join(read(f).rstrip() + '\n' for f in parts('js/app/*.js'))
@@ -4613,7 +4617,14 @@ ${goalPart}
     if(L.streak&&L.fireDay&&L.fireDay!==tk&&L.fireDay!==yday()&&!S.pause){if(L.streak>=2)L.outDay=tk;L.streak=0}
     Object.keys(L.log||{}).forEach(k=>{if(keyToTime(k)<now()-90*D)delete L.log[k]});
   }
-  function fireFor(day){const L=S.lib,prev=dayKey(keyToTime(day)-D+H*3);L.streak=L.fireDay===prev?(L.streak||0)+1:1;L.fireDay=day}
+  function fireFor(day){
+    const L=S.lib,prev=dayKey(keyToTime(day)-D+H*3);
+    if(L.fireDay===day)return;
+    // A gap wholly covered by the current pause cannot break a live series.
+    // Count only this actual fire, never the intervening rest days; do not revive an already lost series.
+    const from=S.pause&&S.pause.from,covered=from&&L.streak>0&&day>=from&&L.fireDay<day&&L.fireDay>=dayKey(keyToTime(from)-D+H*3);
+    L.streak=L.fireDay===prev||covered?(L.streak||0)+1:1;L.fireDay=day;
+  }
   // the daily norm: a log for the fire and four leaves; every +50% over it — a spare log for the woodpile (two a day at most)
   function normCheck(){
     const L=S.lib,n=L.norm,p=readToday(),tk=today(),said=[];if(!n)return said;
@@ -4894,7 +4905,7 @@ ${goalPart}
       if(g.due)g.due=dayKey(keyToTime(g.due)+days*D);if(g.created)g.created+=days*D;
       goalTasks(g).forEach(x=>{if(!x.done&&x.due)x.due=dayKey(keyToTime(x.due)+days*D)})});
     // the fire and the lantern wake up where they were
-    if(S.lib&&S.lib.streak&&S.lib.fireDay&&S.lib.fireDay>=dayKey(keyToTime(S.pause.from)-D))S.lib.fireDay=dayKey(now()-D);
+    if(S.lib&&S.lib.streak&&S.lib.fireDay&&S.lib.fireDay<today()&&S.lib.fireDay>=dayKey(keyToTime(S.pause.from)-D))S.lib.fireDay=dayKey(now()-D);
     S.rest=S.rest||{};S.rest[today()]=1;
     const trip=S.pause.kind==='trip';
     S.pause=null;S.afterPause=today();S.dueMoved=today(); // the first day back is light: nothing moves into today by itself
@@ -5702,8 +5713,8 @@ ${JSON.stringify(backupPack())}`}
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li>Комната и дела прокручиваются вместе. Реплика совы занимает не больше двух строк.</li>
-        <li>Смахни вправо из гостиной, чтобы увидеть товары Марса, или влево, чтобы открыть цели.</li>
+        <li>В отпуске и в пуховые дни нажми на книжную полку, чтобы записать страницы или время чтения.</li>
+        <li>Если отдохнёшь несколько дней, следующая выполненная норма продолжит серию камина. Пропущенные дни не прибавятся.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};
@@ -8631,6 +8642,7 @@ def swipe(p,cd,x,y,dx,dy):
  send('touchEnd',[]);p.wait_for_timeout(700)
 def wait(p,sel):p.locator(sel).first.wait_for(timeout=5000)
 def state(p):return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
+OLD=os.environ.get('OLD_VERSION','v62.12');NEW=os.environ.get('NEW_VERSION','v62.13')
 keep=['tasks','goals','lib','medals','pantry','feathers','owlName']
 def restored(p,before):
  after=state(p)
@@ -8645,10 +8657,10 @@ with sync_playwright() as pw:
   c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2,has_touch=True,is_mobile=True,locale='ru',timezone_id='Europe/Moscow',reduced_motion='reduce')
   p=c.new_page();p.set_default_timeout(6000);errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
   p.clock.set_fixed_time(datetime.datetime(2026,12,27,12,0,tzinfo=datetime.timezone.utc));p.goto(url);p.evaluate("navigator.serviceWorker.ready");p.wait_for_function("navigator.serviceWorker.controller!==null")
-  p.evaluate("""(v)=>{let k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,feathers:77,doorNew:true,hunger:80,pantry:{fish:2},lib:{key:1,norm:10,books:[{id:'sample',title:'Тестовая книга',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.goals=[{id:'g13',title:'Учиться',created:n,plant:null,due:'2027-01-20'}];s.tasks=Array.from({length:18},(_,i)=>({id:'trial'+i,title:'Проверочное дело '+(i+1),list:'inbox',steps:[],done:false,created:n,planned:d}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']=v}""",'v62.13' if live else 'v62.12')
+  p.evaluate("""(v)=>{let k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,feathers:77,doorNew:true,hunger:80,pantry:{fish:2},lib:{key:1,norm:10,books:[{id:'sample',title:'Тестовая книга',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.goals=[{id:'g13',title:'Учиться',created:n,plant:null,due:'2027-01-20'}];s.tasks=Array.from({length:18},(_,i)=>({id:'trial'+i,title:'Проверочное дело '+(i+1),list:'inbox',steps:[],done:false,created:n,planned:d}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']=v}""",NEW if live else OLD)
   p.reload();p.frame_locator('#homeRoom').locator('#bird').wait_for();before=state(p)
   if not live:
-   update(p,c,new);wait(p,'#newsOK');assert 'v62.13' in p.locator('#releaseNews').inner_text();p.locator('#newsOK').click();restored(p,before)
+   update(p,c,new);wait(p,'#newsOK');assert NEW in p.locator('#releaseNews').inner_text();p.locator('#newsOK').click();restored(p,before)
    snap=p.evaluate("JSON.parse(localStorage['sova-sofia-v1-prev']).data");assert all(snap[k]==before[k] for k in keep)
   cd=c.new_cdp_session(p);r=p.frame_locator('#homeRoom');r.locator('#bird').wait_for();p.wait_for_timeout(500);assert not p.locator('#roomDots').is_visible()
   def box(sel):return p.locator(sel).bounding_box()
@@ -8669,7 +8681,7 @@ with sync_playwright() as pw:
   p.evaluate("t=>document.querySelector('#say').textContent=t",long);wait(p,'#speechMore');assert p.locator('#bubbleCopy').evaluate('e=>e.clientHeight<=Math.ceil(2*parseFloat(getComputedStyle(e).lineHeight))+1');p.locator('#speechMore').tap();assert long in p.locator('dialog[open]').inner_text();p.locator('dialog[open] button').click()
   p.reload();assert state(p)['feathers']==75 and state(p)['pantry']['bug']==1
   if not live:
-   after=state(p);update(p,c,old);restored(p,after);assert 'v62.12' in p.locator('#releaseNews').inner_text()
+   after=state(p);update(p,c,old);restored(p,after);assert OLD in p.locator('#releaseNews').inner_text()
   assert not errs,errs;c.close();print('PASS speech, purchase persistence, old/new/rollback data',w,flush=True)
  b.close()
 srv.shutdown()
@@ -10603,6 +10615,50 @@ run('dist/sofia',`
 run('baseline',`
  assert.equal(S.goals.length,10);assert.equal(S.diary[0].text,'Тест');console.log('rollback v61 OK')
 `);
+
+=====FILE: tests/vacation-reading.py
+import os,datetime,pathlib
+from playwright.sync_api import sync_playwright
+t=datetime.datetime(2026,12,28,12,tzinfo=datetime.timezone.utc)
+import http.server,functools,threading
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(pathlib.Path(__file__).resolve().parents[1]/'dist')))
+threading.Thread(target=srv.serve_forever,daemon=True).start()
+u=os.getenv('TEST_URL') or f'http://127.0.0.1:{srv.server_port}/sofia/'
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.getenv('CHROME') or None)
+ for kind,w in [('trip',390),('sick',375)]:
+  c=b.new_context(viewport={'width':w,'height':844},has_touch=True,is_mobile=True,reduced_motion='reduce',locale='ru',timezone_id='Europe/Moscow');p=c.new_page();p.set_default_timeout(10000);errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
+  p.clock.set_fixed_time(t);p.goto(u);p.wait_for_function("!!localStorage['sova-sofia-v1']");p.evaluate('navigator.serviceWorker.ready')
+  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,hunger:80,pantry:{fish:2},lib:{key:1,norm:30,books:[{id:'sample',title:'Тестовая книга',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:2,free:true}});s.tasks=[{id:'trial',title:'Проверочное дело',list:'inbox',steps:[],done:false,created:n,planned:d}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.14'}""");p.reload()
+  def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
+  f=p.frame_locator('#homeRoom');p.locator('#dock .dk[data-view=lists]').tap();p.locator('#pauseBtn').tap();p.locator('[data-pk='+kind+']').tap();p.locator('[data-ps="0"]').tap();p.locator('.pause-card').wait_for()
+  assert state()['pause']['kind']==kind;initial=state();print('entered',kind,flush=True)
+  def shelf():f.locator('#shelf [data-room-row="0"] .fixedSpine:nth-of-type(4)').tap()
+  shelf();f.locator('#logBook').tap();f.locator('#finishedPos').fill('19');f.locator('#finishedSave').tap();p.wait_for_function("JSON.parse(localStorage['sova-sofia-v1']).lib.books[0].pos===19")
+  f.locator('#readHistory').tap();f.locator('#histAdd').tap();f.locator('#manualMinutes').fill('17');f.locator('#manualSave').tap()
+  assert state()['lib']['readTime']['manual'][0]['minutes']==17
+  f.locator('#dismiss').tap();shelf();f.locator('#readBook').tap();f.locator('#clock').wait_for();p.clock.set_fixed_time(t+datetime.timedelta(minutes=3));f.locator('#reset').tap();f.locator('#finishedSkip').tap()
+  p.reload();assert state()['pause']['kind']==kind and state()['tasks']==initial['tasks'] and state()['streak']==initial['streak'];s=state();L=s['lib'];assert L['books'][0]['pos']==19 and L['readTime']['manual'][0]['minutes']==17 and L['log'][s['day']]==7 and L['readTime']['active']==None and L['streak']==initial['lib']['streak']
+  span=L['readTime']['sessions'][0]['spans'][0];assert span['to']-span['from']==180000,span
+  shelf();f.locator('#readHistory').tap();f.locator('#histBookTab').tap();f.locator('#histPeriod').select_option('all');visible=f.locator('#histBookRows').inner_text();assert '20 мин' in visible,visible
+  assert not errors,errors
+  print(kind,w,'pages, manual minutes, timer, pause, stat totals persist',flush=True)
+  # Several nonreading days protect the previous two fires but do not earn new ones.
+  p.clock.set_fixed_time(t+datetime.timedelta(days=3));p.reload();assert state()['lib']['streak']==2
+  def pages(v):
+   shelf();f.locator('#logBook').tap();f.locator('#finishedPos').fill(str(v));f.locator('#finishedSave').tap()
+   p.wait_for_function("v=>JSON.parse(localStorage['sova-sofia-v1']).lib.books[0].pos===v",arg=v)
+   f.locator('#dismiss').tap()
+  pages(51);s=state();assert s['lib']['streak']==3 and s['lib']['fireDay']==s['day'] and s['pause']['kind']==kind and s['streak']==initial['streak']
+  pages(52);assert state()['lib']['streak']==3
+  p.reload();assert state()['lib']['streak']==3
+  if kind=='sick':p.locator('[data-act=pauseBetter]').tap()
+  p.locator('[data-act=pauseEnd]').tap();s=state();assert not s['pause'] and s['lib']['streak']==3 and s['lib']['fireDay']==s['day']
+  p.clock.set_fixed_time(t+datetime.timedelta(days=4));p.reload();pages(84);assert state()['lib']['streak']==4
+  p.clock.set_fixed_time(t+datetime.timedelta(days=6));p.reload();pages(116);assert state()['lib']['streak']==1
+  assert not errors,errors;print(kind,'2 protected + 1 qualifying day = 3; no repeat credit; return today unchanged; next active day = 4, ordinary missed days = 1',flush=True)
+  c.close()
+ b.close()
 
 =====FILE: tests/yarn-scenes.py
 """v62.7: observed touch, all 3 finite yarn variants, camera and two-task readability."""

@@ -2,7 +2,7 @@ name: Sova mobile hotfix
 on:
   push:
     branches:
-      - release/v62.13-src-candidate
+      - release/v62.14-src-candidate
 permissions:
   contents: read
 jobs:
@@ -20,14 +20,16 @@ jobs:
       - name: Rebuild and compare every shipped file
         run: |
           python build.py sofia
-          mkdir -p dist/old /tmp/sova13-pages
-          git archive 6d6cc8277ce2561b3159f19a1f84606b776f136f | tar -x -C dist/old
-          git archive origin/release/v62.13-candidate | tar -x -C /tmp/sova13-pages
-          diff -qr --exclude=.nojekyll --exclude=README.md dist/sofia /tmp/sova13-pages
+          mkdir -p dist/old /tmp/sova14-pages
+          git archive 685f269f25f1ebaee741210c3a4c72d316e09b68 | tar -x -C dist/old
+          git archive origin/release/v62.14-candidate | tar -x -C /tmp/sova14-pages
+          diff -qr --exclude=.nojekyll --exclude=README.md dist/sofia /tmp/sova14-pages
           node --check dist/sofia/app.js
           node --check dist/sofia/sw.js
       - run: |
           pip install playwright==1.51.0
           python -m playwright install --only-shell chromium
       - name: Real touch, shopping, offline upgrade and rollback on three phone sizes
-        run: python -u tests/mobile-hotfix-13.py
+        run: OLD_VERSION=v62.13 NEW_VERSION=v62.14 python -u tests/mobile-hotfix-13.py
+      - name: Reading in both pause modes across rest days and return
+        run: python -u tests/vacation-reading.py

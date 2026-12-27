@@ -29,7 +29,14 @@
     if(L.streak&&L.fireDay&&L.fireDay!==tk&&L.fireDay!==yday()&&!S.pause){if(L.streak>=2)L.outDay=tk;L.streak=0}
     Object.keys(L.log||{}).forEach(k=>{if(keyToTime(k)<now()-90*D)delete L.log[k]});
   }
-  function fireFor(day){const L=S.lib,prev=dayKey(keyToTime(day)-D+H*3);L.streak=L.fireDay===prev?(L.streak||0)+1:1;L.fireDay=day}
+  function fireFor(day){
+    const L=S.lib,prev=dayKey(keyToTime(day)-D+H*3);
+    if(L.fireDay===day)return;
+    // A gap wholly covered by the current pause cannot break a live series.
+    // Count only this actual fire, never the intervening rest days; do not revive an already lost series.
+    const from=S.pause&&S.pause.from,covered=from&&L.streak>0&&day>=from&&L.fireDay<day&&L.fireDay>=dayKey(keyToTime(from)-D+H*3);
+    L.streak=L.fireDay===prev||covered?(L.streak||0)+1:1;L.fireDay=day;
+  }
   // the daily norm: a log for the fire and four leaves; every +50% over it — a spare log for the woodpile (two a day at most)
   function normCheck(){
     const L=S.lib,n=L.norm,p=readToday(),tk=today(),said=[];if(!n)return said;
