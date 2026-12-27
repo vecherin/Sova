@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='f6e01d49',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='72d56c77',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -2534,7 +2534,14 @@ ${goalPart}
     if(L.streak&&L.fireDay&&L.fireDay!==tk&&L.fireDay!==yday()&&!S.pause){if(L.streak>=2)L.outDay=tk;L.streak=0}
     Object.keys(L.log||{}).forEach(k=>{if(keyToTime(k)<now()-90*D)delete L.log[k]});
   }
-  function fireFor(day){const L=S.lib,prev=dayKey(keyToTime(day)-D+H*3);L.streak=L.fireDay===prev?(L.streak||0)+1:1;L.fireDay=day}
+  function fireFor(day){
+    const L=S.lib,prev=dayKey(keyToTime(day)-D+H*3);
+    if(L.fireDay===day)return;
+    // A gap wholly covered by the current pause cannot break a live series.
+    // Count only this actual fire, never the intervening rest days; do not revive an already lost series.
+    const from=S.pause&&S.pause.from,covered=from&&L.streak>0&&day>=from&&L.fireDay<day&&L.fireDay>=dayKey(keyToTime(from)-D+H*3);
+    L.streak=L.fireDay===prev||covered?(L.streak||0)+1:1;L.fireDay=day;
+  }
   // the daily norm: a log for the fire and four leaves; every +50% over it — a spare log for the woodpile (two a day at most)
   function normCheck(){
     const L=S.lib,n=L.norm,p=readToday(),tk=today(),said=[];if(!n)return said;
@@ -2812,7 +2819,7 @@ ${goalPart}
       if(g.due)g.due=dayKey(keyToTime(g.due)+days*D);if(g.created)g.created+=days*D;
       goalTasks(g).forEach(x=>{if(!x.done&&x.due)x.due=dayKey(keyToTime(x.due)+days*D)})});
     // the fire and the lantern wake up where they were
-    if(S.lib&&S.lib.streak&&S.lib.fireDay&&S.lib.fireDay>=dayKey(keyToTime(S.pause.from)-D))S.lib.fireDay=dayKey(now()-D);
+    if(S.lib&&S.lib.streak&&S.lib.fireDay&&S.lib.fireDay<today()&&S.lib.fireDay>=dayKey(keyToTime(S.pause.from)-D))S.lib.fireDay=dayKey(now()-D);
     S.rest=S.rest||{};S.rest[today()]=1;
     const trip=S.pause.kind==='trip';
     S.pause=null;S.afterPause=today();S.dueMoved=today(); // the first day back is light: nothing moves into today by itself
@@ -3609,12 +3616,12 @@ ${JSON.stringify(backupPack())}`}
   });
 
 
-  const releaseVersion='v62.13',seenVersion=KEY+'-news';
+  const releaseVersion='v62.14',seenVersion=KEY+'-news';
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li>Комната и дела прокручиваются вместе. Реплика совы занимает не больше двух строк.</li>
-        <li>Смахни вправо из гостиной, чтобы увидеть товары Марса, или влево, чтобы открыть цели.</li>
+        <li>В отпуске и в пуховые дни нажми на книжную полку, чтобы записать страницы или время чтения.</li>
+        <li>Если отдохнёшь несколько дней, следующая выполненная норма продолжит серию камина. Пропущенные дни не прибавятся.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};
