@@ -6624,7 +6624,7 @@ body,button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em
 &lt;path d="M193 346L233 319Q250 309 252 327L251 337L216 363Q194 374 193 346Z" fill="url(#oak5)"/&gt;
 &lt;path d="M194 347L233 321Q246 314 251 326L215 352Q201 359 194 347Z" fill="#d77b46"/&gt;
 &lt;path d="M197 346Q204 355 214 349L246 324" stroke="#ffcb80" stroke-width="2" fill="none"/&gt;
-&lt;ellipse cx="204" cy="356" rx="12" ry="11" fill="url(#oak5)"/&gt;&lt;circle cx="204" cy="356" r="5" stroke="#ac5937" fill="#f3ad5b"/&gt;
+&lt;ellipse cx="204" cy="356" rx="15.5" ry="13.5" fill="url(#oak5)"/&gt;&lt;circle cx="204" cy="356" r="6.5" stroke="#ac5937" fill="#f3ad5b"/&gt;
 &lt;/g&gt;
 &lt;/g&gt;&lt;g fill="#762739" stroke="#dc8158" stroke-width="2"&gt;
 &lt;circle cx="266" cy="298" r="5"/&gt;&lt;circle cx="309" cy="288" r="5"/&gt;&lt;circle cx="344" cy="307" r="5"/&gt;&lt;circle cx="301" cy="329" r="5"/&gt;&lt;circle cx="254" cy="343" r="5"/&gt;&lt;circle cx="337" cy="353" r="5"/&gt;&lt;/g&gt;
