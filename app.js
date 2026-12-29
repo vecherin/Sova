@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='72d56c77',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='0b8745a0',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -102,7 +102,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   const canCheck=x=>!(skippedDate(x,today())&&!x.done)&&(!counted(x)||(!S.goals.find(g=>g.id===x.goal)?.doneAt&&(
     x.done?hits(x).includes(today()):!closed()&&!S.pause&&!finished(x)&&x.planned===today()&&repeatsOn(x,today())&&!hits(x).includes(today()))));
   const repeatsOn=(x,k)=>!!x.repeat&&!repeatPaused(x)&&!finished(x)&&(x.shift?(x.shiftShared?workCalendarUI.sharedDay(k):x.shiftSchedule?workCalendarUI.state(x.shiftSchedule,k):shiftDay(k))===x.shift:(!x.days||!x.days.length||x.days.includes(new Date(keyToTime(k)).getDay())));
-  function repeatLabel(x){if(x.shift)return x.shift==='work'?'рабочие дни по графику':'выходные по графику';const d=x.days&&x.days.length?[...x.days].sort((a,b)=>WEEK_ORDER.indexOf(a)-WEEK_ORDER.indexOf(b)):null;
+  function repeatLabel(x){if(x.shift){const scope=x.shiftShared?'общий график':x.shiftSchedule?'личный график':'старый график';return (x.shift==='work'?'рабочие дни':'выходные')+' · '+scope}const d=x.days&&x.days.length?[...x.days].sort((a,b)=>WEEK_ORDER.indexOf(a)-WEEK_ORDER.indexOf(b)):null;
     if(!d||d.length===7)return 'каждый день';const k=d.join();if(k==='1,2,3,4,5')return 'по будням';if(k==='6,0')return 'по выходным';return d.map(i=>WD[i]).join(', ')}
   const letter=kind=>S.letters.find(l=>l.kind===kind&&!l.read);
   const unreadLetters=()=>S.letters.filter(l=>!l.read);
@@ -111,6 +111,8 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   let pending=[];
   function hungerLoss(a,b){let loss=0;for(let day=at(a,0);day<b;day=at(day,0,1)){[[0,8,HUNGER_NIGHT],[8,18,HUNGER_DAY],[18,24,HUNGER_EVE]].forEach(([h1,h2,r])=>{const s1=Math.max(a,day+h1*H),e1=Math.min(b,day+h2*H);if(e1>s1)loss+=r*(e1-s1)/H})}return loss}
   function tick(){
+    // Also cover a restored pre-migration backup before the first task reconciliation.
+    workCalendarUI.migrateLegacyWork();
     const t=now();if(t<S.lastTick)S.lastTick=t;
     // v59: «Пуховые дни» — while Sofia rests, hunger and every clock that could hurt the owl stand still
     if(S.pause){const dt=t-S.lastTick;S.lastFed+=dt;if(S.sick)S.sick.since+=dt}
@@ -134,7 +136,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
         if(!x.done&&x.planned&&x.planned!==tk&&x.planned!==dayKey(t+D)){S.missed.push({id:uid(),title:x.title});if(skipped&&x.planned===prev)tails.push(x.id);x.planned=null}
       });
       S.tails=gap===1&&tails.length?{day:tk,ids:tails}:null;
-      S.today={energy:null,minimal:false,plan:null};S.lightsOff=false;
+      S.today={energy:null,minimal:false,plan:null}; // Keep the manually chosen garland state across midnight.
       S.letters=S.letters.filter(l=>(l.kind==='week'||l.kind==='mars')&&!l.read);
       if(S.rest)Object.keys(S.rest).forEach(k=>{if(keyToTime(k)<t-14*D)delete S.rest[k]});
       S.day=tk;
@@ -974,6 +976,22 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
     const shared=()=>S.lists.find(l=>l.workSchedule&&l.name.trim().toLocaleLowerCase('ru-RU')==='работа')?.workSchedule
       ||S.lists.find(l=>l.workSchedule)?.workSchedule;
     const sharedDay=k=>{const schedule=shared();return schedule?state(schedule,k):null};
+    // One-time migration: the old global shift rule in the actual Work list
+    // follows the explicitly configured common manual calendar, not a stale global cycle.
+    // Individual task schedules, weekday rules, other lists and completed occurrences stay untouched.
+    function migrateLegacyWork(){
+      if(S.workLinkMigration===1)return;
+      S.workLinkMigration=1;
+      const lists=S.lists.filter(l=>typeof l.name==='string'&&l.name.trim().toLocaleLowerCase('ru-RU')==='работа');
+      if(lists.length!==1||!pair(S.shift)||!valid(S.shift.start))return;
+      const list=lists[0],cfg=list.workSchedule;
+      if(cfg?.mode!=='custom'||!Array.isArray(cfg.dates)||!cfg.dates.some(valid)||shared()!==cfg)return;
+      for(const x of S.tasks){
+        if(!x.repeat||x.list!==list.id||x.shift!=='work'||x.shiftShared!==undefined||x.shiftSchedule!==undefined||finished(x))continue;
+        x.shiftShared=true;
+        if(!x.done&&valid(x.planned)&&state(cfg,x.planned)!=='work')x.planned=null;
+      }
+    }
     const forTask=d=>E.shiftDraft||d.shiftSchedule||(d.shift?S.shift:null)||null;
     const dayName={work:'Рабочий день',off:'Выходной',before:'До начала графика'};
     function summary(l){
@@ -1203,7 +1221,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
         else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus()}
       }
     });
-    return {renderCard,state,shared,sharedDay,forTask,name,compact,openTask:day=>open(forTask(E.draft)||{},null,day)};
+    return {renderCard,state,shared,sharedDay,migrateLegacyWork,forTask,name,compact,openTask:day=>open(forTask(E.draft)||{},null,day)};
   })();
 
   /* ---------- editor ---------- */
@@ -1269,7 +1287,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
         <div class="wdays" role="group" aria-label="Дни недели">${WEEK_ORDER.map(i=>`<button class="wd" type="button" data-ed="repday" data-v="${i}" aria-pressed="${d.repeat&&!d.shift&&ds.includes(i)}">${WD[i]}</button>`).join('')}</div>
         ${shared?`<button class="po" type="button" data-ed="shiftshared" aria-pressed="${!!d.shiftShared}"><span>По моему графику</span><small>В рабочие смены</small></button>`
           :'<p class="gmeta">Чтобы повторять дело в смены, настрой общий график один раз в «Списки → Работа → Рабочий график».</p>'}
-        ${schedule?`<details class="work-personal"><summary>Личный график дела${d.shift&&!d.shiftShared?' · используется':''}</summary>
+        ${schedule?`<details class="work-personal"><summary>Личный график дела${d.shift&&!d.shiftShared?(d.shiftSchedule?' · используется':' · старый цикл используется') : ''}</summary>
           <p class="gmeta">${workCalendarUI.name(schedule)} · <button class="link" type="button" data-ed="shiftedit">Изменить</button></p>
           ${schedule.mode==='custom'?workCalendarUI.compact(schedule):''}
           <label class="po"><span>Когда повторять</span><select data-personal-shift aria-label="Смены по личному графику">
@@ -3369,7 +3387,7 @@ ${goalPart}
     if(!L)return {days:0,stock:0,ready:false,lit:false,canThrow:false,note:'Задай норму чтения.'};
     const lit=L.fireDay===today(),ready=!lit&&L.ready===today(),stock=L.logs||0;
     return {days:L.streak||0,stock,ready,lit,canThrow:!lit&&(ready||stock>0),
-      note:lit?'Камин уже горит сегодня.':ready?'Полено за сегодняшнюю норму готово.':stock?'Одно полено из запаса поддержит серию.':L.norm?`До нормы чтения ${pg(Math.max(0,L.norm-readToday()))}.`:'Задай норму на день — камин будет гореть в дни чтения.'};
+      note:lit?(hourOf(now())>=CLOSE||hourOf(now())<6?'Норма уже выполнена. Ночью камин тлеет.':'Камин уже горит сегодня.'):ready?'Полено за сегодняшнюю норму готово.':stock?'Одно полено из запаса поддержит серию.':L.norm?`До нормы чтения ${pg(Math.max(0,L.norm-readToday()))}.`:'Задай норму на день — камин будет гореть в дни чтения.'};
   }
   function hearthMenuThrow(){
     const L=S.lib,m=hearthMenuState();if(!libOn()||!m.canThrow)return false;
@@ -3405,6 +3423,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
         if(available()&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();
       },
       dismissCare(){if(!$('care').hidden)closeCare()},
+      get awayText(){return S.pause?.kind==='trip'?TRIP_CARDS[0]:''},
       get taskStreak(){return S.streak||0},
       get taskStreakState(){return lanternState()},
       get taskStreakLabel(){return 'Серия дел: '+cnt(S.streak||0,'день','дня','дней')+'. Нажми, чтобы узнать подробнее.'},
@@ -3428,6 +3447,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
           $('say').textContent='Уууух, наигралась!';
         yarnSceneReply=null;
       },
+      get sleepLighting(){const h=hourOf(now());return h>=CLOSE||h<6},
       get dark(){return !!S.lightsOff},
       get season(){return xmasOn(now())},
       get ornaments(){return treeOn()},
@@ -3437,8 +3457,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
         if(!save()){S.lightsOff=prev;return}
         $('scene').dataset.lights=S.lightsOff?'0':'1';
         // Same four replies as the original data-act="lights" interaction.
-        const sl=status().mood==='sleep';
-        $('say').textContent=S.lightsOff?(sl?'М-м… Спасибо. В темноте спится слаще.':'Гирлянда погасла. Нажми на неё ещё раз — зажжётся.'):(sl?'Ой… Кто зажёг свет? Я же сплю.':'Гирлянда горит. Так уютнее!');
+        $('say').textContent=this.sleepLighting?(S.lightsOff?'Утром оставлю гирлянду выключенной.':'Утром снова зажгу гирлянду.'):S.lightsOff?'Гирлянда погасла. Нажми на неё ещё раз — зажжётся.':'Гирлянда горит. Так уютнее!';
         window.SovaHome?.refresh?.();
       },
       tree(){openTree()},
@@ -3616,12 +3635,13 @@ ${JSON.stringify(backupPack())}`}
   });
 
 
-  const releaseVersion='v62.14',seenVersion=KEY+'-news';
+  const releaseVersion='v62.15',seenVersion=KEY+'-news';
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li>В отпуске и в пуховые дни нажми на книжную полку, чтобы записать страницы или время чтения.</li>
-        <li>Если отдохнёшь несколько дней, следующая выполненная норма продолжит серию камина. Пропущенные дни не прибавятся.</li>
+        <li>Ночью с 23:00 до 06:00 гостиная темнее: камин тлеет, огоньки гаснут.</li>
+        <li>Кресло исправлено. В отпуске нажми на конверт под креслом, чтобы прочитать письмо Совы.</li>
+        <li>Рабочие повторы с общим календарём больше не появляются в дни отдыха.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};

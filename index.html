@@ -653,6 +653,7 @@ button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7
 #fireMenu{box-sizing:border-box;width:min(88vw,320px);max-width:320px;max-height:92%;margin:auto;border:1px solid #d59a61;border-radius:22px;padding:18px 16px 16px;background:#fff2d6;color:#482925;text-align:center;box-shadow:0 12px 36px #160c17a0;overflow:auto}
 #fireMenu::backdrop{background:#160c175e}
 #fireMenu h2{margin:0 44px 12px;font:normal 23px Georgia,serif}
+#awayLetter{width:min(310px,calc(100% - 24px));max-height:calc(100% - 12px);overflow:auto;box-sizing:border-box;padding:16px 18px;background:#fff2dc;color:#412d23;border:2px solid #88633e;border-radius:16px}#awayLetter::backdrop{background:#211b1fcc}#awayLetter h2{margin:0;font:700 19px/1.2 system-ui}#awayText{margin:10px 0;font:16px/1.45 system-ui}#awayClose{min-height:44px;background:#493222;color:white;padding:0 20px;border-radius:10px}#awayNote[aria-hidden=false]{cursor:pointer}
 #fireMenuClose{position:absolute;right:5px;top:3px;min-width:44px;min-height:44px;padding:0;font:28px/1 sans-serif;color:#815032}
 .fireMenuStats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fireMenuStats div{border-radius:13px;background:#eeddbd;padding:10px 3px}
@@ -700,6 +701,18 @@ body{font-family:Nunito,sans-serif;overflow:hidden}h1{font-family:Lora,serif}
 @media(max-height:520px){#win{padding:5px;flex-direction:row;align-items:end}#info{width:180px;padding:5px}#info button{min-height:40px;font-size:14px}#note{font-size:12px;margin:2px}}
 @media(prefers-reduced-motion:reduce){#garden{transition:none}}
 #strand.off .roomGlow{opacity:0}#strand.off .roomBulb{fill:#827668}#strand,#fir{cursor:pointer}
+/* Sleep lighting is presentation only. The day, rewards and book timer keep their own clocks. */
+#nightShade{pointer-events:none;opacity:0;transition:opacity .55s ease}
+#stage.sleepLighting #nightShade{opacity:.64}
+#stage.sleepLighting #strand .roomGlow{opacity:0!important}
+#stage.sleepLighting #strand .roomBulb{fill:#827668!important}
+#stage.sleepLighting :is(.flame,#sparks,#fireLight,#roomFireFlash){display:none!important}
+#stage.sleepLighting #hearthGroup > ellipse[fill="url(#halo)"]{opacity:.11}
+#stage.sleepLighting #fir :is(.xmas-lights,.gg,.gh,.litDot,.xo circle[fill="url(#halo)"]){visibility:hidden!important;animation:none!important}
+#stage.sleepLighting #fir .gb{fill:#63736d!important;animation:none!important}
+#stage.sleepLighting #fir .xmas-star{fill:#9d8650!important}
+#stage.sleepLighting #floorLantern :is(.halo,.core,.lit,.spark){opacity:0!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){#nightShade{transition:none}}
 #stage{touch-action:pan-y;top:calc(58px + env(safe-area-inset-top));height:calc(100% - 146px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 main&gt;header{padding:5px 8px}main&gt;header button{font-size:12px;padding:0 9px;white-space:nowrap}
 #fir.blink :is(.gg,.gh),#fir.chase :is(.gg,.gh){animation:twinkle 2s infinite alternate}
@@ -850,14 +863,21 @@ body,button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em
 &lt;path d="M201 395L239 367Q252 360 276 364L371 378Q385 380 379 399L340 428L197 417Z" fill="url(#velvet5)"/&gt;
 &lt;path d="M197 398Q204 390 229 394L329 407Q346 410 343 427Q342 440 325 439L212 424Q193 422 197 398Z" fill="url(#seat)"/&gt;
 &lt;path d="M203 402Q208 398 222 400L330 413Q338 415 337 421" fill="none" stroke="#efa078" stroke-width="2"/&gt;
-&lt;path d="M202 414V350L243 327V383L220 414Z" fill="#8a3836"/&gt;
-&lt;path d="M195 348L235 320Q254 316 252 334L213 364Q188 368 195 348Z" fill="url(#oak5)"/&gt;
+&lt;g id="farArm"&gt;
+&lt;path d="M203 411L238 389L239 331L204 354Z" fill="#743134"/&gt;
+&lt;path d="M209 400L232 385V344L209 360Z" stroke="#b65c42" stroke-width="2" fill="#893735"/&gt;
+&lt;path d="M194 351Q204 340 217 355L216 402Q210 417 194 405Z" fill="url(#velvet5)"/&gt;
+&lt;path d="M193 346L233 319Q250 309 252 327L251 337L216 363Q194 374 193 346Z" fill="url(#oak5)"/&gt;
+&lt;path d="M194 347L233 321Q246 314 251 326L215 352Q201 359 194 347Z" fill="#d77b46"/&gt;
+&lt;path d="M197 346Q204 355 214 349L246 324" stroke="#ffcb80" stroke-width="2" fill="none"/&gt;
+&lt;ellipse cx="204" cy="356" rx="16.5" ry="14.5" fill="url(#oak5)"/&gt;&lt;circle cx="204" cy="356" r="7" stroke="#ac5937" fill="#f3ad5b"/&gt;
+&lt;/g&gt;
 &lt;/g&gt;&lt;g fill="#762739" stroke="#dc8158" stroke-width="2"&gt;
 &lt;circle cx="266" cy="298" r="5"/&gt;&lt;circle cx="309" cy="288" r="5"/&gt;&lt;circle cx="344" cy="307" r="5"/&gt;&lt;circle cx="301" cy="329" r="5"/&gt;&lt;circle cx="254" cy="343" r="5"/&gt;&lt;circle cx="337" cy="353" r="5"/&gt;&lt;/g&gt;
 &lt;/g&gt;
 &lt;ellipse id="birdShadow" fill="url(#shadow)" rx="93" ry="18"/&gt;
 &lt;defs&gt;&lt;radialGradient id="oA-body" cx="38%" cy="28%" r="80%"&gt;&lt;stop offset="0" style="stop-color:color-mix(in srgb,var(--owl) 78%,#fff)"/&gt;&lt;stop offset=".55" style="stop-color:var(--owl)"/&gt;&lt;stop offset="1" style="stop-color:var(--owl-dark)"/&gt;&lt;/radialGradient&gt;&lt;radialGradient id="oA-belly" cx="50%" cy="35%" r="70%"&gt;&lt;stop offset="0" style="stop-color:color-mix(in srgb,var(--belly) 70%,#fff)"/&gt;&lt;stop offset="1" style="stop-color:var(--belly)"/&gt;&lt;/radialGradient&gt;&lt;radialGradient id="oA-disc" cx="50%" cy="40%" r="65%"&gt;&lt;stop offset="0" style="stop-color:color-mix(in srgb,var(--face) 60%,#fff)"/&gt;&lt;stop offset="1" style="stop-color:var(--face)"/&gt;&lt;/radialGradient&gt;&lt;linearGradient id="oA-wing" x1="0" y1="0" x2="0" y2="1"&gt;&lt;stop offset="0" style="stop-color:var(--owl)"/&gt;&lt;stop offset="1" style="stop-color:var(--owl-dark)"/&gt;&lt;/linearGradient&gt;&lt;/defs&gt;
-&lt;g id="awayNote" opacity="0" pointer-events="none" transform="translate(204 515) rotate(-8)"&gt;&lt;rect width="59" height="38" rx="4" fill="#e1ae6d" stroke="#674231" stroke-width="2"/&gt;&lt;rect x="3" y="3" width="53" height="32" rx="3" fill="#f3d09d"/&gt;&lt;path d="M5 7l24 17L54 7" fill="none" stroke="#9e6842" stroke-width="2"/&gt;&lt;path d="M29 22q-9-6-4-10l4 2 4-2q5 4-4 10" fill="#b86553"/&gt;&lt;/g&gt;
+&lt;g id="awayNote" role="button" aria-label="Прочитать письмо Совы" aria-hidden="true" tabindex="-1" opacity="0" pointer-events="none" transform="translate(204 515) rotate(-8)"&gt;&lt;rect x="-20" y="-25" width="100" height="90" fill="transparent"/&gt;&lt;rect width="59" height="38" rx="4" fill="#e1ae6d" stroke="#674231" stroke-width="2"/&gt;&lt;rect x="3" y="3" width="53" height="32" rx="3" fill="#f3d09d"/&gt;&lt;path d="M5 7l24 17L54 7" fill="none" stroke="#9e6842" stroke-width="2"/&gt;&lt;path d="M29 22q-9-6-4-10l4 2 4-2q5 4-4 10" fill="#b86553"/&gt;&lt;/g&gt;
 &lt;g id="roomYarn" tabindex="0" style="display:none" data-act="yarn" role="button" aria-label="Клубок — поиграть с совой"&gt;&lt;circle id="yarnHomeHit" cx="300" cy="609" r="29" fill="transparent"/&gt;&lt;ellipse id="yarnShadow" cx="300" cy="631" rx="19" ry="4" fill="#37252c" opacity=".28" pointer-events="none"/&gt;&lt;path id="yarnLoose" d="" stroke="#d9a79a" stroke-width="2.3" fill="none" stroke-linecap="round" opacity="0" pointer-events="none"/&gt;&lt;g id="yarnTravel" transform="translate(300 609) scale(1.75 1.75) "&gt;&lt;g id="yarnSpin"&gt;&lt;g class="yarn-ball"&gt;&lt;circle r="14" fill="#D9A79A"/&gt;&lt;circle r="13.2" fill="none" stroke="#bf8577" stroke-width=".8" opacity=".7"/&gt;&lt;path d="M-12 -5 q12 8 24 0 M-13 4 q13 8 26 0 M-5 -13 q8 13 3 26 M5 -13 q-7 12 -2 26" stroke="#BE8577" stroke-width="1.5" fill="none"/&gt;&lt;path d="M-8 -9Q-3 -13 3 -12" stroke="#f1c5b5" fill="none" stroke-linecap="round" opacity=".65"/&gt;&lt;path class="yarn-end" d="M10 9 q8 3 10 9" stroke="#D9A79A" stroke-width="1.6" fill="none" stroke-linecap="round"/&gt;&lt;/g&gt;&lt;/g&gt;&lt;circle r="14" fill="transparent"/&gt;&lt;/g&gt;&lt;/g&gt;
 &lt;g id="rockOwl"&gt;&lt;g id="bird"&gt;
 &lt;g id="lifeCheer"&gt;&lt;g id="lifeReact"&gt;&lt;g id="lifeBob"&gt;&lt;g id="body"&gt;
@@ -981,6 +1001,7 @@ body,button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em
 &lt;div id="dock"&gt;
 &lt;div id="clock" hidden&gt;&lt;div&gt;&lt;small id="status"&gt;Читаем&lt;/small&gt;&lt;div role="timer" id="timer"&gt;00:00&lt;/div&gt;&lt;/div&gt;&lt;button class="primary" id="toggle"&gt;Пауза&lt;/button&gt;&lt;button class="secondary" id="reset"&gt;Завершить&lt;/button&gt;&lt;button type="button" class="secondary" id="fireSound" aria-pressed="false"&gt;Камин · выключен&lt;/button&gt;&lt;/div&gt;
 &lt;/div&gt;
+&lt;dialog id="awayLetter" aria-labelledby="awayTitle"&gt;&lt;h2 id="awayTitle"&gt;Письмо от Совы&lt;/h2&gt;&lt;p id="awayText"&gt;&lt;/p&gt;&lt;button id="awayClose" type="button" autofocus&gt;Закрыть&lt;/button&gt;&lt;/dialog&gt;
 &lt;dialog id="fireMenu" aria-labelledby="fireMenuTitle"&gt;
  &lt;button id="fireMenuClose" aria-label="Закрыть"&gt;×&lt;/button&gt;
  &lt;h2 id="fireMenuTitle"&gt;Камин&lt;/h2&gt;
@@ -1003,6 +1024,10 @@ function showFireMenu(){
  $('fireMenuNote').textContent=m.note;$('fireMenuThrow').disabled=!m.canThrow;
  bridge.dismissCare?.();fireCard.showModal();$('fireMenuClose').focus();
 }
+const env=$('awayNote'),awayLetter=$('awayLetter');
+function readAway(){if(!bridge.active||bridge.mood!=='trip'||awayLetter.open)return;bridge.dismissCare?.();$('awayText').textContent=bridge.awayText;awayLetter.showModal();$('awayClose').focus()}
+env.onclick=readAway;env.onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();readAway()}};
+$('awayClose').onclick=()=&gt;awayLetter.close();awayLetter.onclose=()=&gt;{if(bridge.mood==='trip')env.focus()};
 bridge.showFireMenu=showFireMenu;
 fireHit.setAttribute('tabindex','0');fireHit.onclick=showFireMenu;
 fireHit.onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();showFireMenu()}};
@@ -1062,9 +1087,11 @@ function refreshRoom(){
  refreshMantleJar()
  const taskLantern=$('floorLantern'),n=bridge.taskStreak||0;taskLantern.style.display=bridge.inline?'':'none';
  taskLantern.dataset.state=bridge.taskStreakState||'off';const tagNum=$('floorStreak'),digits=String(n).length;tagNum.textContent=n;tagNum.setAttribute('font-size',digits&lt;=3?'15':digits===4?'12.5':'11');if(digits&gt;=4)tagNum.setAttribute('textLength','29');else tagNum.removeAttribute('textLength');tagNum.setAttribute('lengthAdjust','spacingAndGlyphs');taskLantern.setAttribute('aria-label',bridge.taskStreakLabel||'Серия дел. Нажми, чтобы узнать подробнее.')
- const strand=$('strand'),fir=$('fir')
+ const strand=$('strand'),fir=$('fir'),stageEl=$('stage')
+ stageEl.classList.toggle('sleepLighting',!!bridge.sleepLighting)
  strand?.classList.toggle('off',!!bridge.dark)
  strand?.setAttribute('aria-pressed',String(!bridge.dark))
+ strand?.setAttribute('aria-label',bridge.sleepLighting?'Гирлянда ночью выключена. Настройка света на утро':'Гирлянда: включить или выключить')
  fir.style.display=bridge.season?'':'none'
  if(!bridge.season)return
  const toys=bridge.ornaments
@@ -1342,6 +1369,7 @@ function frame(){
  const mood=bridge.mood||'ok',nap=mood==='sleep'&amp;&amp;!reading&amp;&amp;!book,away=mood==='trip'
  if(mood!==oldMood){
    oldMood=mood;moodSince=t;bird.dataset.mood=mood
+   env.style.pointerEvents=away?'all':'none';env.setAttribute('tabindex',away?'0':'-1');env.setAttribute('aria-hidden',String(!away));if(!away&amp;&amp;awayLetter.open)awayLetter.close();
    if(bridge.inline){bird.setAttribute('tabindex',away?'-1':'0');bird.setAttribute('aria-hidden',String(away));bird.style.pointerEvents=away?'none':''}
  }
  const action=t-expression.start&lt;expression.duration?expression.kind:''
@@ -1520,7 +1548,7 @@ function frame(){
  op('turnPage',pageLift*8)
  tr('hand',rot(30*pageLift,169,132))
  const fire=reduce?0:t
- if(bridge.fire==='lit'){flames.forEach((f,i)=&gt;tr(f,move(0,0,1+.09*sin(7*fire+i),.98+.086*sin(fire*8.2+i)+.06*sin(5*fire+i*4))+rot(5*sin(fire*4+i))))
+ if(bridge.fire==='lit'&amp;&amp;!bridge.sleepLighting){flames.forEach((f,i)=&gt;tr(f,move(0,0,1+.09*sin(7*fire+i),.98+.086*sin(fire*8.2+i)+.06*sin(5*fire+i*4))+rot(5*sin(fire*4+i))))
  op('fireLight',.71+.065*sin(fire*8.2)+.056*sin(fire*11))
  sparks.forEach((n,i)=&gt;{const h=((fire*.5+i*.38)%1);tr(n,move(87+26*sin(4*h+i*3),395-99*h));op(n,sin(h*pi))})}
  if(!reduce){
@@ -1538,6 +1566,7 @@ bridge.wake=wake
 // with a log copied from the modern room's own basket; no persistent flags.
 function showFireFlight(flight){
  if(!flight)return;
+ if(bridge.sleepLighting){all('.flame,#sparks,#fireLight').forEach(n=&gt;n.style.display='');return}
  if(motion.matches){all('.flame,#sparks,#fireLight').forEach(n=&gt;n.style.display='');return}
  all('.flame,#sparks,#fireLight').forEach(n=&gt;n.style.display='none');
  const ns='http://www.w3.org/2000/svg',g=$('hearthGroup'),log=document.createElementNS(ns,'g'),flash=document.createElementNS(ns,'ellipse');
@@ -1558,6 +1587,9 @@ bridge.animateFireLog=flight=&gt;{
  $('firewood').setAttribute('aria-label',bridge.logs?'Поленница: поленьев '+bridge.logs:'Поленница пуста');
  showFireFlight(flight);interactionWake();
 }
+// One inexpensive SVG shade, no full-frame filter on the animated room.
+// Night hides lights without modifying their stored manual state. The shade cannot intercept a touch.
+$('camera').insertAdjacentHTML('beforeend','&lt;rect id="nightShade" x="-1500" y="-1500" width="3600" height="3600" fill="#14182b" aria-hidden="true"/&gt;')
 syncMotion();showFireFlight(flight)
 &lt;/script&gt;&lt;template id="green"&gt;&lt;style&gt;*{box-sizing:border-box}:host{margin:0;color:#3e3022;font:16px Nunito,sans-serif;background:#263f39}main{max-width:660px;margin:auto;min-height:100dvh;position:relative;isolation:isolate;box-shadow:0 0 70px #112822}
 #glass{position:absolute;inset:0;margin:auto;max-width:660px;z-index:-1;background:linear-gradient(#90babe,#ffebc2 57%,#c6ded4);overflow:hidden}
