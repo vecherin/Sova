@@ -194,13 +194,13 @@ python3 tests/compare.py runs/base runs/new      # 0 отличий = повед
 
 Шкаф и таймер остаются доступны. Если новая норма выполнена после перерыва, целиком покрытого отпуском или пуховыми днями, серия камина получает один день без сброса. Отдых сам по себе не даёт дней. При выходе из паузы уже зажжённый сегодня камин не переводится на вчера. Схема данных и правила задач прежние.
 
-## v62.15-night-test · Кандидат, не релиз
+## v62.15 · Ночной режим и письмо
 
-По уточнению Ильи гостиную приглушаем 23:00–06:00 по времени сна совы (ночное небо по-прежнему определяется сезоном). Тлеющие угли вместо видимого пламени; огни ёлки и фонарика отключены только в рисунке, звезда без ореола. Настенная гирлянда тоже гаснет ночью, но сохраняет ручной выбор через полночь и восстанавливает его утром. Дальний подлокотник кресла перерисован в том же объёме и перспективе, что ближний, особенно для пустого кресла на отпуске. Утром обычный огонь и выбранная подсветка ёлки возвращаются. Норма, серии, журнал чтения, таймер, запас поленьев, отпуск, задачи и сохранения не меняются. Тестируется отдельная сборка.
+По уточнению Ильи гостиную приглушаем 23:00–06:00 по времени сна совы (ночное небо по-прежнему определяется сезоном). Тлеющие угли вместо видимого пламени; огни ёлки и фонарика отключены только в рисунке, звезда без ореола. Настенная гирлянда тоже гаснет ночью, но сохраняет ручной выбор через полночь и восстанавливает его утром. Дальний подлокотник кресла перерисован в том же объёме и перспективе, что ближний, особенно для пустого кресла на отпуске. Утром обычный огонь и выбранная подсветка ёлки возвращаются. Норма, серии, журнал чтения, таймер, запас поленьев, отпуск, задачи и сохранения не меняются. Письмо под креслом открывается нажатием, в том числе офлайн.
 
-### v62.15-night-test · Проверка устаревших повторов
+### v62.15 · Проверка устаревших повторов
 
-При первом запуске после обновления повторы «рабочие дни» из единственного списка Работа с ручным общим календарём и старым глобальным циклом (без shiftShared и shiftSchedule) связываются с общим календарём. Шаблон и история сохраняются, только ошибочная запланированная дата снимается. Личный график дела, будни, выходные, другие списки и выполненные отметки сохраняются. Метки уточнены: общий / личный / старый график. Изменения тестовые.
+При первом запуске после обновления повторы «рабочие дни» из единственного списка Работа с ручным общим календарём и старым глобальным циклом (без shiftShared и shiftSchedule) связываются с общим календарём. Шаблон и история сохраняются, только ошибочная запланированная дата снимается. Личный график дела, будни, выходные, другие списки и выполненные отметки сохраняются. Метки уточнены: общий / личный / старый график. Миграция выполняется один раз при обновлении.
 
 =====FILE: build.py
 """Build the Sova app from src/.
@@ -245,7 +245,7 @@ def parts(pattern):
 css = '\n'.join(read(f).rstrip() + '\n' for f in parts('css/*.css'))
 open(os.path.join(OUT, 'styles.css'), 'w', encoding='utf8').write(css)
 
-VERSION = os.environ.get('VERSION', 'v62.15-night-test')
+VERSION = os.environ.get('VERSION', 'v62.15')
 # scripts: early scripts run on their own, the app shares one closure
 early = '\n'.join(read(f) for f in parts('js/early/*.js'))
 app = '\n'.join(read(f).rstrip() + '\n' for f in parts('js/app/*.js'))
@@ -5740,8 +5740,9 @@ ${JSON.stringify(backupPack())}`}
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li>В отпуске и в пуховые дни нажми на книжную полку, чтобы записать страницы или время чтения.</li>
-        <li>Если отдохнёшь несколько дней, следующая выполненная норма продолжит серию камина. Пропущенные дни не прибавятся.</li>
+        <li>Ночью с 23:00 до 06:00 гостиная темнее: камин тлеет, огоньки гаснут.</li>
+        <li>Кресло исправлено. В отпуске нажми на конверт под креслом, чтобы прочитать письмо Совы.</li>
+        <li>Рабочие повторы с общим календарём больше не появляются в дни отдыха.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};
@@ -10402,7 +10403,7 @@ with sync_playwright() as pw:
   c=b.new_context(viewport={'width':w,'height':844},has_touch=True,is_mobile=True,reduced_motion='reduce',locale='ru',timezone_id='Europe/Moscow')
   p=c.new_page();p.set_default_timeout(12000);errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
   p.clock.install(time=T(27,22,59));p.goto(u);p.wait_for_function("!!localStorage['sova-sofia-v1']");p.evaluate('navigator.serviceWorker.ready')
-  p.evaluate("""([on,trip])=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,laterSeen:d,hunger:80,pantry:{fish:2},lightsOff:!on,xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},lib:{key:1,norm:30,books:[{id:'sample',title:'Тестовая книга',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{[d]:30},logs:2,paidDay:d,fireDay:d,streak:2,free:true}});s.tasks=Array.from({length:3},(_,i)=>({id:'trial'+i,title:'Проверочное дело '+(i+1),list:'inbox',steps:[],done:false,created:n,planned:trip?null:d}));if(trip)s.pause={kind:'trip',since:n-86400000,from:'2026-12-26',until:null}; localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.15-night-test'}""",[on,trip]);p.reload()
+  p.evaluate("""([on,trip])=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,laterSeen:d,hunger:80,pantry:{fish:2},lightsOff:!on,xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},lib:{key:1,norm:30,books:[{id:'sample',title:'Тестовая книга',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{[d]:30},logs:2,paidDay:d,fireDay:d,streak:2,free:true}});s.tasks=Array.from({length:3},(_,i)=>({id:'trial'+i,title:'Проверочное дело '+(i+1),list:'inbox',steps:[],done:false,created:n,planned:trip?null:d}));if(trip)s.pause={kind:'trip',since:n-86400000,from:'2026-12-26',until:null}; localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.15'}""",[on,trip]);p.reload()
   def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
   f=p.frame_locator('#homeRoom')
   def view(label,night,flame,snap=False):
@@ -10806,7 +10807,7 @@ with sync_playwright() as pw:
   deploy(old if mode=='upgrade' else new)
   c=b.new_context(viewport={'width':w,'height':844},has_touch=True,is_mobile=True,reduced_motion='reduce',locale='ru',timezone_id='Europe/Moscow');p=c.new_page();p.set_default_timeout(12000);errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
   p.clock.install(time=T(26,12) if mode=='upgrade' else T(28,0,17));p.goto(u);p.evaluate("navigator.serviceWorker.ready");p.wait_for_function("navigator.serviceWorker.controller!==null")
-  p.evaluate("""([v,dates,mode])=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;const graph={mode:'custom',dates},cycle={mode:'cycle',start:'2026-12-24',on:2,off:2};Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,hunger:80,pantry:{fish:2},shift:cycle,lists:[{id:'work',name:'Работа',workSchedule:graph},{id:'other',name:'Другие'}],rest:{},goals:[]});delete s.workLinkMigration;if(mode==='pause')s.pause={kind:'trip',since:n,from:d,until:null};const task=(id,rule)=>({id,title:'Проверка '+id,list:'work',steps:[],done:false,repeat:true,planned:null,created:n,...rule});s.tasks=[...['legacy-a','legacy-b','legacy-c'].map(id=>task(id,{shift:'work',planned:mode==='upgrade'?null:d})),task('personal',{shift:'work',shiftSchedule:cycle}),task('weekday',{days:[1,2,3,4,5]}),task('daily',{}),task('shared',{shift:'work',shiftShared:true}),task('other',{list:'other',shift:'work'}),task('old-off',{shift:'off'}),task('manual',{repeat:false,planned:d}),task('paused',{repeatPaused:true,shift:'work'}),task('history',{shift:'work',done:true,doneAt:n,planned:d})];s.wins=[{id:'known',title:'Прежняя отметка',at:n}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']=v}""",['v62.14' if mode=='upgrade' else 'v62.15-night-test',DATES,mode]);p.reload()
+  p.evaluate("""([v,dates,mode])=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;const graph={mode:'custom',dates},cycle={mode:'cycle',start:'2026-12-24',on:2,off:2};Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,hunger:80,pantry:{fish:2},shift:cycle,lists:[{id:'work',name:'Работа',workSchedule:graph},{id:'other',name:'Другие'}],rest:{},goals:[]});delete s.workLinkMigration;if(mode==='pause')s.pause={kind:'trip',since:n,from:d,until:null};const task=(id,rule)=>({id,title:'Проверка '+id,list:'work',steps:[],done:false,repeat:true,planned:null,created:n,...rule});s.tasks=[...['legacy-a','legacy-b','legacy-c'].map(id=>task(id,{shift:'work',planned:mode==='upgrade'?null:d})),task('personal',{shift:'work',shiftSchedule:cycle}),task('weekday',{days:[1,2,3,4,5]}),task('daily',{}),task('shared',{shift:'work',shiftShared:true}),task('other',{list:'other',shift:'work'}),task('old-off',{shift:'off'}),task('manual',{repeat:false,planned:d}),task('paused',{repeatPaused:true,shift:'work'}),task('history',{shift:'work',done:true,doneAt:n,planned:d})];s.wins=[{id:'known',title:'Прежняя отметка',at:n}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']=v}""",['v62.14' if mode=='upgrade' else 'v62.15',DATES,mode]);p.reload()
   def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
   def task(i,s=None):return next(x for x in (state() if s is None else s)['tasks'] if x['id']==i)
   def visible(i):return p.locator('#todayBody li[data-id='+i+']').is_visible()

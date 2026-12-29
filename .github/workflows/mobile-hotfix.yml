@@ -2,7 +2,7 @@ name: Sova mobile hotfix
 on:
   push:
     branches:
-      - release/v62.14-src-candidate
+      - release/v62.15-src-candidate
 permissions:
   contents: read
 jobs:
@@ -20,16 +20,20 @@ jobs:
       - name: Rebuild and compare every shipped file
         run: |
           python build.py sofia
-          mkdir -p dist/old /tmp/sova14-pages
-          git archive 685f269f25f1ebaee741210c3a4c72d316e09b68 | tar -x -C dist/old
-          git archive origin/release/v62.14-candidate | tar -x -C /tmp/sova14-pages
-          diff -qr --exclude=.nojekyll --exclude=README.md dist/sofia /tmp/sova14-pages
+          mkdir -p dist/old /tmp/sova15-pages
+          git archive 9f60423f901366424f1e2a65b8cf5b6770c68fb7 | tar -x -C dist/old
+          git archive origin/release/v62.15-candidate | tar -x -C /tmp/sova15-pages
+          diff -qr --exclude=.nojekyll --exclude=README.md dist/sofia /tmp/sova15-pages
           node --check dist/sofia/app.js
           node --check dist/sofia/sw.js
       - run: |
           pip install playwright==1.51.0
           python -m playwright install --only-shell chromium
       - name: Real touch, shopping, offline upgrade and rollback on three phone sizes
-        run: OLD_VERSION=v62.13 NEW_VERSION=v62.14 python -u tests/mobile-hotfix-13.py
+        run: OLD_VERSION=v62.14 NEW_VERSION=v62.15 python -u tests/mobile-hotfix-13.py
       - name: Reading in both pause modes across rest days and return
-        run: python -u tests/vacation-reading.py
+        run: TEST_VERSION=v62.15 python -u tests/vacation-reading.py
+      - name: Night lighting and work schedule migration
+        run: |
+          python -u tests/sleep-lighting.py
+          python -u tests/work-link-migration.py
