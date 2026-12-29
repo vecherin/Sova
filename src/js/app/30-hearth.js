@@ -135,6 +135,7 @@ get mood(){return $('scene').dataset.mood||'ok'},
         if(available()&&pane===0&&!tourOn&&!S.gone&&S.pause?.kind!=='trip')pokeOwlForCare();
       },
       dismissCare(){if(!$('care').hidden)closeCare()},
+      get awayText(){return S.pause?.kind==='trip'?TRIP_CARDS[0]:''},
       get taskStreak(){return S.streak||0},
       get taskStreakState(){return lanternState()},
       get taskStreakLabel(){return 'Серия дел: '+cnt(S.streak||0,'день','дня','дней')+'. Нажми, чтобы узнать подробнее.'},

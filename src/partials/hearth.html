@@ -190,6 +190,7 @@ button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7
 #fireMenu{box-sizing:border-box;width:min(88vw,320px);max-width:320px;max-height:92%;margin:auto;border:1px solid #d59a61;border-radius:22px;padding:18px 16px 16px;background:#fff2d6;color:#482925;text-align:center;box-shadow:0 12px 36px #160c17a0;overflow:auto}
 #fireMenu::backdrop{background:#160c175e}
 #fireMenu h2{margin:0 44px 12px;font:normal 23px Georgia,serif}
+#awayLetter{width:min(310px,calc(100% - 24px));max-height:calc(100% - 12px);overflow:auto;box-sizing:border-box;padding:16px 18px;background:#fff2dc;color:#412d23;border:2px solid #88633e;border-radius:16px}#awayLetter::backdrop{background:#211b1fcc}#awayLetter h2{margin:0;font:700 19px/1.2 system-ui}#awayText{margin:10px 0;font:16px/1.45 system-ui}#awayClose{min-height:44px;background:#493222;color:white;padding:0 20px;border-radius:10px}#awayNote[aria-hidden=false]{cursor:pointer}
 #fireMenuClose{position:absolute;right:5px;top:3px;min-width:44px;min-height:44px;padding:0;font:28px/1 sans-serif;color:#815032}
 .fireMenuStats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fireMenuStats div{border-radius:13px;background:#eeddbd;padding:10px 3px}
@@ -406,14 +407,14 @@ body,button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em
 &lt;path d="M193 346L233 319Q250 309 252 327L251 337L216 363Q194 374 193 346Z" fill="url(#oak5)"/&gt;
 &lt;path d="M194 347L233 321Q246 314 251 326L215 352Q201 359 194 347Z" fill="#d77b46"/&gt;
 &lt;path d="M197 346Q204 355 214 349L246 324" stroke="#ffcb80" stroke-width="2" fill="none"/&gt;
-&lt;ellipse cx="204" cy="356" rx="15.5" ry="13.5" fill="url(#oak5)"/&gt;&lt;circle cx="204" cy="356" r="6.5" stroke="#ac5937" fill="#f3ad5b"/&gt;
+&lt;ellipse cx="204" cy="356" rx="16.5" ry="14.5" fill="url(#oak5)"/&gt;&lt;circle cx="204" cy="356" r="7" stroke="#ac5937" fill="#f3ad5b"/&gt;
 &lt;/g&gt;
 &lt;/g&gt;&lt;g fill="#762739" stroke="#dc8158" stroke-width="2"&gt;
 &lt;circle cx="266" cy="298" r="5"/&gt;&lt;circle cx="309" cy="288" r="5"/&gt;&lt;circle cx="344" cy="307" r="5"/&gt;&lt;circle cx="301" cy="329" r="5"/&gt;&lt;circle cx="254" cy="343" r="5"/&gt;&lt;circle cx="337" cy="353" r="5"/&gt;&lt;/g&gt;
 &lt;/g&gt;
 &lt;ellipse id="birdShadow" fill="url(#shadow)" rx="93" ry="18"/&gt;
 &lt;defs&gt;&lt;radialGradient id="oA-body" cx="38%" cy="28%" r="80%"&gt;&lt;stop offset="0" style="stop-color:color-mix(in srgb,var(--owl) 78%,#fff)"/&gt;&lt;stop offset=".55" style="stop-color:var(--owl)"/&gt;&lt;stop offset="1" style="stop-color:var(--owl-dark)"/&gt;&lt;/radialGradient&gt;&lt;radialGradient id="oA-belly" cx="50%" cy="35%" r="70%"&gt;&lt;stop offset="0" style="stop-color:color-mix(in srgb,var(--belly) 70%,#fff)"/&gt;&lt;stop offset="1" style="stop-color:var(--belly)"/&gt;&lt;/radialGradient&gt;&lt;radialGradient id="oA-disc" cx="50%" cy="40%" r="65%"&gt;&lt;stop offset="0" style="stop-color:color-mix(in srgb,var(--face) 60%,#fff)"/&gt;&lt;stop offset="1" style="stop-color:var(--face)"/&gt;&lt;/radialGradient&gt;&lt;linearGradient id="oA-wing" x1="0" y1="0" x2="0" y2="1"&gt;&lt;stop offset="0" style="stop-color:var(--owl)"/&gt;&lt;stop offset="1" style="stop-color:var(--owl-dark)"/&gt;&lt;/linearGradient&gt;&lt;/defs&gt;
-&lt;g id="awayNote" opacity="0" pointer-events="none" transform="translate(204 515) rotate(-8)"&gt;&lt;rect width="59" height="38" rx="4" fill="#e1ae6d" stroke="#674231" stroke-width="2"/&gt;&lt;rect x="3" y="3" width="53" height="32" rx="3" fill="#f3d09d"/&gt;&lt;path d="M5 7l24 17L54 7" fill="none" stroke="#9e6842" stroke-width="2"/&gt;&lt;path d="M29 22q-9-6-4-10l4 2 4-2q5 4-4 10" fill="#b86553"/&gt;&lt;/g&gt;
+&lt;g id="awayNote" role="button" aria-label="Прочитать письмо Совы" aria-hidden="true" tabindex="-1" opacity="0" pointer-events="none" transform="translate(204 515) rotate(-8)"&gt;&lt;rect x="-20" y="-25" width="100" height="90" fill="transparent"/&gt;&lt;rect width="59" height="38" rx="4" fill="#e1ae6d" stroke="#674231" stroke-width="2"/&gt;&lt;rect x="3" y="3" width="53" height="32" rx="3" fill="#f3d09d"/&gt;&lt;path d="M5 7l24 17L54 7" fill="none" stroke="#9e6842" stroke-width="2"/&gt;&lt;path d="M29 22q-9-6-4-10l4 2 4-2q5 4-4 10" fill="#b86553"/&gt;&lt;/g&gt;
 &lt;g id="roomYarn" tabindex="0" style="display:none" data-act="yarn" role="button" aria-label="Клубок — поиграть с совой"&gt;&lt;circle id="yarnHomeHit" cx="300" cy="609" r="29" fill="transparent"/&gt;&lt;ellipse id="yarnShadow" cx="300" cy="631" rx="19" ry="4" fill="#37252c" opacity=".28" pointer-events="none"/&gt;&lt;path id="yarnLoose" d="" stroke="#d9a79a" stroke-width="2.3" fill="none" stroke-linecap="round" opacity="0" pointer-events="none"/&gt;&lt;g id="yarnTravel" transform="translate(300 609) scale(1.75 1.75) "&gt;&lt;g id="yarnSpin"&gt;&lt;g class="yarn-ball"&gt;&lt;circle r="14" fill="#D9A79A"/&gt;&lt;circle r="13.2" fill="none" stroke="#bf8577" stroke-width=".8" opacity=".7"/&gt;&lt;path d="M-12 -5 q12 8 24 0 M-13 4 q13 8 26 0 M-5 -13 q8 13 3 26 M5 -13 q-7 12 -2 26" stroke="#BE8577" stroke-width="1.5" fill="none"/&gt;&lt;path d="M-8 -9Q-3 -13 3 -12" stroke="#f1c5b5" fill="none" stroke-linecap="round" opacity=".65"/&gt;&lt;path class="yarn-end" d="M10 9 q8 3 10 9" stroke="#D9A79A" stroke-width="1.6" fill="none" stroke-linecap="round"/&gt;&lt;/g&gt;&lt;/g&gt;&lt;circle r="14" fill="transparent"/&gt;&lt;/g&gt;&lt;/g&gt;
 &lt;g id="rockOwl"&gt;&lt;g id="bird"&gt;
 &lt;g id="lifeCheer"&gt;&lt;g id="lifeReact"&gt;&lt;g id="lifeBob"&gt;&lt;g id="body"&gt;
@@ -537,6 +538,7 @@ body,button,input,textarea,select,h1,h2,h3,p,small,label,summary,div,span,b,i,em
 &lt;div id="dock"&gt;
 &lt;div id="clock" hidden&gt;&lt;div&gt;&lt;small id="status"&gt;Читаем&lt;/small&gt;&lt;div role="timer" id="timer"&gt;00:00&lt;/div&gt;&lt;/div&gt;&lt;button class="primary" id="toggle"&gt;Пауза&lt;/button&gt;&lt;button class="secondary" id="reset"&gt;Завершить&lt;/button&gt;&lt;button type="button" class="secondary" id="fireSound" aria-pressed="false"&gt;Камин · выключен&lt;/button&gt;&lt;/div&gt;
 &lt;/div&gt;
+&lt;dialog id="awayLetter" aria-labelledby="awayTitle"&gt;&lt;h2 id="awayTitle"&gt;Письмо от Совы&lt;/h2&gt;&lt;p id="awayText"&gt;&lt;/p&gt;&lt;button id="awayClose" type="button" autofocus&gt;Закрыть&lt;/button&gt;&lt;/dialog&gt;
 &lt;dialog id="fireMenu" aria-labelledby="fireMenuTitle"&gt;
  &lt;button id="fireMenuClose" aria-label="Закрыть"&gt;×&lt;/button&gt;
  &lt;h2 id="fireMenuTitle"&gt;Камин&lt;/h2&gt;
@@ -559,6 +561,10 @@ function showFireMenu(){
  $('fireMenuNote').textContent=m.note;$('fireMenuThrow').disabled=!m.canThrow;
  bridge.dismissCare?.();fireCard.showModal();$('fireMenuClose').focus();
 }
+const env=$('awayNote'),awayLetter=$('awayLetter');
+function readAway(){if(!bridge.active||bridge.mood!=='trip'||awayLetter.open)return;bridge.dismissCare?.();$('awayText').textContent=bridge.awayText;awayLetter.showModal();$('awayClose').focus()}
+env.onclick=readAway;env.onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();readAway()}};
+$('awayClose').onclick=()=&gt;awayLetter.close();awayLetter.onclose=()=&gt;{if(bridge.mood==='trip')env.focus()};
 bridge.showFireMenu=showFireMenu;
 fireHit.setAttribute('tabindex','0');fireHit.onclick=showFireMenu;
 fireHit.onkeydown=e=&gt;{if(['Enter',' '].includes(e.key)){e.preventDefault();showFireMenu()}};
@@ -900,6 +906,7 @@ function frame(){
  const mood=bridge.mood||'ok',nap=mood==='sleep'&amp;&amp;!reading&amp;&amp;!book,away=mood==='trip'
  if(mood!==oldMood){
    oldMood=mood;moodSince=t;bird.dataset.mood=mood
+   env.style.pointerEvents=away?'all':'none';env.setAttribute('tabindex',away?'0':'-1');env.setAttribute('aria-hidden',String(!away));if(!away&amp;&amp;awayLetter.open)awayLetter.close();
    if(bridge.inline){bird.setAttribute('tabindex',away?'-1':'0');bird.setAttribute('aria-hidden',String(away));bird.style.pointerEvents=away?'none':''}
  }
  const action=t-expression.start&lt;expression.duration?expression.kind:''
