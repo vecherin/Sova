@@ -93,6 +93,7 @@ async def main():
         folder=Path("dist/upgrade")
         folder.mkdir(exist_ok=True)
         subprocess.run(["tar","xf",os.environ.get("SOVA_OLD_TAR","/tmp/sova-old.tar"),"-C",str(folder)],check=True)
+        subprocess.run([sys.executable,"tests/diary-date.py"],check=True,env={**os.environ,"OLD_BUILD":str(folder)})
         upgrade=await b.new_context(viewport={"width":390,"height":844},locale='ru-RU')
         page=await upgrade.new_page()
         page.on("pageerror",lambda e: errs.append(str(e)))
@@ -302,7 +303,7 @@ async def main():
         await uc.set_offline(True)
         await u.reload()
         await u.locator('#releaseNews').wait_for()
-        news=(await u.locator('#releaseNews').inner_text()).lower();assert 'v62.12' in news and all(word in news for word in ('нижние иконки','прокручивается отдельно','кнопки «лавка»','таймер не остановится'))
+        news=(await u.locator('#releaseNews').inner_text()).lower();assert 'v62.16' in news and 'прошедший день' in news
         await u.locator('#newsOK').click()
         after=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
         prev=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")

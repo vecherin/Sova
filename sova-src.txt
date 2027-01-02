@@ -202,6 +202,10 @@ python3 tests/compare.py runs/base runs/new      # 0 отличий = повед
 
 При первом запуске после обновления повторы «рабочие дни» из единственного списка Работа с ручным общим календарём и старым глобальным циклом (без shiftShared и shiftSchedule) связываются с общим календарём. Шаблон и история сохраняются, только ошибочная запланированная дата снимается. Личный график дела, будни, выходные, другие списки и выполненные отметки сохраняются. Метки уточнены: общий / личный / старый график. Миграция выполняется один раз при обновлении.
 
+## v62.16 · Дневник за прошлые дни
+
+В форме дневника добавлен выбор даты (сегодня или любой прошедший день). После сохранения форма возвращается к сегодняшней дате. Записи сортируются и группируются по выбранному дню; вечерний разговор по-прежнему сохраняет сегодняшнюю дату. Схема сохранений не меняется.
+
 =====FILE: build.py
 """Build the Sova app from src/.
 
@@ -245,7 +249,7 @@ def parts(pattern):
 css = '\n'.join(read(f).rstrip() + '\n' for f in parts('css/*.css'))
 open(os.path.join(OUT, 'styles.css'), 'w', encoding='utf8').write(css)
 
-VERSION = os.environ.get('VERSION', 'v62.15')
+VERSION = os.environ.get('VERSION', 'v62.16')
 # scripts: early scripts run on their own, the app shares one closure
 early = '\n'.join(read(f) for f in parts('js/early/*.js'))
 app = '\n'.join(read(f).rstrip() + '\n' for f in parts('js/app/*.js'))
@@ -1192,6 +1196,8 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 /* v46: the diary */
 .diary-new{display:flex;flex-direction:column;gap:10px}
 .diary-new textarea,.dedit textarea{width:100%;box-sizing:border-box;font:inherit;font-weight:600;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);resize:vertical}
+.diary-date{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-weight:700}
+.diary-date input{font:inherit;font-size:16px;min-height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;box-sizing:border-box;min-width:0;max-width:65%;-webkit-appearance:auto;appearance:auto}
 .diary-new .primary{align-self:flex-end}
 .dday{margin-top:18px}
 .dday h3{font-family:Lora,Georgia,serif;font-size:16px;margin:0 4px 8px}
@@ -4475,11 +4481,19 @@ body:has(#v-home:not([hidden])) #app{padding-bottom:4px}
   /* ---------- the diary (v46, Ilya): what mattered in her days ----------
      S.diary = [{id, day, text, at}]. The evening talk asks for a line (Vdiary in 15-talk-evening.js); this page keeps them all,
      newest first, and lets her add or fix a note. The diary is hers alone: nothing here is scored, no leaves, no reminders. */
-  let diaryEdit=null;
+  let diaryEdit=null,diaryDatePicked=false;
   const WDAY=['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
   const diaryDay=k=>{const d=new Date(keyToTime(k));return `${WDAY[d.getDay()]}, ${d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}${d.getFullYear()!==new Date(now()).getFullYear()?' '+d.getFullYear():''}`};
   function diaryAdd(text,day){S.diary=S.diary||[];S.diary.push({id:uid(),day:day||today(),text,at:now()});save()}
+  function diaryDateSync(){
+    const input=$('diaryDate'),day=today();
+    input.max=day;
+    if(!diaryDatePicked||!input.value)input.value=day;
+    $('diaryIn').placeholder=input.value===day?'Что важного было сегодня?':'Что важного было в этот день?';
+  }
+  $('diaryDate').addEventListener('change',()=>{diaryDatePicked=!!$('diaryDate').value;diaryDateSync()});
   function renderDiary(){
+    diaryDateSync();
     const es=(S.diary||[]).slice().sort((a,b)=>b.day.localeCompare(a.day)||b.at-a.at);
     if(!es.length){$('diaryList').innerHTML='<div class="empty">Пока пусто. Вечером я спрошу, что было важного за день, — и запись появится здесь.</div>';return}
     const days=[];es.forEach(e=>{const g=days.find(d=>d.day===e.day);g?g.items.push(e):days.push({day:e.day,items:[e]})});
@@ -4488,7 +4502,7 @@ body:has(#v-home:not([hidden])) #app{padding-bottom:4px}
       :`<li><button class="dentry" type="button" data-act="diaryEdit" data-id="${e.id}" aria-label="Править запись: ${esc(short(e.text,40))}"><span>${esc(e.text)}</span><svg class="dpen" aria-hidden="true"><use href="#i-pen"/></svg></button></li>`).join('')}</ul></section>`).join('');
     if(diaryEdit){const i=$('diaryEditIn');if(i)setTimeout(()=>{i.focus();i.setSelectionRange(i.value.length,i.value.length)},30)}
   }
-  $('diaryForm').addEventListener('submit',e=>{e.preventDefault();const v=$('diaryIn').value.trim();if(!v)return;diaryAdd(v);$('diaryIn').value='';renderDiary()});
+  $('diaryForm').addEventListener('submit',e=>{e.preventDefault();diaryDateSync();const v=$('diaryIn').value.trim(),input=$('diaryDate'),day=input.value;if(!v||!input.reportValidity()||day>today())return;diaryAdd(v,day);$('diaryIn').value='';diaryDatePicked=false;renderDiary()});
   $('v-diary').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
     if(!a.startsWith('diary'))return;e.stopPropagation();
     if(a==='diaryEdit')diaryEdit=b.dataset.id;
@@ -5740,9 +5754,7 @@ ${JSON.stringify(backupPack())}`}
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li>Ночью с 23:00 до 06:00 гостиная темнее: камин тлеет, огоньки гаснут.</li>
-        <li>Кресло исправлено. В отпуске нажми на конверт под креслом, чтобы прочитать письмо Совы.</li>
-        <li>Рабочие повторы с общим календарём больше не появляются в дни отдыха.</li>
+        <li>В дневнике можно выбрать дату и добавить запись за любой прошедший день.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};
@@ -6065,7 +6077,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   <div id="v-diary" class="page" hidden>
     <div class="back"><button type="button" data-act="go" data-view="home"><svg><use href="#i-back"/></svg>К сове</button></div>
     <h2>Дневник</h2>
-    <form class="diary-new" id="diaryForm"><textarea id="diaryIn" rows="3" placeholder="Что важного было сегодня?" aria-label="Новая запись в дневник"></textarea><button class="primary" type="submit">Записать</button></form>
+    <form class="diary-new" id="diaryForm"><label class="diary-date"><span>Дата записи</span><input id="diaryDate" type="date" required aria-label="Дата записи"></label><textarea id="diaryIn" rows="3" placeholder="Что важного было сегодня?" aria-label="Новая запись в дневник"></textarea><button class="primary" type="submit">Записать</button></form>
     <p class="note dhint">Нажми на запись — допишешь или поправишь.</p>
     <div id="diaryList"></div>
   </div>
@@ -8269,6 +8281,78 @@ for f in sorted(fa | fb):
 print('differences:', bad)
 
 
+=====FILE: tests/diary-date.py
+"""Diary backdating through public PWA UI, including old -> new offline update."""
+import datetime, functools, http.server, os, pathlib, shutil, tempfile, threading
+from playwright.sync_api import sync_playwright
+
+base=pathlib.Path(tempfile.mkdtemp(prefix='sova-diary-'))
+entry=base/'Sova'
+old=pathlib.Path(os.getenv('OLD_BUILD','dist/old'))
+new=pathlib.Path(os.getenv('NEW_BUILD','dist/sofia'))
+def deploy(src): shutil.copytree(src,entry,dirs_exist_ok=True)
+class Handler(http.server.SimpleHTTPRequestHandler):
+ def log_message(self,*a): pass
+ def end_headers(self):
+  self.send_header('Cache-Control','no-store');super().end_headers()
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(base)))
+threading.Thread(target=srv.serve_forever,daemon=True).start()
+url=f'http://127.0.0.1:{srv.server_port}/Sova/'
+key='sova-sofia-v1'
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.getenv('CHROME') or None)
+ for w,h in [(375,667),(390,844),(430,932)]:
+  deploy(old)
+  c=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,locale='ru-RU',timezone_id='Europe/Moscow',color_scheme='dark' if w==390 else 'light',reduced_motion='reduce')
+  p=c.new_page();p.set_default_timeout(10000);errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
+  p.clock.set_fixed_time(datetime.datetime(2027,1,2,20,30,tzinfo=datetime.timezone.utc))
+  p.goto(url);p.wait_for_function('navigator.serviceWorker.controller!==null')
+  p.evaluate("""()=>{let k='sova-sofia-v1',s=JSON.parse(localStorage[k]);Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:s.day,pauseHint:Date.now(),swiped:true,feathers:77,doorNew:true,diary:[{id:'a',day:'2026-12-30',text:'Старая запись',at:Date.now()-3*86400000}],tasks:[{id:'task',title:'Проверочное дело',list:'inbox',steps:[],done:false,created:Date.now(),planned:s.day}]});localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.15'}""")
+  p.reload();p.frame_locator('#homeRoom').locator('#bird').wait_for()
+  def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
+  before=state()
+  p.evaluate('window.oldCtl=navigator.serviceWorker.controller');deploy(new)
+  p.evaluate('async()=>{await(await navigator.serviceWorker.ready).update()}')
+  p.wait_for_function('navigator.serviceWorker.controller&&window.oldCtl!==navigator.serviceWorker.controller')
+  c.set_offline(True);p.reload();p.locator('#newsOK').click()
+  assert state()['diary']==before['diary'] and state()['tasks']==before['tasks']
+  p.locator('#dock .dk[data-view=diary]').tap()
+  date=p.locator('#diaryDate');note=p.locator('#diaryIn');submit=p.locator('#diaryForm button[type=submit]')
+  assert date.input_value()=='2027-01-02' and date.get_attribute('max')=='2027-01-02'
+  assert date.bounding_box()['height']>=44
+  assert p.locator('#diaryForm').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+  # A previous year, existing day, no overwriting on date selection.
+  date.fill('2026-12-30');note.fill('Вторая запись в тот же день');submit.tap()
+  assert date.input_value()=='2027-01-02' and note.input_value()==''
+  assert [x['text'] for x in state()['diary']]==['Старая запись','Вторая запись в тот же день']
+  assert state()['diary'][-1]['day']=='2026-12-30'
+  date.fill('2026-12-29');note.fill('Ещё один прошлый день');submit.tap()
+  note.fill('Сегодняшняя запись');submit.tap()
+  assert state()['diary'][-1]['day']=='2027-01-02'
+  assert p.locator('#diaryList .dday').count()==3
+  assert 'Сегодняшняя запись' in p.locator('#diaryList .dday').first.inner_text()
+  assert 'Ещё один прошлый день' in p.locator('#diaryList .dday').last.inner_text()
+  # Future date is invalid and does not erase the draft.
+  date.fill('2027-01-03');note.fill('Не сохранять');submit.tap()
+  assert len(state()['diary'])==4 and note.input_value()=='Не сохранять'
+  date.fill('2027-01-02');note.fill('')
+  # Edit an older entry without changing its day.
+  p.get_by_role('button',name='Править запись: Старая запись').tap()
+  p.locator('#diaryEditIn').fill('Исправленная старая запись')
+  p.locator('[data-act=diarySave]').tap()
+  assert state()['diary'][0]['day']=='2026-12-30' and state()['diary'][0]['text']=='Исправленная старая запись'
+  saved=state()['diary'];p.reload();p.locator('#dock .dk[data-view=diary]').tap()
+  assert state()['diary']==saved and state()['tasks']==before['tasks']
+  assert date.input_value()=='2027-01-02'
+  p.clock.set_fixed_time(datetime.datetime(2027,1,2,21,5,tzinfo=datetime.timezone.utc))
+  p.locator('#dock .dk[data-view=diary]').tap();p.locator('#dock .dk[data-view=diary]').tap()
+  assert date.input_value()=='2027-01-03'
+  assert not errors,errors
+  print(f'PASS {w}x{h}: offline upgrade, old/new entries, same-day grouping, future rejection, edit, reload, midnight',flush=True)
+  c.close()
+ b.close()
+srv.shutdown()
+
 =====FILE: tests/evening-preview6.py
 """Public UI: an evening choice survives immediate interruption and rolls into tomorrow (Moscow)."""
 import os
@@ -8289,10 +8373,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Q,directory=str(Path(__file__).
   p.clock.set_fixed_time(datetime(2026,12,23,hour-3,57,tzinfo=timezone.utc));p.goto('http://127.0.0.1:'+str(server.server_port)+'/')
   p.wait_for_function("!!localStorage.getItem('sova-sofia-v1')")
   p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);s.toured=s.onboarded=true;s.startDay='2026-12-20';s.day='2026-12-23';
-  s.lists=[{id:'home',name:'Дом'}];s.tasks=[{id:'eve',title:'Прочитать главу',list:'home',steps:[],done:false,created:Date.now(),planned:s.day}];s.letters=[{id:'e',kind:'evening',day:s.day,read:false}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.12'}""")
+  s.lists=[{id:'home',name:'Дом'}];s.tasks=[{id:'eve',title:'Прочитать главу',list:'home',steps:[],done:false,created:Date.now(),planned:s.day}];s.letters=[{id:'e',kind:'evening',day:s.day,read:false}];localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.16'}""")
   p.reload();p.locator('.dk[data-view=mail]').click();p.locator('[data-act=openLetter][data-kind=evening]').click()
   for name in ['Нормально','Не хватило времени','На завтра']:
    p.locator('#answers .opt',has_text=name).click()
+  if hour==22:
+   p.get_by_placeholder('Что было важного').fill('Вечерняя запись')
+   p.locator('#answers form button').click()
+   p.wait_for_function("JSON.parse(localStorage['sova-sofia-v1']).diary?.some(x=>x.text==='Вечерняя запись'&&x.day==='2026-12-23')")
   p.reload(); get="()=>JSON.parse(localStorage['sova-sofia-v1']).tasks.find(t=>t.id==='eve')"
   assert p.evaluate(get)['planned']=='2026-12-24'
   p.clock.set_fixed_time(datetime(2026,12,24,5,0,tzinfo=timezone.utc));p.reload();expect(p.locator('#todayBody')).to_contain_text('Прочитать главу');assert p.evaluate(get)['list']=='home';assert not errors,errors
@@ -8326,7 +8414,7 @@ def main():
         pg.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);
           s.toured=s.onboarded=true;
           s.lib={key:1,norm:10,books:[{id:'one',title:'Тестовая книга',kind:'paper',status:'reading',pos:0,pages:120}],shelves:2,log:{},logs:0,streak:1,fireDay:'2026-12-20'};
-          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.12';
+          localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.16';
         }""")
         pg.reload()
         room=pg.frame_locator('#homeRoom')
@@ -8779,7 +8867,7 @@ def main():
         }""")
         before=read();directory[0]=str(ROOT/'dist/sofia');page.reload()
         if page.locator('#install').is_visible():page.locator('#install [data-skip]').click()
-        page.locator('#newsOK').click(); assert 'v62.12' in page.locator('#newsLink').inner_text()
+        page.locator('#newsOK').click(); assert 'v62.16' in page.locator('#newsLink').inner_text()
         assert page.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")==before
         fields=['tasks','diary','pantry','hunger','feathers','owlName'];assert all(read()[k]==before[k] for k in fields)
         f=page.frame_locator('#homeRoom');f.locator('#bird').wait_for()
@@ -8886,7 +8974,7 @@ with sync_playwright() as pw:
   c=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,timezone_id='Europe/Moscow',color_scheme='dark' if w==390 else 'light',reduced_motion='reduce')
   p=c.new_page();err=[];p.on('pageerror',lambda e:err.append(str(e)));p.set_default_timeout(10000)
   p.clock.set_fixed_time(datetime.datetime(2026,12,25,10,tzinfo=UTC));p.goto(U);p.wait_for_function("!!localStorage['sova-sofia-v1']")
-  p.evaluate("""()=>{let k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,goals:[{id:'reached',title:'Готовая цель',doneAt:n-86400000,created:n-12*86400000,steps:[],plant:'lemon'}],lib:{key:1,norm:10,books:[{id:'sample',title:'Образец',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Обычное дело','Регулярное дело'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:n,planned:d,...(i?{repeat:true,days:[1,3,5]}:{})}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.12'}""")
+  p.evaluate("""()=>{let k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,goals:[{id:'reached',title:'Готовая цель',doneAt:n-86400000,created:n-12*86400000,steps:[],plant:'lemon'}],lib:{key:1,norm:10,books:[{id:'sample',title:'Образец',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Обычное дело','Регулярное дело'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:n,planned:d,...(i?{repeat:true,days:[1,3,5]}:{})}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.16'}""")
   p.reload()
   def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
   base=state()
@@ -8939,7 +9027,7 @@ with sync_playwright() as pw:
   b=pw.chromium.launch(executable_path=os.environ.get('CHROME'))
   c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1,locale='ru',timezone_id='Europe/Moscow',color_scheme='dark' if w==390 else 'light',has_touch=True,is_mobile=w<800,reduced_motion='reduce',service_workers='block');c.add_init_script("if(window===top){const q=sessionStorage.getItem('sova-test-fixture');if(q){localStorage.setItem('sova-sofia-v1',q);sessionStorage.removeItem('sova-test-fixture')}}");p=c.new_page();err=[];p.on('pageerror',lambda e:err.append(str(e)));p.set_default_timeout(12000)
   t=datetime.datetime(2026,12,26,10,15,tzinfo=datetime.timezone.utc);p.clock.set_fixed_time(t);p.goto(U);p.wait_for_function("!!localStorage['sova-sofia-v1']")
-  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,hunger:80,pantry:{fish:2},lib:{key:1,norm:10,books:[{id:'sample',title:'Таинственный сад',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=Array.from({length:8},(_,i)=>({id:'trial'+i,title:'Проверочное дело '+(i+1),list:'inbox',steps:[],done:false,created:n,planned:d,...(i===0?{repeat:true}:{})}));sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage[k+'-news']='v62.12'}""")
+  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),n=Date.now(),d=s.day;Object.assign(s,{toured:true,onboarded:true,owlName:'Филя',startDay:d,pauseHint:n,swiped:true,streak:3,streakDay:d,feathers:77,doorNew:true,hunger:80,pantry:{fish:2},lib:{key:1,norm:10,books:[{id:'sample',title:'Таинственный сад',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=Array.from({length:8},(_,i)=>({id:'trial'+i,title:'Проверочное дело '+(i+1),list:'inbox',steps:[],done:false,created:n,planned:d,...(i===0?{repeat:true}:{})}));sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage[k+'-news']='v62.16'}""")
   p.reload();r=p.frame_locator('#homeRoom');r.locator('#bird').wait_for();p.wait_for_function('document.fonts.check("16px Nunito")');p.wait_for_timeout(500)
   assert not p.locator('#trial,#lab').count() and not p.locator('.demo').count()
   def geometry():return p.evaluate("""()=>{let q=s=>document.querySelector(s),box=e=>e.getBoundingClientRect().toJSON(),ss=q('.shelf-items'),style=getComputedStyle(ss,'::after'),shelfBottom=box(ss).bottom-parseFloat(style.bottom),shelfTop=shelfBottom-parseFloat(style.height);return {room:box(q('#homeRoom')),bubble:box(q('#bubble')),nav:box(q('#roomDots')),dock:box(q('#dock')),icon:box(q('#dock .dk svg')),buttons:[...document.querySelectorAll('#dock button')].map(e=>[box(e),document.elementFromPoint(box(e).x+box(e).width/2,box(e).y+box(e).height/2)?.closest('button')===e]),shelfTop,shelfBottom,label:box(q('#dock .dk span:not(.badge)')),list:box(q('#todaySec')),app:[q('#app').clientHeight,q('#app').scrollHeight],listH:[q('#todaySec').clientHeight,q('#todaySec').scrollHeight],doc:[document.documentElement.clientHeight,document.documentElement.scrollHeight],font:getComputedStyle(q('#say')).fontFamily}}""")
@@ -8992,7 +9080,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'dist/
   s.lib={key:1,norm:10,books:[{id:'one',title:'Тестовая книга',kind:'paper',status:'reading',pos:3,pages:120}],shelves:2,log:{},logs:1,streak:0,free:true};
   s.tasks=['Сегодня 1','Сегодня 2','Входящая','Позже'].map((title,i)=>({id:'i'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:i<2?s.day:i===3?'2026-12-24':null}));
   localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.4'}""")
-  p.reload();expect(p.locator('#releaseNews')).to_contain_text('v62.12');p.locator('#newsOK').click()
+  p.reload();expect(p.locator('#releaseNews')).to_contain_text('v62.16');p.locator('#newsOK').click()
   room=p.frame_locator('#homeRoom');expect(room.locator('#shelf')).to_be_visible()
   assert not p.locator('#trialScenes').count();assert not room.locator('#showBar').count()
   expect(room.locator('#strand')).to_be_visible();expect(room.locator('#fir')).to_be_visible()
@@ -9866,6 +9954,7 @@ async def main():
         folder=Path("dist/upgrade")
         folder.mkdir(exist_ok=True)
         subprocess.run(["tar","xf",os.environ.get("SOVA_OLD_TAR","/tmp/sova-old.tar"),"-C",str(folder)],check=True)
+        subprocess.run([sys.executable,"tests/diary-date.py"],check=True,env={**os.environ,"OLD_BUILD":str(folder)})
         upgrade=await b.new_context(viewport={"width":390,"height":844},locale='ru-RU')
         page=await upgrade.new_page()
         page.on("pageerror",lambda e: errs.append(str(e)))
@@ -10075,7 +10164,7 @@ async def main():
         await uc.set_offline(True)
         await u.reload()
         await u.locator('#releaseNews').wait_for()
-        news=(await u.locator('#releaseNews').inner_text()).lower();assert 'v62.12' in news and all(word in news for word in ('нижние иконки','прокручивается отдельно','кнопки «лавка»','таймер не остановится'))
+        news=(await u.locator('#releaseNews').inner_text()).lower();assert 'v62.16' in news and 'прошедший день' in news
         await u.locator('#newsOK').click()
         after=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1'))")
         prev=await u.evaluate("JSON.parse(localStorage.getItem('sova-sofia-v1-prev')).data")
@@ -10185,7 +10274,7 @@ def main():
                s.tasks=[{id:'one',title:'Проверочная задача',list:'inbox',steps:[],done:mood==='happy',planned:today,created:Date.now(),doneAt:mood==='happy'?Date.now():null}];
               if(mood==='sick')s.sick={since:Date.now()};
               if(mood==='cozy'||mood==='trip')s.pause={kind:mood==='trip'?'trip':'sick',start:today,until:null};
-              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.12');
+              localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-news','v62.16');
             }""",[mood])
             pg.reload()
             if pg.locator('#install').is_visible():pg.locator('#install [data-skip]').click()
@@ -10338,7 +10427,7 @@ with sync_playwright() as pw:
    Object.assign(s,{toured:true,onboarded:true,owlName:'Проверка',startDay:d,pauseHint:n,swiped:true,feathers:77,
      tasks:[task('series',{repeat:true,days:[1,3,5],goal:'sample',goalTarget:4,goalDays:['2026-12-23'],due:'2026-12-30'}),task('manual',{}),task('other',{repeat:true,days:[1,3,5]}),task('past',{done:true,doneAt:n,planned:'2026-12-24'})],
      goals:[{id:'sample',title:'Пример',created:n,due:'2026-12-30'}]});
-   sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage[k+'-news']='v62.12'}""");p.reload()
+   sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage[k+'-news']='v62.16'}""");p.reload()
   def state():return p.evaluate("JSON.parse(localStorage['sova-sofia-v1'])")
   p.locator('#todayBody li[data-id=series]').wait_for(state='visible')
   base=state()
@@ -10550,7 +10639,7 @@ def run():
    c=b.new_context(viewport={'width':W,'height':Hg},device_scale_factor=2,has_touch=True,is_mobile=True,locale='ru',timezone_id='UTC',reduced_motion='reduce' if W==375 else 'no-preference',color_scheme='dark' if W==430 else 'light',service_workers='block')
    # Install a full synthetic fixture at document start, not while the onboarding editor
    # is opening/saving. A queued fixture is consumed once, so reload tests keep actual app state.
-   c.add_init_script("if(window===top){const q=sessionStorage.getItem('sova-test-fixture');if(q){localStorage.setItem('sova-sofia-v1',q);sessionStorage.removeItem('sova-test-fixture')}if(!localStorage.getItem('sova-sofia-v1')){localStorage.setItem('sova-sofia-v1',"+json.dumps(json.dumps({'day': '2026-12-25', 'diary': [{'id': 'safe', 'text': 'не трогать'}], 'dueMoved': '2026-12-25', 'energy': {}, 'evenings': [], 'feathers': 0, 'goals': [], 'gone': None, 'hunger': 80, 'jar': [], 'lastFed': 1798196400000, 'lastTick': 1798196400000, 'letters': [{'day': '2026-12-25', 'id': '6ngoqdy', 'kind': 'morning', 'read': False}], 'lib': {'books': [{'id': 'book', 'kind': 'paper', 'pages': 10, 'pos': 8, 'status': 'reading', 'title': 'Проба книги'}], 'key': 1, 'log': {}, 'logs': 3, 'norm': 10, 'shelves': 2, 'streak': 0}, 'lists': [{'color': 'var(--calm)', 'id': 't', 'name': 'Проверка'}], 'medals': {'read': [], 'tasks': [1, 3, 7]}, 'missed': [], 'offset': 0, 'onboarded': True, 'owlName': 'Филя', 'pantry': {'bug': 3, 'fish': 2, 'mouse': 2}, 'pause': None, 'pauseHint': 1798196400000, 'scarf': False, 'sick': None, 'since': 1798196400000, 'startDay': '2026-12-25', 'streak': 0, 'streakDay': None, 'tasks': [{'created': 1798196400000, 'done': False, 'id': 's0', 'list': 't', 'planned': '2026-12-25', 'steps': [], 'title': 'Первое'}, {'created': 1798196400000, 'done': False, 'id': 's1', 'list': 't', 'planned': '2026-12-25', 'steps': [], 'title': 'Последнее'}], 'today': {'energy': None, 'full': False, 'minimal': False, 'plan': None, 'seen': ['s0', 's1']}, 'toured': True, 'v': 7, 'week': {'due': 1798398000000, 'postponed': 0, 'score': []}, 'wins': []},ensure_ascii=False),ensure_ascii=False)+");localStorage.setItem('sova-sofia-v1-news','v62.12');sessionStorage.setItem('sova-browser','1')}}")
+   c.add_init_script("if(window===top){const q=sessionStorage.getItem('sova-test-fixture');if(q){localStorage.setItem('sova-sofia-v1',q);sessionStorage.removeItem('sova-test-fixture')}if(!localStorage.getItem('sova-sofia-v1')){localStorage.setItem('sova-sofia-v1',"+json.dumps(json.dumps({'day': '2026-12-25', 'diary': [{'id': 'safe', 'text': 'не трогать'}], 'dueMoved': '2026-12-25', 'energy': {}, 'evenings': [], 'feathers': 0, 'goals': [], 'gone': None, 'hunger': 80, 'jar': [], 'lastFed': 1798196400000, 'lastTick': 1798196400000, 'letters': [{'day': '2026-12-25', 'id': '6ngoqdy', 'kind': 'morning', 'read': False}], 'lib': {'books': [{'id': 'book', 'kind': 'paper', 'pages': 10, 'pos': 8, 'status': 'reading', 'title': 'Проба книги'}], 'key': 1, 'log': {}, 'logs': 3, 'norm': 10, 'shelves': 2, 'streak': 0}, 'lists': [{'color': 'var(--calm)', 'id': 't', 'name': 'Проверка'}], 'medals': {'read': [], 'tasks': [1, 3, 7]}, 'missed': [], 'offset': 0, 'onboarded': True, 'owlName': 'Филя', 'pantry': {'bug': 3, 'fish': 2, 'mouse': 2}, 'pause': None, 'pauseHint': 1798196400000, 'scarf': False, 'sick': None, 'since': 1798196400000, 'startDay': '2026-12-25', 'streak': 0, 'streakDay': None, 'tasks': [{'created': 1798196400000, 'done': False, 'id': 's0', 'list': 't', 'planned': '2026-12-25', 'steps': [], 'title': 'Первое'}, {'created': 1798196400000, 'done': False, 'id': 's1', 'list': 't', 'planned': '2026-12-25', 'steps': [], 'title': 'Последнее'}], 'today': {'energy': None, 'full': False, 'minimal': False, 'plan': None, 'seen': ['s0', 's1']}, 'toured': True, 'v': 7, 'week': {'due': 1798398000000, 'postponed': 0, 'score': []}, 'wins': []},ensure_ascii=False),ensure_ascii=False)+");localStorage.setItem('sova-sofia-v1-news','v62.16');sessionStorage.setItem('sova-browser','1')}}")
    p=c.new_page();p.set_default_timeout(10000);errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
    initial=datetime(2026,12,25,11,0,0,tzinfo=timezone.utc)
    p.clock.install(time=initial);p.clock.pause_at(initial+timedelta(seconds=1));p.clock.set_fixed_time(initial);p.goto('http://127.0.0.1:'+str(serv.server_port)+'/')
@@ -10558,7 +10647,7 @@ def run():
    def data():return p.evaluate("k=>JSON.parse(localStorage.getItem(k))",KEY)
    def setup(h=36,sleep=False):
     p.clock.set_fixed_time(datetime(2026,12,25,2 if sleep else 11,0,0,tzinfo=timezone.utc))
-    p.evaluate("""([k,h])=>{let s=JSON.parse(localStorage.getItem(k)), day='2026-12-25';Object.assign(s,{offset:0,day,startDay:day,toured:true,onboarded:true,owlName:'Филя',sick:null,gone:null,pause:null,hunger:h,lastTick:Date.now(),lastFed:Date.now(),jar:[],pauseHint:Date.now(),pantry:{bug:3,fish:2,mouse:2},diary:[{id:'safe',text:'не трогать'}],lists:[{id:'t',name:'Проверка',color:'var(--calm)'}],tasks:['Первое','Последнее'].map((title,i)=>({id:'s'+i,list:'t',title,steps:[],done:false,planned:day,created:Date.now()})),medals:{tasks:[1,3,7],read:[]},lib:{key:1,norm:10,books:[{id:'book',title:'Проба книги',kind:'paper',status:'reading',pos:8,pages:10}],shelves:2,log:{},logs:3,streak:0}});sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage.setItem(k+'-news',location.href.includes('no-such')?'none':'v62.12');sessionStorage.setItem('sova-browser','1') }""",[KEY,h])
+    p.evaluate("""([k,h])=>{let s=JSON.parse(localStorage.getItem(k)), day='2026-12-25';Object.assign(s,{offset:0,day,startDay:day,toured:true,onboarded:true,owlName:'Филя',sick:null,gone:null,pause:null,hunger:h,lastTick:Date.now(),lastFed:Date.now(),jar:[],pauseHint:Date.now(),pantry:{bug:3,fish:2,mouse:2},diary:[{id:'safe',text:'не трогать'}],lists:[{id:'t',name:'Проверка',color:'var(--calm)'}],tasks:['Первое','Последнее'].map((title,i)=>({id:'s'+i,list:'t',title,steps:[],done:false,planned:day,created:Date.now()})),medals:{tasks:[1,3,7],read:[]},lib:{key:1,norm:10,books:[{id:'book',title:'Проба книги',kind:'paper',status:'reading',pos:8,pages:10}],shelves:2,log:{},logs:3,streak:0}});sessionStorage.setItem('sova-test-fixture',JSON.stringify(s));localStorage.setItem(k+'-news',location.href.includes('no-such')?'none':'v62.16');sessionStorage.setItem('sova-browser','1') }""",[KEY,h])
     p.reload();p.clock.run_for(6500);n=p.locator('#newsOK')
     if n.is_visible():n.click()
     fr=p.locator('#homeRoom').element_handle().content_frame();pass
@@ -10855,7 +10944,7 @@ with sync_playwright() as pw:
  for w,h in [(375,667),(390,844),(430,932)]:
   b=pw.chromium.launch(executable_path=os.getenv('CHROME'))
   c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1,locale='ru',timezone_id='Europe/Moscow',color_scheme='light' if w==375 else 'dark',has_touch=True,is_mobile=True,service_workers='block');p=c.new_page();p.set_default_timeout(10000);p.clock.set_fixed_time(datetime.datetime(2026,12,24,10,tzinfo=datetime.timezone.utc));errs=[];p.on('pageerror',lambda e:errs.append(str(e)));p.goto(url)
-  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,pauseHint:Date.now(),owlName:'Проверка',decor:{yarn:true},feathers:77,startDay:d,owlFound:d,xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},lib:{key:1,norm:10,books:[{id:'book-test',title:'Книга для проверки',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.12'}""")
+  p.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]),d=s.day;Object.assign(s,{toured:true,onboarded:true,pauseHint:Date.now(),owlName:'Проверка',decor:{yarn:true},feathers:77,startDay:d,owlFound:d,xmas:{mode:'blink',orn:['orn_star','gar_warm'],hide:[]},lib:{key:1,norm:10,books:[{id:'book-test',title:'Книга для проверки',kind:'paper',status:'reading',pos:12,pages:120}],shelves:2,log:{},logs:2,fireDay:d,streak:1,free:true}});s.tasks=['Прогуляться','Прочитать одну главу'].map((title,i)=>({id:'trial'+i,title,list:'inbox',steps:[],done:false,created:Date.now(),planned:d}));localStorage[k]=JSON.stringify(s);localStorage[k+'-news']='v62.16'}""")
   p.reload();f=p.locator('#homeRoom').element_handle().content_frame();f.locator('#roomYarn').wait_for();f.wait_for_function('route===3.3',timeout=15000);p.wait_for_timeout(2400);assert 'scale(-1 1)' in f.locator('#roomYarn').get_attribute('transform')
   def tap():
    fr=p.locator('#homeRoom').bounding_box();x,y,hit=f.locator('#yarnHomeHit').evaluate('(e)=>{let r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return [x,y,document.elementFromPoint(x,y)?.closest("#roomYarn")?.id]}');assert hit=='roomYarn';p.touchscreen.tap(fr['x']+x,fr['y']+y)

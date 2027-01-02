@@ -102,9 +102,7 @@ ${JSON.stringify(backupPack())}`}
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li>Ночью с 23:00 до 06:00 гостиная темнее: камин тлеет, огоньки гаснут.</li>
-        <li>Кресло исправлено. В отпуске нажми на конверт под креслом, чтобы прочитать письмо Совы.</li>
-        <li>Рабочие повторы с общим календарём больше не появляются в дни отдыха.</li>
+        <li>В дневнике можно выбрать дату и добавить запись за любой прошедший день.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};
