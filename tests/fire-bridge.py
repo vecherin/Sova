@@ -18,7 +18,7 @@ def main():
         context=b.new_context(has_touch=True,is_mobile=True,viewport={'width':390,'height':844},timezone_id='Europe/Moscow',locale='ru')
         pg=context.new_page()
         pg.set_default_timeout(10000); errors=[]; pg.on('pageerror',lambda e: errors.append(str(e)))
-        pg.clock.set_fixed_time(datetime(2026,12,21,20,45,tzinfo=timezone.utc))
+        pg.clock.set_fixed_time(datetime(2026,12,21,19,45,tzinfo=timezone.utc))
         pg.goto('http://127.0.0.1:'+str(server.server_port)+'/')
         pg.wait_for_function("!!localStorage.getItem('sova-sofia-v1')")
         pg.evaluate("""()=>{const k='sova-sofia-v1',s=JSON.parse(localStorage[k]);
