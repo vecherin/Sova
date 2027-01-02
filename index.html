@@ -328,7 +328,7 @@
   <div id="v-diary" class="page" hidden>
     <div class="back"><button type="button" data-act="go" data-view="home"><svg><use href="#i-back"/></svg>К сове</button></div>
     <h2>Дневник</h2>
-    <form class="diary-new" id="diaryForm"><textarea id="diaryIn" rows="3" placeholder="Что важного было сегодня?" aria-label="Новая запись в дневник"></textarea><button class="primary" type="submit">Записать</button></form>
+    <form class="diary-new" id="diaryForm"><label class="diary-date"><span>Дата записи</span><input id="diaryDate" type="date" required aria-label="Дата записи"></label><textarea id="diaryIn" rows="3" placeholder="Что важного было сегодня?" aria-label="Новая запись в дневник"></textarea><button class="primary" type="submit">Записать</button></form>
     <p class="note dhint">Нажми на запись — допишешь или поправишь.</p>
     <div id="diaryList"></div>
   </div>

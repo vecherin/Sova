@@ -1,7 +1,7 @@
 /* Sofia's build: on iPhone in Safari, first ask to put the owl on the Home Screen (Safari and the Home Screen app keep separate data) */
 window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
 // before the first run of a new version, keep the data as it was — «Вернуть из копии» → «Как было до обновления»
-(function(){try{const K=window.SOVA_KEY,B='0b8745a0',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
+(function(){try{const K=window.SOVA_KEY,B='27d0fdb9',raw=localStorage.getItem(K),was=localStorage.getItem(K+'-build');
   if(was!==B){if(raw)localStorage.setItem(K+'-prev',JSON.stringify({app:'sova',saved:new Date().toISOString(),why:'update',data:JSON.parse(raw)}));localStorage.setItem(K+'-build',B)}
 }catch(e){}})();
 (function(){
@@ -2387,11 +2387,19 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
   /* ---------- the diary (v46, Ilya): what mattered in her days ----------
      S.diary = [{id, day, text, at}]. The evening talk asks for a line (Vdiary in 15-talk-evening.js); this page keeps them all,
      newest first, and lets her add or fix a note. The diary is hers alone: nothing here is scored, no leaves, no reminders. */
-  let diaryEdit=null;
+  let diaryEdit=null,diaryDatePicked=false;
   const WDAY=['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
   const diaryDay=k=>{const d=new Date(keyToTime(k));return `${WDAY[d.getDay()]}, ${d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}${d.getFullYear()!==new Date(now()).getFullYear()?' '+d.getFullYear():''}`};
   function diaryAdd(text,day){S.diary=S.diary||[];S.diary.push({id:uid(),day:day||today(),text,at:now()});save()}
+  function diaryDateSync(){
+    const input=$('diaryDate'),day=today();
+    input.max=day;
+    if(!diaryDatePicked||!input.value)input.value=day;
+    $('diaryIn').placeholder=input.value===day?'Что важного было сегодня?':'Что важного было в этот день?';
+  }
+  $('diaryDate').addEventListener('change',()=>{diaryDatePicked=!!$('diaryDate').value;diaryDateSync()});
   function renderDiary(){
+    diaryDateSync();
     const es=(S.diary||[]).slice().sort((a,b)=>b.day.localeCompare(a.day)||b.at-a.at);
     if(!es.length){$('diaryList').innerHTML='<div class="empty">Пока пусто. Вечером я спрошу, что было важного за день, — и запись появится здесь.</div>';return}
     const days=[];es.forEach(e=>{const g=days.find(d=>d.day===e.day);g?g.items.push(e):days.push({day:e.day,items:[e]})});
@@ -2400,7 +2408,7 @@ window.SOVA_KEY='sova-sofia-v1'; // her own storage, apart from the prototype
       :`<li><button class="dentry" type="button" data-act="diaryEdit" data-id="${e.id}" aria-label="Править запись: ${esc(short(e.text,40))}"><span>${esc(e.text)}</span><svg class="dpen" aria-hidden="true"><use href="#i-pen"/></svg></button></li>`).join('')}</ul></section>`).join('');
     if(diaryEdit){const i=$('diaryEditIn');if(i)setTimeout(()=>{i.focus();i.setSelectionRange(i.value.length,i.value.length)},30)}
   }
-  $('diaryForm').addEventListener('submit',e=>{e.preventDefault();const v=$('diaryIn').value.trim();if(!v)return;diaryAdd(v);$('diaryIn').value='';renderDiary()});
+  $('diaryForm').addEventListener('submit',e=>{e.preventDefault();diaryDateSync();const v=$('diaryIn').value.trim(),input=$('diaryDate'),day=input.value;if(!v||!input.reportValidity()||day>today())return;diaryAdd(v,day);$('diaryIn').value='';diaryDatePicked=false;renderDiary()});
   $('v-diary').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
     if(!a.startsWith('diary'))return;e.stopPropagation();
     if(a==='diaryEdit')diaryEdit=b.dataset.id;
@@ -3635,13 +3643,11 @@ ${JSON.stringify(backupPack())}`}
   });
 
 
-  const releaseVersion='v62.15',seenVersion=KEY+'-news';
+  const releaseVersion='v62.16',seenVersion=KEY+'-news';
   function showNews(){
     const el=owlDialog('Что нового в '+releaseVersion,`
       <ul class="news-list">
-        <li>Ночью с 23:00 до 06:00 гостиная темнее: камин тлеет, огоньки гаснут.</li>
-        <li>Кресло исправлено. В отпуске нажми на конверт под креслом, чтобы прочитать письмо Совы.</li>
-        <li>Рабочие повторы с общим календарём больше не появляются в дни отдыха.</li>
+        <li>В дневнике можно выбрать дату и добавить запись за любой прошедший день.</li>
       </ul><button class="primary" id="newsOK" autofocus>Понятно</button>`);
     el.id='releaseNews';
     const ack=()=>{try{localStorage.setItem(seenVersion,releaseVersion)}catch(e){}};

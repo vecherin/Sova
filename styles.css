@@ -816,6 +816,8 @@ h2{font-size:19px;font-family:var(--display)!important;font-weight:700;letter-sp
 /* v46: the diary */
 .diary-new{display:flex;flex-direction:column;gap:10px}
 .diary-new textarea,.dedit textarea{width:100%;box-sizing:border-box;font:inherit;font-weight:600;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);resize:vertical}
+.diary-date{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-weight:700}
+.diary-date input{font:inherit;font-size:16px;min-height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;box-sizing:border-box;min-width:0;max-width:65%;-webkit-appearance:auto;appearance:auto}
 .diary-new .primary{align-self:flex-end}
 .dday{margin-top:18px}
 .dday h3{font-family:Lora,Georgia,serif;font-size:16px;margin:0 4px 8px}
